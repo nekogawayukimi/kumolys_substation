@@ -12,7 +12,9 @@
     "src/shared",
     "electron.vite.config.ts",
     "vitest.config.ts",
-    "test"
+    "test",
+    "vite.mobile.config.ts",
+    "capacitor.config.ts"
   ],
   "exclude": ["test/i18n.test.ts"]
 }

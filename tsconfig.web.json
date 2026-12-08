@@ -15,6 +15,7 @@
   "include": [
     "src/renderer",
     "src/shared",
+    "src/mobile",
     "kumolys/apps/web/src/apps/substation/ui/types",
     "test/i18n.test.ts"
   ]
