@@ -625,7 +625,11 @@ function registerIpc(): void {
     const origin = w.ctx.origin;
     const f = parseInstanceFile(file);
     w.ctx = { ...w.ctx, file: f };
-    w.win.setTitle(`${f ? f.name : 'Kumolys Substation'} — ${hostOf(origin)}`);
+    // « Épisode 07.ass — km.oyu.li › Studio › Saison 1 » (maquette 1.1.2).
+    const folders = f ? f.path.split('/').filter(Boolean).slice(0, -1) : [];
+    w.win.setTitle(
+      `${f ? f.name : 'Kumolys Substation'} — ${[hostOf(origin), ...folders].join(' › ')}`,
+    );
     if (f) void recents.add({ kind: 'instance', origin, file: f }, f.name);
   });
   ipcMain.handle(
@@ -719,6 +723,16 @@ function showHome(): void {
   const w = homeWindow();
   if (w) bringToFront(w);
   else createWindow({ kind: 'home' });
+}
+
+/** Fichier › Ouvrir depuis Kumolys… : le sélecteur des instances, dans une fenêtre de l'ordinateur. */
+function openFromKumolys(target: BrowserWindow | null): void {
+  const w = [...windows.values()].find((x) => x.win === target);
+  if (w && isDocWindow(w)) return w.win.webContents.send(IPC.menu, 'open-kumolys');
+  const home = homeWindow();
+  if (!home) return showHome();
+  bringToFront(home);
+  home.webContents.send(IPC.menu, 'open-kumolys');
 }
 
 /** Fichier ouvert depuis le système (double-clic, glisser sur l'icône) pendant que l'app tourne. */
@@ -838,6 +852,13 @@ if (!app.requestSingleInstanceLock()) {
       devUrl: RENDERER_URL,
       access,
       localAccess,
+      instanceAt: (origin) => {
+        try {
+          return access(pageHost(origin));
+        } catch {
+          return undefined;
+        }
+      },
       fetch: netFetch,
       media: (token, host) => tools.tokens.get(token, host),
     });
@@ -850,7 +871,7 @@ if (!app.requestSingleInstanceLock()) {
         return !!w && w.ctx.kind !== 'instance';
       },
     });
-    buildMenu(focusedWindow, showHome, openPreferences);
+    buildMenu(focusedWindow, showHome, openPreferences, openFromKumolys);
     createWindow({ kind: 'home' });
     offerRecovery();
     app.on('activate', () => {

@@ -624,3 +624,165 @@ body,
 .dk-updates h2 {
   margin-top: 18px;
 }
+
+/* Accueil 1.1.2 : espaces de chaque instance et parcours de ses dossiers. */
+.dk-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dk-it--group {
+  cursor: default;
+  font-weight: 600;
+  color: #eee;
+}
+.dk-it--group:hover:not(:disabled) {
+  background: none;
+}
+.dk-it--group small {
+  font-weight: 400;
+}
+.dk-it--sub {
+  padding: 5px 8px 5px 22px;
+  font-size: 12.5px;
+}
+.dk-browse__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.dk-browse__head h1 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-browse__filter {
+  width: 200px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.dk-crumb {
+  color: #aaa;
+  margin-bottom: 6px;
+}
+.dk-crumb b {
+  color: #eee;
+}
+.dk-crumb button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.dk-crumb button:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.dk-list {
+  background: #202022;
+  border: 1px solid #333;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.dk-frow {
+  display: grid;
+  grid-template-columns: 36px 1fr 180px 90px;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #2c2c2e;
+  align-items: center;
+  cursor: default;
+  user-select: none;
+}
+.dk-frow:last-child {
+  border-bottom: 0;
+}
+.dk-frow > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-frow--head {
+  color: #888;
+  font-size: 12px;
+  background: #1a1a1c;
+}
+.dk-frow--empty {
+  display: block;
+  color: #888;
+}
+.dk-frow--on {
+  background: #2f4a7a;
+}
+.dk-frow--dim {
+  color: #666;
+}
+.dk-frow:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: -2px;
+}
+.dk-tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 1px 4px;
+  background: #3a3a3e;
+  color: #ddd;
+}
+.dk-browse__hint {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.dk-dlg--browse {
+  font-size: 13px;
+  width: min(900px, 92vw);
+  height: min(600px, 86vh);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dk-dlg__title {
+  padding: 14px 18px;
+  font-weight: 600;
+  font-size: 15px;
+  border-bottom: 1px solid #3a3a3c;
+}
+.dk-dlg__body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.dk-dlg__side {
+  width: 200px;
+  flex: none;
+  background: #232325;
+  padding: 10px;
+  border-right: 1px solid #3a3a3c;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dk-dlg__main {
+  flex: 1;
+  padding: 14px 16px;
+  overflow: auto;
+}
+.dk-dlg__main h1 {
+  font-size: 20px;
+  margin: 0;
+}
+.dk-dlg__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid #3a3a3c;
+}

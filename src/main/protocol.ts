@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import path from 'node:path';
 import { net, protocol, type Session } from 'electron';
-import { LOCAL_PROXIED } from '../shared/relay';
+import { INSTANCE_HEADER, LOCAL_POST, LOCAL_PROXIED } from '../shared/relay';
 
 /**
  * Toutes les fenêtres sont servies par ce protocole : `kumolys-app://substation.invalid/`
@@ -37,7 +37,7 @@ export interface InstanceAccess {
 }
 
 const PROXIED = /^\/(api|dav)\//;
-const DROP_REQUEST = ['cookie', 'origin', 'referer', 'authorization', 'host'];
+const DROP_REQUEST = ['cookie', 'origin', 'referer', 'authorization', 'host', INSTANCE_HEADER];
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -61,6 +61,8 @@ export function handleScheme(opts: {
   access: (host: string) => InstanceAccess | undefined;
   /** Instance parcourue depuis une fenêtre de l'ordinateur (voir LOCAL_PROXIED). */
   localAccess?: () => InstanceAccess | undefined;
+  /** Instance connectée à cette adresse (en-tête INSTANCE_HEADER de l'accueil). */
+  instanceAt?: (origin: string) => InstanceAccess | undefined;
   /** Appels vers les instances (session réseau de l'app). */
   fetch: typeof fetch;
   /** Copies lisibles préparées par FFmpeg (`/__media/<jeton>`), propres à chaque hôte. */
@@ -75,9 +77,15 @@ export function handleScheme(opts: {
     }
     if (PROXIED.test(url.pathname)) {
       const local = url.host === LOCAL_HOST;
+      const wanted = req.headers.get(INSTANCE_HEADER);
+      const allowed =
+        (LOCAL_PROXIED.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) ||
+        (LOCAL_POST.test(url.pathname) && req.method === 'POST');
       const inst = local
-        ? LOCAL_PROXIED.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')
-          ? opts.localAccess?.()
+        ? allowed
+          ? wanted
+            ? opts.instanceAt?.(wanted)
+            : opts.localAccess?.()
           : undefined
         : opts.access(url.host);
       if (!inst)

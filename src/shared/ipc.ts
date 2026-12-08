@@ -67,6 +67,7 @@ export type MenuCommand =
   | 'open'
   | 'save'
   | 'save-as'
+  | 'open-kumolys'
   | 'close'
   | 'undo'
   | 'redo'

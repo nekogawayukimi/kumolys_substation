@@ -12,6 +12,7 @@ import type { AppInfo, MenuCommand, OpenedFile } from '../../shared/ipc';
 import { errorText, HomeScreen, licenceUsable, LoginScreen, useConnection } from './Connection';
 import { LocalDocument, localAuthor } from './localSession';
 import { UpdateDialog } from './Updates';
+import { KumolysOpenDialog } from './InstanceBrowser';
 
 const bridge = window.kumolysDesktop;
 
@@ -43,6 +44,7 @@ export function DesktopApp() {
   const { t } = useT();
   const [file, setFile] = useState<OpenFile | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [kumolysOpen, setKumolysOpen] = useState(false);
   const { licence, instances } = useConnection();
   const usable = licenceUsable(licence);
   const fileRef = useRef(file);
@@ -168,6 +170,8 @@ export function DesktopApp() {
             return void save();
           case 'save-as':
             return void saveAs();
+          case 'open-kumolys':
+            return setKumolysOpen(true);
           case 'save-and-close':
             // Dialogue de fermeture : « Enregistrer », puis fermeture si c'est fait.
             return void save().then(() => {
@@ -221,7 +225,14 @@ export function DesktopApp() {
   }, []);
 
   if (licence === null) return null;
-  const updates = appInfo && <UpdateDialog version={appInfo.version} />;
+  const updates = (
+    <>
+      {appInfo && <UpdateDialog version={appInfo.version} />}
+      {kumolysOpen && usable && (
+        <KumolysOpenDialog instances={instances} onClose={() => setKumolysOpen(false)} />
+      )}
+    </>
+  );
   if (!usable)
     return (
       <>

@@ -10,8 +10,13 @@ import type { PreferencesSection } from '../shared/tools';
 import { APP_LANGUAGES, SYSTEM_LANGUAGE } from '../shared/languages';
 import { tr } from './texts';
 
-let lastArgs:
-  [() => BrowserWindow | null, () => void, (section?: PreferencesSection) => void] | undefined;
+type MenuArgs = [
+  getWindow: () => BrowserWindow | null,
+  showHome: () => void,
+  openPreferences: (section?: PreferencesSection) => void,
+  openFromKumolys: (target: BrowserWindow | null) => void,
+];
+let lastArgs: MenuArgs | undefined;
 let updateReady: string | undefined;
 
 /** Mise à jour prête : le menu le signale (« Installer la mise à jour X… »). */
@@ -170,12 +175,8 @@ function applyMenus(changed?: BrowserWindow): void {
 let focusHooked = false;
 
 /** Menus natifs. Les commandes de l'éditeur passent à l'interface, qui les exécute. */
-export function buildMenu(
-  getWindow: () => BrowserWindow | null,
-  showHome: () => void,
-  openPreferences: (section?: PreferencesSection) => void,
-): void {
-  lastArgs = [getWindow, showHome, openPreferences];
+export function buildMenu(...args: MenuArgs): void {
+  lastArgs = args;
   Menu.setApplicationMenu(Menu.buildFromTemplate(template(null)));
   if (process.platform === 'darwin' && !focusHooked) {
     focusHooked = true;
@@ -185,7 +186,7 @@ export function buildMenu(
 }
 
 function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
-  const [getWindow, showHome, openPreferences] = lastArgs!;
+  const [getWindow, showHome, openPreferences, openFromKumolys] = lastArgs!;
   const editor = target ? (editorMenus.get(target.webContents.id) ?? null) : null;
   const slot = (name: EditorMenu['slot']) =>
     target ? (editor ?? []).filter((m) => m.slot === name) : [];
@@ -227,6 +228,12 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
       submenu: [
         { label: tr('Nouveau'), accelerator: 'CmdOrCtrl+N', click: send('new') },
         { label: tr('Ouvrir…'), accelerator: 'CmdOrCtrl+O', click: send('open') },
+        // Fichiers des instances, ouverts dans l'éditeur de l'app (maquette 1.1.2).
+        {
+          label: tr('Ouvrir depuis Kumolys…'),
+          accelerator: 'CmdOrCtrl+Shift+O',
+          click: () => openFromKumolys(win()),
+        },
         { label: tr('Accueil'), accelerator: 'CmdOrCtrl+Shift+H', click: showHome },
         { type: 'separator' },
         // Ctrl+S et F2 enregistrent vraiment (demande d'Idriss).

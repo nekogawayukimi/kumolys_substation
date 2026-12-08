@@ -1,8 +1,7 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LanguageProvider } from '@kumolys-web/i18n';
 import { configureRealtime } from '@kumolys-web/realtime';
-import { SubstationLauncher } from '@kumolys-web/apps/substation/SubstationHome';
 import { SubstationPage } from '@kumolys-web/apps/substation/SubstationPage';
 import '@kumolys-web/apps/substation/ui/styles/theme.css';
 import '@kumolys-web/apps/substation/kumolys.css';
@@ -14,8 +13,9 @@ import { installDesktopTexts, loadAppLanguage, useAppLanguage } from './language
 import { installNativeMenus } from './nativeMenus';
 
 /**
- * Fenêtre d'une instance : l'accueil de Substation du cloud, puis le fichier choisi en
- * co-édition, avec le même code que dans le navigateur.
+ * Fenêtre d'un fichier d'une instance, en co-édition, avec le même éditeur que dans le
+ * navigateur. Les fichiers des instances se parcourent dans l'accueil de l'app (Idriss, 1.1.2) :
+ * plus d'accueil du cloud dans une fenêtre à part.
  */
 const bridge = window.kumolysDesktop;
 installDesktopTexts();
@@ -23,18 +23,16 @@ installNativeMenus();
 installSubstationHost({ instance: true });
 
 function InstanceApp({ ctx }: { ctx: WindowContext }) {
-  const [file, setFile] = useState<InstanceFile | undefined>(ctx.file);
+  const file: InstanceFile | undefined = ctx.file;
   useEffect(() => {
     bridge.instanceFileShown(file ?? null);
+    if (!file) {
+      // Sans fichier : l'accueil de l'app montre les dossiers de l'instance.
+      bridge.showHome();
+      window.close();
+    }
   }, [file]);
-  if (!file)
-    return (
-      <SubstationLauncher
-        mode="home"
-        userName={ctx.userName}
-        onOpen={(f) => setFile({ space: f.space, path: f.path, name: f.name })}
-      />
-    );
+  if (!file) return null;
   return <SubstationPage space={file.space} path={file.path} name={file.name} />;
 }
 
