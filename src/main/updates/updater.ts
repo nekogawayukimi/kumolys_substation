@@ -112,8 +112,8 @@ export class Updater {
     this.set({ status: 'checking' });
     try {
       const [json, sig] = await Promise.all([
-        this.get(`${RELEASES}/latest/download/latest.json`),
-        this.get(`${RELEASES}/latest/download/latest.json.sig`),
+        this.get(`${this.releases}/latest/download/latest.json`),
+        this.get(`${this.releases}/latest/download/latest.json.sig`),
       ]);
       const manifest = verifyManifest(json, Buffer.from(sig).toString('utf8'), this.deps.publicKey);
       await this.setPrefs({ lastCheck: this.now() });
@@ -168,6 +168,18 @@ export class Updater {
     if (!this.prefs.skipped.includes(version))
       await this.setPrefs({ skipped: [...this.prefs.skipped, version] });
     this.set({ status: 'idle' });
+  }
+
+  /** Fermeture de la fenêtre : « Plus tard », ou « OK » après un refus ou une erreur. */
+  async dismiss(): Promise<void> {
+    if (this.state.status === 'available') return this.later();
+    if (this.state.status === 'rejected' || this.state.status === 'error')
+      this.set({ status: 'idle' });
+  }
+
+  /** « À la fermeture de l'app » : plus de fenêtre, installation à la fermeture. */
+  schedule(): void {
+    if (this.state.status === 'ready') this.set({ ...this.state, scheduled: true });
   }
 
   /** « Plus tard » : reproposée au prochain lancement. */

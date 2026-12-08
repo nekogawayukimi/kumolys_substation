@@ -2,8 +2,25 @@ import { app, Menu, shell, type BrowserWindow, type MenuItemConstructorOptions }
 import { IPC, type MenuCommand } from '../shared/ipc';
 import { tr } from './texts';
 
+let lastArgs: [() => BrowserWindow | null, () => void] | undefined;
+let updateReady: string | undefined;
+
+/** Mise à jour prête : le menu le signale (« Installer la mise à jour X… »). */
+export function setUpdateReady(version: string | undefined): void {
+  if (version === updateReady) return;
+  updateReady = version;
+  if (lastArgs) buildMenu(...lastArgs);
+}
+
 /** Menus natifs. Les commandes de l'éditeur passent à l'interface, qui les exécute. */
 export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () => void): void {
+  lastArgs = [getWindow, showHome];
+  const updatesItem: MenuItemConstructorOptions = {
+    label: updateReady
+      ? tr('Installer la mise à jour {version}…', { version: updateReady })
+      : tr('Rechercher des mises à jour…'),
+    click: () => getWindow()?.webContents.send(IPC.menu, 'preferences-updates'),
+  };
   const send = (command: MenuCommand) => () => getWindow()?.webContents.send(IPC.menu, command);
   const isMac = process.platform === 'darwin';
   const template: MenuItemConstructorOptions[] = [
@@ -13,7 +30,7 @@ export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () =>
             label: app.name,
             submenu: [
               { role: 'about' },
-              { label: tr('Rechercher des mises à jour…'), click: send('preferences-updates') },
+              updatesItem,
               { type: 'separator' },
               { role: 'services' },
               { type: 'separator' },
@@ -94,12 +111,7 @@ export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () =>
       role: 'help',
       label: tr('Aide'),
       submenu: [
-        ...(isMac
-          ? []
-          : [
-              { label: tr('Rechercher des mises à jour…'), click: send('preferences-updates') },
-              { type: 'separator' } as const,
-            ]),
+        ...(isMac ? [] : [updatesItem, { type: 'separator' } as const]),
         {
           label: tr('Kumolys Substation sur GitHub'),
           click: () =>

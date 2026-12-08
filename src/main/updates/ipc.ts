@@ -8,6 +8,7 @@ import {
   type IpcMainInvokeEvent,
 } from 'electron';
 import { IPC, type UpdateInfo, type UpdatePrefs } from '../../shared/ipc';
+import { setUpdateReady } from '../menu';
 import { applyUpdate, installKind } from './install';
 import { keyFingerprint } from './manifest';
 import { Updater } from './updater';
@@ -34,7 +35,11 @@ export function setupUpdates(opts: {
     linuxKind: kind === 'deb' || kind === 'rpm' ? kind : 'appimage',
     dir: path.join(app.getPath('userData'), 'updates'),
     // Essais seulement : jamais dans l'app installée.
-    releases: app.isPackaged ? undefined : process.env.KUMOLYS_UPDATE_RELEASES,
+    releases: app.isPackaged
+      ? undefined
+      : process.env.KUMOLYS_UPDATE_RELEASES ||
+        app.commandLine.getSwitchValue('kumolys-update-releases') ||
+        undefined,
     install: (file, entry, relaunch) => applyUpdate(file, entry, process.execPath, relaunch),
   });
 
@@ -42,6 +47,7 @@ export function setupUpdates(opts: {
     for (const w of BrowserWindow.getAllWindows())
       if (!w.isDestroyed()) w.webContents.send(IPC.updateChanged, state);
     if (state.status === 'available' && updater.prefs.background) void updater.download();
+    setUpdateReady(state.status === 'ready' ? state.version : undefined);
   });
 
   const local =
@@ -93,7 +99,7 @@ export function setupUpdates(opts: {
     local(async (skip: unknown) => {
       const s = updater.state;
       if (skip === true && 'version' in s) await updater.skip(s.version as string);
-      else await updater.later();
+      else await updater.dismiss();
     }),
   );
   ipcMain.handle(
@@ -103,6 +109,7 @@ export function setupUpdates(opts: {
       installAtQuit = true;
       relaunch = now === true;
       if (relaunch) app.quit();
+      else updater.schedule();
     }),
   );
   ipcMain.on(

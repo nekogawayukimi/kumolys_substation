@@ -275,7 +275,7 @@ export function LoginScreen({ licence }: { licence: LicenceInfo | null }) {
   );
 }
 
-type View = 'home' | 'instances';
+type View = 'home' | 'instances' | 'updates';
 
 export function HomeScreen({
   licence,
@@ -284,6 +284,7 @@ export function HomeScreen({
   onOpen,
   onOpenRecent,
   error,
+  updatesPanel,
 }: {
   licence: LicenceInfo | null;
   instances: InstanceSummary[];
@@ -291,6 +292,8 @@ export function HomeScreen({
   onOpen: () => void;
   onOpenRecent: (id: string) => void;
   error: string | null;
+  /** Préférences › Mises à jour (Updates.tsx). */
+  updatesPanel?: React.ReactNode;
 }) {
   const { t } = useT();
   const [view, setView] = useState<View>('home');
@@ -368,10 +371,19 @@ export function HomeScreen({
         >
           ⚙ {t('Instances')}
         </button>
+        <button
+          type="button"
+          className={`dk-it${view === 'updates' ? ' dk-it--on' : ''}`}
+          onClick={() => setView('updates')}
+        >
+          ⟳ {t('Mises à jour')}
+        </button>
       </aside>
       <main className="dk-main">
         {view === 'instances' ? (
           <InstancesPanel instances={instances} />
+        ) : view === 'updates' ? (
+          updatesPanel
         ) : (
           <>
             <h1>{userName ? t('Bonjour, {name}', { name: userName }) : t('Bonjour')}</h1>

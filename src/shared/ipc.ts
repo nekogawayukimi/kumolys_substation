@@ -125,7 +125,7 @@ export type UpdateState =
   | { status: 'current'; checkedAt: number }
   | { status: 'available'; version: string; notes: Record<string, string>; size: number }
   | { status: 'downloading'; version: string; received: number; total: number }
-  | { status: 'ready'; version: string; kind: string }
+  | { status: 'ready'; version: string; kind: string; scheduled?: boolean }
   | { status: 'rejected'; step: 'manifest' | 'file'; version?: string; url: string }
   | { status: 'error'; message: string };
 

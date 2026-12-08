@@ -430,3 +430,98 @@ body,
   font-size: 11.5px;
   margin-top: 10px;
 }
+/* Mises à jour (maquettes captures/maquettes-substation-bureau-installateurs). */
+.dk-dlg--wide {
+  width: 720px;
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+}
+.dk-up {
+  width: 560px;
+}
+.dk-up--red {
+  border-color: #8a2a2a;
+}
+.dk-up__head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.dk-up__head img {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+.dk-up__head h2 {
+  margin: 0;
+}
+.dk-up h3 {
+  font-size: 13px;
+  margin: 16px 0 4px;
+}
+.dk-up__notes {
+  font-size: 12.5px;
+  line-height: 1.7;
+  background: #151517;
+  border-radius: 6px;
+  padding: 8px 10px;
+  max-height: 150px;
+  overflow: auto;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.dk-ok {
+  color: #5fd38a;
+  margin: 10px 0 6px;
+}
+.dk-up__prog {
+  height: 8px;
+  background: #333;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 10px 0 4px;
+}
+.dk-up__prog i {
+  display: block;
+  height: 100%;
+  background: #f0a030;
+  transition: width 0.3s;
+}
+.dk-up__red {
+  background: #3d1717;
+  border: 1px solid #8a2a2a;
+  color: #ffc2c2;
+  border-radius: 9px;
+  padding: 11px 14px;
+  margin: 12px 0;
+}
+.dk-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 9px 0;
+}
+.dk-check input {
+  accent-color: #f0a030;
+  width: 16px;
+  height: 16px;
+}
+.dk-code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  background: #151517;
+  border-radius: 4px;
+  padding: 2px 6px;
+  user-select: text;
+}
+.dk-updates .dk-row {
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.dk-updates .dk-row .dk-btn {
+  white-space: nowrap;
+}
+.dk-updates h2 {
+  margin-top: 18px;
+}

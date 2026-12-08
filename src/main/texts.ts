@@ -20,6 +20,22 @@ export const MAIN_LANGUAGES = [
 ] as const;
 
 export const MAIN_TABLE: Record<string, string[]> = {
+  'Installer la mise à jour {version}…': [
+    'Install Update {version}…',
+    'Update {version} installieren …',
+    'Instalar la actualización {version}…',
+    'Installa l’aggiornamento {version}…',
+    'Instalar a atualização {version}…',
+    'Update {version} installeren…',
+    'Zainstaluj aktualizację {version}…',
+    'Установить обновление {version}…',
+    'A(z) {version} frissítés telepítése…',
+    'Nainstalovat aktualizaci {version}…',
+    'アップデート {version} をインストール…',
+    '업데이트 {version} 설치…',
+    '安装更新 {version}…',
+    '安裝更新 {version}…',
+  ],
   'Rechercher des mises à jour…': [
     'Check for Updates…',
     'Nach Updates suchen …',

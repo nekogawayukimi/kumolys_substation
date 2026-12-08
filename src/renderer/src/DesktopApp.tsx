@@ -7,9 +7,10 @@ import {
 import { EditorPage } from '@kumolys-web/apps/substation/ui/routes/EditorPage';
 import { useUiStore } from '@kumolys-web/apps/substation/ui/state/uiStore';
 import { templateById } from '@kumolys-web/apps/substation/templates';
-import type { MenuCommand, OpenedFile } from '../../shared/ipc';
+import type { AppInfo, MenuCommand, OpenedFile } from '../../shared/ipc';
 import { errorText, HomeScreen, licenceUsable, LoginScreen, useConnection } from './Connection';
 import { LocalDocument } from './localSession';
+import { UpdateDialog, UpdatesPanel } from './Updates';
 
 const bridge = window.kumolysDesktop;
 
@@ -48,6 +49,11 @@ export function DesktopApp() {
   const usable = licenceUsable(licence);
   const fileRef = useRef(file);
   fileRef.current = file;
+  const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+  const [updatesOpen, setUpdatesOpen] = useState(false);
+  useEffect(() => {
+    void bridge.info().then(setAppInfo);
+  }, []);
 
   // Une fenêtre par fichier : cette fenêtre n'affiche jamais qu'un fichier, les suivants
   // s'ouvrent dans de nouvelles fenêtres (cahier des charges, « Fenêtres et fichiers »).
@@ -163,6 +169,9 @@ export function DesktopApp() {
             return void save().then(() => {
               if (!fileRef.current?.doc.isDirty()) window.close();
             });
+          case 'preferences-updates':
+            setUpdatesOpen(true);
+            return void bridge.checkForUpdates();
           case 'shortcuts':
             return useUiStore.getState().setShortcutsModalOpen(true);
           default: {
@@ -211,19 +220,58 @@ export function DesktopApp() {
   }, []);
 
   if (licence === null) return null;
-  if (!usable) return <LoginScreen licence={licence} />;
+  const updates = appInfo && (
+    <>
+      <UpdateDialog version={appInfo.version} />
+      {updatesOpen && (
+        <div
+          className="dk-modal"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setUpdatesOpen(false)}
+        >
+          <div className="dk-dlg dk-dlg--wide" onClick={(e) => e.stopPropagation()}>
+            <UpdatesPanel version={appInfo.version} platform={appInfo.platform} />
+            <div className="dk-row dk-row--end">
+              <button type="button" className="dk-btn" onClick={() => setUpdatesOpen(false)}>
+                {t('Fermer')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+  if (!usable)
+    return (
+      <>
+        <LoginScreen licence={licence} />
+        {updates}
+      </>
+    );
   if (!file)
     return (
-      <HomeScreen
-        licence={licence}
-        instances={instances}
-        onNew={create}
-        onOpen={() => void open()}
-        onOpenRecent={(id) => void openRecent(id)}
-        error={error}
-      />
+      <>
+        <HomeScreen
+          licence={licence}
+          instances={instances}
+          onNew={create}
+          onOpen={() => void open()}
+          onOpenRecent={(id) => void openRecent(id)}
+          error={error}
+          updatesPanel={
+            appInfo && <UpdatesPanel version={appInfo.version} platform={appInfo.platform} />
+          }
+        />
+        {updates}
+      </>
     );
-  return <Editor key={file.doc.fileId} file={file} save={save} error={error} dirty={dirty} />;
+  return (
+    <>
+      <Editor key={file.doc.fileId} file={file} save={save} error={error} dirty={dirty} />
+      {updates}
+    </>
+  );
 }
 
 function Editor({
