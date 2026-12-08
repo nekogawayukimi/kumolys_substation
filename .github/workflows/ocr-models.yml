@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+env:
+  # onnxruntime-node télécharge en plus ses bibliothèques CUDA sous Linux x64 à l'installation
+  # (échec réseau en CI, et inutiles : l'OCR tourne sur le processeur).
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 jobs:
   publish:
     runs-on: ubuntu-24.04
