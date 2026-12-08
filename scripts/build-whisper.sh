@@ -12,7 +12,13 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) OS=win32 ;;
   *) echo "Système non pris en charge" >&2; exit 1 ;;
 esac
-case "$(uname -m)" in
+# Sous Windows ARM, le bash de Git est émulé en x86_64 : on se fie au processeur de la machine
+# (RUNNER_ARCH dans GitHub Actions, PROCESSOR_ARCHITEW6432/PROCESSOR_ARCHITECTURE sinon).
+MACHINE="$(uname -m)"
+case "${RUNNER_ARCH:-}${PROCESSOR_ARCHITEW6432:-}" in
+  *ARM64*) MACHINE=arm64 ;;
+esac
+case "$MACHINE" in
   x86_64|amd64) ARCH=x64 ;;
   arm64|aarch64) ARCH=arm64 ;;
   *) echo "Processeur non pris en charge" >&2; exit 1 ;;
