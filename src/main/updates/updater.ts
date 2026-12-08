@@ -35,6 +35,8 @@ export interface UpdaterDeps {
   /** Applique la mise à jour vérifiée (selon le système) ; l'app se ferme ensuite. */
   install: (file: string, entry: UpdateFile, relaunch: boolean) => Promise<void>;
   now?: () => number;
+  /** Adresse des versions (essais) ; par défaut GitHub Releases. */
+  releases?: string;
   /** Clé publique (essais) ; par défaut celle de Kumolys. */
   publicKey?: KeyObject;
 }
@@ -54,6 +56,9 @@ export class Updater {
 
   constructor(private readonly deps: UpdaterDeps) {}
 
+  private get releases() {
+    return this.deps.releases ?? RELEASES;
+  }
   private get prefsFile() {
     return path.join(this.deps.dir, 'updates.json');
   }
@@ -147,7 +152,7 @@ export class Updater {
         status: 'rejected',
         step: err.step,
         version: this.manifest?.version,
-        url: this.entry ? this.fileUrl(this.entry) : `${RELEASES}/latest/download/latest.json`,
+        url: this.entry ? this.fileUrl(this.entry) : `${this.releases}/latest/download/latest.json`,
       });
     } else {
       this.set({ status: 'error', message: err instanceof Error ? err.message : String(err) });
@@ -156,7 +161,7 @@ export class Updater {
   }
 
   private fileUrl(entry: UpdateFile): string {
-    return `${RELEASES}/download/v${this.manifest?.version}/${entry.name}`;
+    return `${this.releases}/download/v${this.manifest?.version}/${entry.name}`;
   }
 
   async skip(version: string): Promise<void> {

@@ -33,6 +33,8 @@ export function setupUpdates(opts: {
     arch: process.arch,
     linuxKind: kind === 'deb' || kind === 'rpm' ? kind : 'appimage',
     dir: path.join(app.getPath('userData'), 'updates'),
+    // Essais seulement : jamais dans l'app installée.
+    releases: app.isPackaged ? undefined : process.env.KUMOLYS_UPDATE_RELEASES,
     install: (file, entry, relaunch) => applyUpdate(file, entry, process.execPath, relaunch),
   });
 
