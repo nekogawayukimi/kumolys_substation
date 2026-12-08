@@ -14,6 +14,8 @@ export interface OpenedFile {
   text: string;
   /** Encodage détecté à la lecture (réutilisé à l'enregistrement). */
   encoding: 'utf-8' | 'utf-8-bom' | 'utf-16le' | 'utf-16be';
+  /** Rouvert depuis une copie de secours : modifications pas encore enregistrées. */
+  recovered?: boolean;
 }
 
 export interface SavedFile {
@@ -43,7 +45,9 @@ export type MenuCommand =
   | 'layout-calage'
   | 'layout-positionnement'
   | 'layout-relecture'
-  | 'panel-ass';
+  | 'panel-ass'
+  /** Enregistrer puis fermer la fenêtre (dialogue de fermeture). */
+  | 'save-and-close';
 
 export type LicenceStatus = 'none' | 'ok' | 'expired' | 'clock';
 
@@ -93,6 +97,8 @@ export interface RecentEntry {
 /** Ce que la fenêtre affiche : accueil, fichier de l'ordinateur ou fichier d'une instance. */
 export interface WindowContext {
   kind: 'home' | 'local' | 'instance';
+  /** Fenêtre ouverte pour un nouveau fichier d'après ce modèle. */
+  template?: string;
   origin?: string;
   file?: InstanceFile;
   userName?: string;
@@ -100,15 +106,25 @@ export interface WindowContext {
 
 export interface DesktopBridge {
   info(): Promise<AppInfo>;
-  /** Boîte « Ouvrir » du système ; `null` si la personne annule. */
-  openFile(): Promise<OpenedFile | null>;
+  /**
+   * Boîte « Ouvrir » du système ; `null` si la personne annule, ou si le fichier s'ouvre dans
+   * une autre fenêtre (`newWindow`, ou fichier déjà ouvert ailleurs).
+   */
+  openFile(newWindow: boolean): Promise<OpenedFile | null>;
+  /** Nouveau fichier d'après un modèle, dans une nouvelle fenêtre. */
+  newWindow(templateId: string): void;
   /** Ouvre un fichier passé à l'app (double-clic, glisser sur l'icône). */
   takePendingFile(): Promise<OpenedFile | null>;
   saveFile(token: string, text: string): Promise<void>;
   /** Boîte « Enregistrer sous » ; `null` si la personne annule. */
   saveFileAs(suggestedName: string, text: string): Promise<SavedFile | null>;
-  /** Titre et état « modifié » de la fenêtre (point rouge sous macOS). */
-  setDocumentState(title: string, edited: boolean): void;
+  /**
+   * Titre et état « modifié » de la fenêtre (point rouge sous macOS) ; `file` : jeton du
+   * fichier affiché, `'new'` pour un fichier jamais enregistré, `null` pour l'accueil.
+   */
+  setDocumentState(title: string, edited: boolean, file: string | null): void;
+  /** Copie de secours (toutes les 10 s pendant des modifications) ; `null` l'efface. */
+  backup(name: string, text: string | null): void;
   onMenu(listener: (command: MenuCommand) => void): () => void;
   /** Fichier ouvert pendant que l'app tourne (double-clic dans le système). */
   onOpenFile(listener: (file: OpenedFile) => void): () => void;
@@ -131,7 +147,7 @@ export interface DesktopBridge {
   /** Fenêtre d'instance : le fichier affiché a changé (titre, récents). */
   instanceFileShown(file: InstanceFile | null): void;
   recents(): Promise<RecentEntry[]>;
-  openRecent(id: string): Promise<OpenedFile | null>;
+  openRecent(id: string, newWindow: boolean): Promise<OpenedFile | null>;
   showHome(): void;
 }
 
@@ -159,4 +175,6 @@ export const IPC = {
   recents: 'recents:list',
   openRecent: 'recents:open',
   home: 'window:home',
+  newWindow: 'window:new',
+  backup: 'file:backup',
 } as const;

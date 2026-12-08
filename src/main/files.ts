@@ -41,6 +41,11 @@ export class ChosenFiles {
     return token;
   }
 
+  /** Chemin et encodage du fichier de ce jeton. */
+  entry(token: string): Readonly<Entry> | undefined {
+    return this.entries.get(token);
+  }
+
   name(token: string): string | undefined {
     const e = this.entries.get(token);
     return e ? path.basename(e.path) : undefined;
