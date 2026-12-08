@@ -491,6 +491,14 @@ export function AppHeader({
         : []),
       { label: t('menu.file.save'), onSelect: () => onSave?.(), disabled: !onSave },
       { label: t('menu.file.importSubtitles'), onSelect: triggerImport, disabled: !onImportFile },
+      ...(substationHost().ocr
+        ? [
+            {
+              label: t('menu.file.importOcr'),
+              onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-ocr')),
+            },
+          ]
+        : []),
       // Renommer le projet, gestion des styles et en-tête du script reserves aux
       // proprietaires/managers de CE projet (Ajoute 14/09/2026, sur demande) — entierement
       // RETIRES du menu (pas seulement desactives) pour un simple editeur, meme principe que
@@ -836,6 +844,15 @@ export function AppHeader({
             {
               label: t('menu.tools.whisper'),
               onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-whisper')),
+            },
+          ]
+        : []),
+      // App pour ordinateur : OCR des sous-titres incrustés (reprise de VideOCR), sur l'ordinateur.
+      ...(substationHost().ocr
+        ? [
+            {
+              label: t('menu.tools.ocr'),
+              onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-ocr')),
             },
           ]
         : []),

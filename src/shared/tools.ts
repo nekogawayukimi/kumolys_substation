@@ -1,3 +1,5 @@
+import type { OcrAdvanced, OcrLine, OcrModelInfo, OcrProgress, OcrZone, ZoneMode } from './ocr';
+
 /**
  * Outils de l'app (FFmpeg, Whisper, traduction IA) : types partagés entre le processus
  * principal, le pont et l'interface. Un fichier de l'ordinateur n'est désigné que par un
@@ -97,6 +99,47 @@ export interface MediaStatus {
   usage: { copies: number; peaks: number; models: number; total: number };
 }
 
+/** OCR des sous-titres incrustés (reprise de VideOCR). */
+export interface OcrStatus {
+  /** FFmpeg et ffprobe trouvés. */
+  available: boolean;
+  /** Version d'ONNX Runtime livrée. */
+  runtime: string;
+  /** Accélérations possibles ici (dml, coreml, cpu). */
+  accelerations: string[];
+  /** Choix des préférences (« auto » ou une accélération). */
+  acceleration: string;
+  /** Accélération retenue pour « Automatique ». */
+  auto: string;
+  gpuName: string | null;
+  cores: number;
+  models: OcrModelInfo[];
+  /** Octets utilisés par les modèles téléchargés. */
+  modelsSize: number;
+}
+
+export type OcrSourceInput = WhisperSourceInput;
+
+export interface OcrVideoInfo {
+  /** Taille de l'image en pixels carrés. */
+  width: number;
+  height: number;
+  durationMs: number;
+  fps: number;
+}
+
+export interface OcrRunInput {
+  source: OcrSourceInput;
+  lang: string;
+  mode: ZoneMode;
+  zones: OcrZone[];
+  startMs: number;
+  endMs?: number;
+  postProcessing: boolean;
+  acceleration: string;
+  advanced: OcrAdvanced;
+}
+
 export const AI_PROVIDER_IDS = ['openai', 'claude', 'deepseek', 'openrouter', 'mistral'] as const;
 
 export interface AiStatus {
@@ -125,7 +168,7 @@ export interface AiInput {
  */
 export type OnAbort = (cancel: () => void) => void;
 
-export type PreferencesSection = 'instances' | 'video' | 'whisper' | 'ai' | 'updates';
+export type PreferencesSection = 'instances' | 'video' | 'whisper' | 'ocr' | 'ai' | 'updates';
 
 export interface ToolsBridge {
   mediaStatus(): Promise<MediaStatus>;
@@ -157,6 +200,28 @@ export interface ToolsBridge {
   whisperAddModel(): Promise<void>;
   setWhisperAcceleration(id: string): Promise<void>;
 
+  ocrStatus(): Promise<OcrStatus>;
+  ocrProbe(source: OcrSourceInput): Promise<OcrVideoInfo>;
+  /** Image de la vidéo à cet instant, en adresse data: (JPEG). */
+  ocrFrame(source: OcrSourceInput, timeMs: number): Promise<string>;
+  ocrRun(
+    input: OcrRunInput,
+    onProgress: (p: OcrProgress) => void,
+    onAbort: OnAbort,
+  ): Promise<OcrLine[]>;
+  ocrDownload(id: string, onProgress: (ratio: number) => void, onAbort: OnAbort): Promise<void>;
+  ocrRemove(id: string): Promise<void>;
+  setOcrAcceleration(id: string): Promise<void>;
+  /** Écrit un nouveau fichier à côté d'une vidéo de l'ordinateur ; rend son nom. */
+  ocrSaveBeside(video: File, extension: 'ass' | 'srt', text: string): Promise<string>;
+  /** Boîte « Choisir un dossier » (images de contrôle) : jeton et nom affichable. */
+  ocrChooseFolder(): Promise<{ token: string; label: string } | null>;
+  /** Empêche la mise en veille ; rend l'identifiant à passer à `ocrRelease`. */
+  ocrKeepAwake(): Promise<number>;
+  ocrRelease(id: number): void;
+  /** Met l'ordinateur en veille (fin de la file d'attente). */
+  ocrSleep(): void;
+
   aiStatus(): Promise<AiStatus>;
   setAiPrefs(prefs: {
     provider?: string | null;
@@ -186,6 +251,18 @@ export const TOOLS_IPC = {
   whisperRemove: 'tools:whisper-remove',
   whisperAdd: 'tools:whisper-add',
   whisperAccel: 'tools:whisper-accel',
+  ocrStatus: 'tools:ocr-status',
+  ocrProbe: 'tools:ocr-probe',
+  ocrFrame: 'tools:ocr-frame',
+  ocrRun: 'tools:ocr-run',
+  ocrDownload: 'tools:ocr-download',
+  ocrRemove: 'tools:ocr-remove',
+  ocrAccel: 'tools:ocr-accel',
+  ocrSave: 'tools:ocr-save',
+  ocrFolder: 'tools:ocr-folder',
+  ocrAwake: 'tools:ocr-awake',
+  ocrRelease: 'tools:ocr-release',
+  ocrSleep: 'tools:ocr-sleep',
   aiStatus: 'tools:ai-status',
   aiPrefs: 'tools:ai-prefs',
   aiKey: 'tools:ai-key',

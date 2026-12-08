@@ -21,6 +21,8 @@ export interface ToolPrefs {
   /** Accélération de Whisper : « auto », « metal », « cuda », « vulkan » ou « cpu ». */
   whisperAcceleration: string;
   customModels: CustomModel[];
+  /** Accélération de l'OCR : « auto », « dml », « coreml » ou « cpu ». */
+  ocrAcceleration: string;
   aiProvider: AiProvider | null;
   aiModel: string | null;
   /** Fichiers d'instance : clé du compte sur l'instance si elle en a une, ou toujours la locale. */
@@ -32,6 +34,7 @@ export const DEFAULT_PREFS: ToolPrefs = {
   copyEncoder: 'auto',
   whisperAcceleration: 'auto',
   customModels: [],
+  ocrAcceleration: 'auto',
   aiProvider: null,
   aiModel: null,
   aiKeySource: 'instance',
@@ -67,6 +70,9 @@ export function cleanPrefs(raw: unknown): ToolPrefs {
           )
           .slice(0, 50)
       : [],
+    ocrAcceleration: ['auto', 'dml', 'coreml', 'cpu'].includes(String(p.ocrAcceleration))
+      ? String(p.ocrAcceleration)
+      : 'auto',
     aiProvider: AI_PROVIDERS.includes(provider as AiProvider) ? (provider as AiProvider) : null,
     aiModel: str(p.aiModel)?.trim() || null,
     aiKeySource: p.aiKeySource === 'local' ? 'local' : 'instance',

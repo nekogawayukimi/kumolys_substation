@@ -2,12 +2,15 @@ import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Parties du cache de l'app (cahier des charges, « Stockage local »). */
-export type CachePart = 'copies' | 'peaks' | 'models';
+export type CachePart = 'copies' | 'peaks' | 'models' | 'ocr-models';
 
 export interface CacheUsage {
   copies: number;
   peaks: number;
+  /** Modèles Whisper et OCR. */
   models: number;
+  /** Dont modèles de l'OCR. */
+  ocr: number;
   total: number;
 }
 
@@ -47,13 +50,23 @@ export class AppCache {
 
   async usage(): Promise<CacheUsage> {
     const sum = async (p: CachePart) => (await this.files(p)).reduce((n, f) => n + f.size, 0);
-    const [copies, peaks, models] = await Promise.all([sum('copies'), sum('peaks'), sum('models')]);
-    return { copies, peaks, models, total: copies + peaks + models };
+    const [copies, peaks, whisper, ocr] = await Promise.all([
+      sum('copies'),
+      sum('peaks'),
+      sum('models'),
+      sum('ocr-models'),
+    ]);
+    // Modèles de Whisper et de l'OCR : retirés seulement à la demande.
+    const models = whisper + ocr;
+    return { copies, peaks, models, ocr, total: copies + peaks + models };
   }
 
   /** Retire les plus anciennes copies et formes d'onde au-delà de la limite (sauf `keep`). */
   async prune(keep: string[] = [], running: Set<string> = new Set()): Promise<void> {
-    const models = (await this.files('models')).reduce((n, f) => n + f.size, 0);
+    const models = [...(await this.files('models')), ...(await this.files('ocr-models'))].reduce(
+      (n, f) => n + f.size,
+      0,
+    );
     const items = [...(await this.files('copies')), ...(await this.files('peaks'))];
     // Restes d'une préparation interrompue (app fermée en cours de route).
     for (const f of items)

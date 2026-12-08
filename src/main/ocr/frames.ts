@@ -289,3 +289,53 @@ export async function probeVideo(
     fps: rate(s.avg_frame_rate) || rate(s.r_frame_rate) || 25,
   };
 }
+
+/**
+ * Une image de la vidéo à un instant (aperçu de la fenêtre OCR, pour dessiner la zone) : JPEG
+ * en pixels carrés, au plus 1280 px de large. `timeMs` compte depuis le début de la vidéo.
+ */
+export async function grabFrame(
+  ffmpeg: string,
+  input: string,
+  info: VideoInfo,
+  timeMs: number,
+  headers?: string,
+): Promise<Buffer> {
+  const w = Math.round(info.width * info.sar);
+  const outW = Math.min(1280, w - (w % 2));
+  const outH = Math.max(2, Math.round((outW * info.height) / w / 2) * 2);
+  const t = Math.max(0, Math.min(timeMs, Math.max(0, info.durationMs - 1)) + info.startMs) / 1000;
+  const args = [
+    '-v',
+    'error',
+    ...(headers ? ['-headers', headers] : []),
+    '-ss',
+    t.toFixed(3),
+    '-i',
+    input,
+    '-frames:v',
+    '1',
+    '-vf',
+    `scale=${outW}:${outH},setsar=1`,
+    '-q:v',
+    '3',
+    '-f',
+    'image2pipe',
+    '-c:v',
+    'mjpeg',
+    'pipe:1',
+  ];
+  return new Promise<Buffer>((resolve, reject) => {
+    const child = spawn(ffmpeg, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    const chunks: Buffer[] = [];
+    let err = '';
+    child.stdout.on('data', (c: Buffer) => chunks.push(c));
+    child.stderr.setEncoding('utf8').on('data', (c: string) => (err += c));
+    child.on('error', reject);
+    child.on('close', (code) => {
+      const out = Buffer.concat(chunks);
+      if (code === 0 && out.length > 0) resolve(out);
+      else reject(new Error(err.trim() || 'FFmpeg n’a pas pu lire cette image.'));
+    });
+  });
+}

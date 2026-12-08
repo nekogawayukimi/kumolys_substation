@@ -7,9 +7,10 @@ import {
   AI_PROVIDERS,
 } from '@kumolys-web/apps/substation/ui/lib/aiProviders';
 import type { AppInfo, MenuCommand, WindowContext } from '../../shared/ipc';
+import type { OcrModelInfo } from '../../shared/ocr';
 import type { AiStatus, MediaStatus, PreferencesSection, WhisperStatus } from '../../shared/tools';
 import { errorText, InstancesPanel, useConnection } from './Connection';
-import { accelerationLabel, encoderLabel } from './host';
+import { accelerationLabel, encoderLabel, ocrAccelerationLabel } from './host';
 import { UpdatesPanel } from './Updates';
 
 /**
@@ -22,6 +23,7 @@ const SECTIONS: { id: PreferencesSection; label: string }[] = [
   { id: 'instances', label: N_('Instances') },
   { id: 'video', label: N_('Vidéo et FFmpeg') },
   { id: 'whisper', label: N_('Whisper') },
+  { id: 'ocr', label: N_('OCR des sous-titres') },
   { id: 'ai', label: N_('Traduction IA') },
   { id: 'updates', label: N_('Mises à jour') },
 ];
@@ -90,6 +92,7 @@ export function PreferencesApp({ ctx }: { ctx: WindowContext }) {
         {section === 'instances' && <InstancesPanel instances={instances} />}
         {section === 'video' && <VideoSection />}
         {section === 'whisper' && <WhisperSection />}
+        {section === 'ocr' && <OcrSection />}
         {section === 'ai' && <AiSection />}
         {section === 'updates' && <UpdatesSection />}
       </main>
@@ -443,6 +446,207 @@ function WhisperSection() {
       <p className="dk-muted dk-small">
         {t(
           'Modèles téléchargés depuis huggingface.co/ggerganov/whisper.cpp, empreinte vérifiée avant usage. Ils comptent dans le cache de l’app ({used}).',
+          { used: formatSize(status.modelsSize, locale) },
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** Groupes des modèles de l'OCR, dans l'ordre des préférences. */
+const OCR_GROUPS: { id: OcrModelInfo['group']; label: string; langs: string }[] = [
+  { id: 'det', label: N_('Détection du texte'), langs: N_('toutes') },
+  {
+    id: 'latin',
+    label: N_('Écritures latines, chinois et japonais'),
+    langs: N_('français, anglais, espagnol, allemand, chinois, japonais…'),
+  },
+  { id: 'korean', label: N_('Coréen'), langs: N_('coréen') },
+  {
+    id: 'eslav',
+    label: N_('Cyrillique (slave oriental)'),
+    langs: N_('russe, ukrainien, biélorusse'),
+  },
+  {
+    id: 'cyrillic',
+    label: N_('Cyrillique (autres langues)'),
+    langs: N_('bulgare, serbe, kazakh…'),
+  },
+  { id: 'arabic', label: N_('Arabe'), langs: N_('arabe, persan, ourdou…') },
+  { id: 'devanagari', label: N_('Dévanagari'), langs: N_('hindi, marathi, népalais…') },
+  {
+    id: 'other',
+    label: N_('Autres écritures'),
+    langs: N_('thaï, grec, tamoul, télougou, kannada'),
+  },
+  { id: 'cls', label: N_('Redressement du texte'), langs: N_('toutes') },
+  { id: 'server', label: N_('Modèles « serveur »'), langs: N_('plus précis, plus lents') },
+  { id: 'spacing', label: N_('Espaces manquants'), langs: N_('dictionnaires de mots') },
+];
+
+/** Préférences › OCR des sous-titres (maquettes « OCR », écran 7). */
+function OcrSection() {
+  const { t, locale } = useT();
+  const [status] = useTool(bridge.ocrStatus);
+  const [downloads, setDownloads] = useState<Record<string, number>>({});
+  const [aborts] = useState(() => new Map<string, AbortController>());
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => () => aborts.forEach((a) => a.abort()), [aborts]);
+  if (!status) return null;
+  const act = (p: Promise<unknown>) => void p.catch((err: unknown) => setError(errorText(err)));
+  const download = (id: string) => {
+    const abort = new AbortController();
+    aborts.set(id, abort);
+    setDownloads((d) => ({ ...d, [id]: 0 }));
+    setError(null);
+    void bridge
+      .ocrDownload(
+        id,
+        (p) => setDownloads((d) => ({ ...d, [id]: p })),
+        (cancel) => abort.signal.addEventListener('abort', cancel, { once: true }),
+      )
+      .catch((err: unknown) => {
+        if (!abort.signal.aborted) setError(errorText(err));
+      })
+      .finally(() => {
+        aborts.delete(id);
+        setDownloads((d) => {
+          const next = { ...d };
+          delete next[id];
+          return next;
+        });
+      });
+  };
+  const names = (() => {
+    try {
+      return new Intl.DisplayNames([locale], { type: 'language' });
+    } catch {
+      return null;
+    }
+  })();
+  /** Nom technique du modèle (PP-OCRv6 small…) ou langue du dictionnaire. */
+  const modelName = (id: string, group: string) => {
+    if (group === 'spacing') {
+      const code = id.slice('spacing-'.length);
+      return names?.of(code) ?? code;
+    }
+    const m = /^(det|rec)-(v\d)-(\w+)$/.exec(id);
+    if (m)
+      return `PP-OCR${m[2]} ${m[3]} (${m[1] === 'det' ? t('détection') : t('reconnaissance')})`;
+    return id === 'cls' ? 'PP-LCNet' : id;
+  };
+  return (
+    <div className="dk-prefs__page">
+      <h1>{t('OCR des sous-titres')}</h1>
+      <p className="dk-muted">
+        {status.available
+          ? t(
+              'Modèles PaddleOCR (PP-OCRv6 et PP-OCRv5) exécutés par ONNX Runtime {version} dans l’app.',
+              {
+                version: status.runtime,
+              },
+            )
+          : t('FFmpeg est introuvable.')}
+      </p>
+      <h2>{t('Accélération')}</h2>
+      <Field label={t('Moteur')}>
+        <select
+          className="dk-input dk-select"
+          value={status.acceleration}
+          onChange={(e) => act(bridge.setOcrAcceleration(e.target.value))}
+        >
+          <option value="auto">
+            {t('Automatique : {name}', { name: ocrAccelerationLabel(status.auto, status.gpuName) })}
+          </option>
+          {status.accelerations.map((a) => (
+            <option key={a} value={a}>
+              {a === 'cpu'
+                ? t('processeur ({cores} cœurs)', { cores: status.cores })
+                : ocrAccelerationLabel(a, status.gpuName)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <p className="dk-muted dk-small">
+        {t(
+          'DirectML sous Windows (toute carte graphique), Core ML sur Mac, processeur sous Linux.',
+        )}
+      </p>
+      <h2>{t('Modèles')}</h2>
+      <table className="dk-table">
+        <thead>
+          <tr>
+            <th>{t('Écriture')}</th>
+            <th>{t('Modèle')}</th>
+            <th>{t('Taille')}</th>
+            <th>{t('État')}</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {OCR_GROUPS.flatMap((g) =>
+            status.models
+              .filter((m) => m.group === g.id)
+              .map((m, i) => {
+                const progress = downloads[m.id];
+                return (
+                  <tr key={m.id}>
+                    <td>
+                      {i === 0 && (
+                        <>
+                          {t(g.label)}
+                          <div className="dk-muted dk-small">{t(g.langs)}</div>
+                        </>
+                      )}
+                    </td>
+                    <td>{modelName(m.id, m.group)}</td>
+                    <td>{formatSize(m.size, locale)}</td>
+                    <td>
+                      {progress !== undefined ? (
+                        <span className="dk-muted">
+                          {t('téléchargement… {percent} %', {
+                            percent: Math.round(progress * 100),
+                          })}
+                        </span>
+                      ) : m.installed ? (
+                        <span className="dk-pill dk-pill--green">{t('téléchargé')}</span>
+                      ) : (
+                        <span className="dk-muted">{t('non téléchargé')}</span>
+                      )}
+                    </td>
+                    <td className="dk-right">
+                      {progress !== undefined ? (
+                        <button
+                          type="button"
+                          className="dk-btn"
+                          onClick={() => aborts.get(m.id)?.abort()}
+                        >
+                          {t('Annuler')}
+                        </button>
+                      ) : m.installed ? (
+                        <button
+                          type="button"
+                          className="dk-btn"
+                          onClick={() => act(bridge.ocrRemove(m.id))}
+                        >
+                          {t('Supprimer')}
+                        </button>
+                      ) : (
+                        <button type="button" className="dk-btn" onClick={() => download(m.id)}>
+                          {t('Télécharger')}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              }),
+          )}
+        </tbody>
+      </table>
+      {error && <p className="dk-error">{error}</p>}
+      <p className="dk-muted dk-small">
+        {t(
+          'Les modèles nécessaires sont téléchargés au premier lancement de l’OCR, depuis les versions publiées du dépôt github.com/nekogawayukimi/kumolys_substation (copie des modèles PaddleOCR, licence Apache-2.0), empreinte SHA-256 vérifiée. Ils comptent dans le cache de l’app ({used}).',
           { used: formatSize(status.modelsSize, locale) },
         )}
       </p>

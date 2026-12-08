@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { app, dialog, shell, BrowserWindow, type IpcMainInvokeEvent } from 'electron';
+import {
+  app,
+  dialog,
+  ipcMain,
+  powerSaveBlocker,
+  shell,
+  BrowserWindow,
+  type IpcMainInvokeEvent,
+} from 'electron';
 import type { PreferencesSection } from '../../shared/tools';
 import { tr } from '../texts';
 import { AiKeyStore, type Crypt } from './ai';
@@ -8,7 +16,9 @@ import { binDirs, findBinary, type BinaryDirs } from './binaries';
 import { AppCache } from './cache';
 import { MediaEngine, type FfmpegTools } from './media';
 import { PrefsStore } from './prefs';
-import { MediaTokens, registerToolsIpc, type Caller } from './ipc';
+import { localPath, MediaTokens, registerToolsIpc, type Caller } from './ipc';
+import { registerOcrIpc, sleepComputer } from './ocrIpc';
+import { OcrService } from '../ocr/service';
 import { WhisperEngine, type Acceleration, type GpuHint } from './whisper';
 
 /**
@@ -92,7 +102,7 @@ export async function setupTools(opts: {
   const broadcast = () => {
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send('tools:changed');
   };
-  registerToolsIpc(
+  const api = registerToolsIpc(
     {
       caller: opts.caller,
       media,
@@ -122,6 +132,50 @@ export async function setupTools(opts: {
     },
     tokens,
   );
+  // OCR des sous-titres incrustés : un fil de travail par vidéo (out/main/ocrWorker.js).
+  const ocrModels = await cache.dir('ocr-models');
+  const ocr = new OcrService({
+    modelsDir: ocrModels,
+    workerFile: path.join(import.meta.dirname, 'ocrWorker.js'),
+    ffmpeg: () => ffmpeg()?.ffmpeg ?? null,
+    ffprobe: () => ffmpeg()?.ffprobe ?? null,
+    gpuName: async () => (await gpuInfo()).name,
+    fetch: (url) => opts.fetch(url),
+  });
+  registerOcrIpc({
+    ...api,
+    caller: opts.caller,
+    service: ocr,
+    ffmpeg: () => ffmpeg()?.ffmpeg ?? null,
+    ffprobe: () => ffmpeg()?.ffprobe ?? null,
+    gpuName: async () => (await gpuInfo()).name,
+    prefs,
+    fetch: opts.fetch,
+    modelsSize: async () => (await cache.usage()).ocr,
+    broadcast,
+    chooseFolder: async (e) => {
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const options: Electron.OpenDialogOptions = {
+        title: tr('Dossier des images de contrôle'),
+        properties: ['openDirectory', 'createDirectory'],
+      };
+      const res = win
+        ? await dialog.showOpenDialog(win, options)
+        : await dialog.showOpenDialog(options);
+      return res.canceled ? null : (res.filePaths[0] ?? null);
+    },
+    picturesDir: () => app.getPath('pictures'),
+    keepAwake: () => powerSaveBlocker.start('prevent-app-suspension'),
+    release: (id) => {
+      if (powerSaveBlocker.isStarted(id)) powerSaveBlocker.stop(id);
+    },
+    sleep: () => sleepComputer(),
+    on: (channel, fn) =>
+      ipcMain.on(channel, (e, ...args: unknown[]) => {
+        if (opts.caller(e)) fn(e, ...args);
+      }),
+    localPath,
+  });
   // Restes d'une préparation interrompue, limite du cache.
   void cache.prune([], media.writing).catch(() => undefined);
   return { tokens, stop: () => media.stopAll() };

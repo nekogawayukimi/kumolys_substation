@@ -16,6 +16,7 @@ import { FrenchCorrectionsModal } from '../components/FrenchCorrectionsModal/Fre
 import { SpellcheckModal } from '../components/SpellcheckModal/SpellcheckModal';
 import { AiTranslateModal } from '../components/AiTranslateModal/AiTranslateModal';
 import { WhisperModal } from '../components/WhisperModal/WhisperModal';
+import { OcrModal } from '../components/OcrModal/OcrModal';
 import { Toast } from '../components/Toast/Toast';
 import { HistoryPanel } from '../components/HistoryPanel/HistoryPanel';
 import { LayoutsModal } from '../components/LayoutsModal/LayoutsModal';
@@ -128,6 +129,7 @@ export function EditorPage() {
   const firstLineSelectedRef = useRef(false);
   // Boîte à outils › Transcription (Whisper) : seulement dans l'app pour ordinateur.
   const [whisperOpen, setWhisperOpen] = useState(false);
+  const [ocrOpen, setOcrOpen] = useState(false);
   useEffect(() => {
     if (firstLineSelectedRef.current || !project || project.lines.length === 0) return;
     firstLineSelectedRef.current = true;
@@ -704,6 +706,8 @@ export function EditorPage() {
     const onOpenAiTranslate = () => setAiTranslateModalOpen(true);
     const onOpenWhisper = () => setWhisperOpen(true);
     document.addEventListener('ms:open-whisper', onOpenWhisper);
+    const onOpenOcr = () => setOcrOpen(true);
+    document.addEventListener('ms:open-ocr', onOpenOcr);
 
     document.addEventListener('ms:select-all-lines', onSelectAll);
     document.addEventListener('ms:open-retime', onOpenRetime);
@@ -738,6 +742,7 @@ export function EditorPage() {
       document.removeEventListener('ms:select-all-lines', onSelectAll);
       document.removeEventListener('ms:open-retime', onOpenRetime);
       document.removeEventListener('ms:open-whisper', onOpenWhisper);
+      document.removeEventListener('ms:open-ocr', onOpenOcr);
       document.removeEventListener('ms:open-find', onOpenFind);
       document.removeEventListener('ms:open-replace', onOpenReplace);
       document.removeEventListener('ms:open-style-manager', onOpenStyleManager);
@@ -1561,6 +1566,16 @@ export function EditorPage() {
           author={author}
           importIntoProject={importIntoProject}
           onClose={() => setWhisperOpen(false)}
+        />
+        <OcrModal
+          open={ocrOpen}
+          project={project}
+          localVideoFile={localVideo?.file ?? null}
+          selectedLineIds={selectedLineIds}
+          pendingTiming={pendingTiming}
+          author={author}
+          importIntoProject={importIntoProject}
+          onClose={() => setOcrOpen(false)}
         />
         <LayoutsModal />
         <ShortcutsModal />

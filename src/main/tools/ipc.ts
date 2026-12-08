@@ -71,7 +71,7 @@ export class MediaTokens {
 }
 
 /** Chemin d'un fichier de l'ordinateur passé par le pont (tiré d'un `File` choisi). */
-function localPath(v: unknown): string {
+export function localPath(v: unknown): string {
   if (typeof v !== 'string' || !path.isAbsolute(v) || v.length > 4096)
     throw new Error('Fichier invalide.');
   const s = statSync(v, { throwIfNoEntry: false });
@@ -98,7 +98,17 @@ function cleanRange(v: unknown): WhisperRequest['range'] {
   return { startMs: Math.round(startMs), endMs: Math.round(endMs) };
 }
 
-export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): void {
+/** Outils de registerToolsIpc repris par d'autres ponts (OCR). */
+export interface ToolsIpcApi {
+  handle: (channel: string, fn: Handler) => void;
+  job: <T>(
+    e: IpcMainInvokeEvent,
+    id: unknown,
+    run: (progress: (v: unknown) => void, signal: AbortSignal) => Promise<T>,
+  ) => Promise<T>;
+}
+
+export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): ToolsIpcApi {
   /** Tâches en cours (copie, forme d'onde, Whisper…), par fenêtre et identifiant. */
   const jobs = new Map<string, AbortController>();
   const watched = new WeakSet<WebContents>();
@@ -363,9 +373,10 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): void {
 
   ipcMain.on(TOOLS_IPC.preferences, (e, section: unknown) => {
     if (!deps.caller(e)) return;
-    const ok = ['instances', 'video', 'whisper', 'ai'] as const;
+    const ok = ['instances', 'video', 'whisper', 'ocr', 'ai'] as const;
     deps.openPreferences(
       ok.includes(section as (typeof ok)[number]) ? (section as PreferencesSection) : undefined,
     );
   });
+  return { handle, job };
 }

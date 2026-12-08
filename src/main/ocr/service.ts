@@ -14,7 +14,7 @@ import type {
   OcrProgress,
 } from '../../shared/ocr';
 import type { JobResult } from './job';
-import { ModelStore } from './models';
+import { ModelStore, requiredModels } from './models';
 import type { WorkerEnv, WorkerMessage } from './workerTypes';
 
 export interface OcrServiceDeps {
@@ -25,6 +25,8 @@ export interface OcrServiceDeps {
   ffprobe: () => string | null;
   gpuName: () => Promise<string | null>;
   platform?: NodeJS.Platform;
+  /** Téléchargement des modèles (session réseau de l'app). */
+  fetch?: (url: string) => Promise<Response>;
 }
 
 function runtimeVersion(): string {
@@ -41,7 +43,7 @@ export class OcrService {
   readonly store: ModelStore;
 
   constructor(private readonly deps: OcrServiceDeps) {
-    this.store = new ModelStore(deps.modelsDir);
+    this.store = new ModelStore(deps.modelsDir, deps.fetch);
   }
 
   /**
@@ -96,6 +98,22 @@ export class OcrService {
     const ffmpeg = this.deps.ffmpeg();
     const ffprobe = this.deps.ffprobe();
     if (!ffmpeg || !ffprobe) throw new Error('FFmpeg est introuvable.');
+    // Modèles téléchargés ici, par la session réseau de l'app (proxy et certificats du
+    // système) : le fetch de Node, dans le fil de travail, ne les connaît pas.
+    const ids = requiredModels(
+      spec.lang,
+      spec.advanced.useServerModel,
+      spec.advanced.useAngleCls,
+      spec.postProcessing,
+    );
+    for (let i = 0; i < ids.length; i++) {
+      await this.store.ensure(
+        ids[i]!,
+        (done, total) =>
+          onProgress({ stage: 'models', ratio: (i + (total ? done / total : 0)) / ids.length }),
+        signal,
+      );
+    }
     const hw = await this.hardware();
     const env: WorkerEnv = {
       ffmpeg,

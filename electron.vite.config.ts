@@ -20,7 +20,17 @@ export default defineConfig({
         '@kumolys/shared': resolve(import.meta.dirname, 'kumolys/packages/shared/src/index.ts'),
       },
     },
-    build: { outDir: 'out/main', rollupOptions: { input: resolve('src/main/index.ts') } },
+    build: {
+      outDir: 'out/main',
+      rollupOptions: {
+        input: {
+          index: resolve('src/main/index.ts'),
+          // OCR des sous-titres incrustés : fil de travail (ONNX Runtime, FFmpeg).
+          ocrWorker: resolve('src/main/ocr/worker.ts'),
+        },
+        external: ['onnxruntime-node'],
+      },
+    },
   },
   preload: {
     // Fenêtre isolée (sandbox) : le pont doit être en CommonJS.

@@ -120,6 +120,8 @@ export async function runJob(
   let framesRead = 0;
   let framesKept = 0;
   let lastText = '';
+  /** Textes différents vus jusqu'ici (estimation des lignes avant la fusion finale). */
+  let texts = 0;
   let lastEmit = 0;
   const emit = (force = false) => {
     const now = Date.now();
@@ -134,6 +136,7 @@ export async function runJob(
       duration: endMs,
       framesRead,
       framesKept,
+      lines: texts,
       backend: det.backend,
       preview: preview.slice(-3),
       etaSeconds: ratio > 0.02 ? Math.round((elapsed / ratio) * (1 - ratio)) : undefined,
@@ -173,6 +176,7 @@ export async function runJob(
             .join(' ');
           if (text && text !== lastText) {
             lastText = text;
+            texts++;
             const at = source.timestamps.get(e.index) ?? source.position;
             preview.push({
               line: { start: at, end: at, text, zone: e.zone },
