@@ -1,0 +1,27 @@
+# Publie la copie des modèles de l'OCR des sous-titres (version GitHub « ocr-models-1 »,
+# marquée préversion : ce n'est pas une version de l'app). À lancer à la main, une fois, puis
+# à chaque changement de src/main/ocr/models.json (avec une nouvelle étiquette dans models.ts).
+name: Publier les modèles OCR
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/ocr-models.mjs ocr-models
+      - name: Version GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(grep -oP "OCR_RELEASE_TAG = '\K[^']+" src/main/ocr/models.ts)
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "Modèles OCR ($TAG)" \
+            --notes "Copie des modèles PaddleOCR (PP-OCRv6 et PP-OCRv5, convertis en ONNX par RapidOCR, Apache-2.0) et des dictionnaires de wordninja-enhanced (MIT ; listes de mots de la Leipzig Corpora Collection, CC BY) utilisés par l'OCR des sous-titres incrustés. L'app vérifie l'empreinte SHA-256 de chaque fichier. Ce n'est pas une version de l'app."
+          gh release upload "$TAG" ocr-models/* --clobber

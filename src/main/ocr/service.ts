@@ -2,7 +2,7 @@
  * Service d'OCR du processus principal : état (modèles, accélérations), téléchargements et
  * travaux, chacun dans son propre fil de travail (worker.ts).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
 import { Worker } from 'node:worker_threads';
@@ -44,7 +44,10 @@ export class OcrService {
     this.store = new ModelStore(deps.modelsDir);
   }
 
-  /** Accélérations possibles ici : DirectML (Windows), CoreML (Mac), CUDA (NVIDIA sous Linux). */
+  /**
+   * Accélérations possibles ici : DirectML (Windows, toute carte graphique), CoreML (Mac).
+   * Sous Linux, processeur : le module CUDA d'ONNX Runtime (284 Mo) n'est pas embarqué.
+   */
   async hardware(): Promise<OcrHardware> {
     const platform = this.deps.platform ?? process.platform;
     const backends: OcrAcceleration[] = ['auto'];
@@ -55,13 +58,6 @@ export class OcrService {
     } else if (platform === 'darwin') {
       backends.push('coreml');
       auto = 'coreml';
-    } else if (
-      platform === 'linux' &&
-      process.arch === 'x64' &&
-      existsSync('/proc/driver/nvidia/version')
-    ) {
-      backends.push('cuda');
-      auto = 'cuda';
     }
     backends.push('cpu');
     return {

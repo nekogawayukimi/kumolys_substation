@@ -12,6 +12,7 @@ import { mkdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { PADDLE_LANG_GROUPS, SPACING_LANGUAGES, type OcrModelInfo } from '../../shared/ocr';
+import MODELS_JSON from './models.json';
 
 export const OCR_RELEASE_TAG = 'ocr-models-1';
 const RELEASE_BASE = `https://github.com/nekogawayukimi/kumolys_substation/releases/download/${OCR_RELEASE_TAG}/`;
@@ -31,131 +32,12 @@ export interface ModelFile {
   gzip?: boolean;
 }
 
-const MB = 1024 * 1024;
-
-export const MODELS: ModelFile[] = [
-  {
-    id: 'det-v6-small',
-    group: 'det',
-    file: 'PP-OCRv6_det_small.onnx',
-    origin: 'PP-OCRv6/det/PP-OCRv6_det_small.onnx',
-    sha256: '090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f',
-    size: 9.5 * MB,
-  },
-  {
-    id: 'rec-v6-small',
-    group: 'latin',
-    file: 'PP-OCRv6_rec_small.onnx',
-    origin: 'PP-OCRv6/rec/PP-OCRv6_rec_small.onnx',
-    sha256: '6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884',
-    size: 20.3 * MB,
-  },
-  {
-    id: 'det-v6-medium',
-    group: 'server',
-    file: 'PP-OCRv6_det_medium.onnx',
-    origin: 'PP-OCRv6/det/PP-OCRv6_det_medium.onnx',
-    sha256: '92078b7355007ccfffcd4c8cd441a3afd4538904d06881b29a155e1e679907c2',
-    size: 40 * MB,
-  },
-  {
-    id: 'rec-v6-medium',
-    group: 'server',
-    file: 'PP-OCRv6_rec_medium.onnx',
-    origin: 'PP-OCRv6/rec/PP-OCRv6_rec_medium.onnx',
-    sha256: 'eef444829dbbe18d7fea59a3f6eb75647518d2b3a9568d27c92e42940204894b',
-    size: 80 * MB,
-  },
-  {
-    id: 'det-v5-mobile',
-    group: 'det',
-    file: 'ch_PP-OCRv5_det_mobile.onnx',
-    origin: 'PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx',
-    sha256: '4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae',
-    size: 4.6 * MB,
-  },
-  {
-    id: 'det-v5-server',
-    group: 'server',
-    file: 'ch_PP-OCRv5_det_server.onnx',
-    origin: 'PP-OCRv5/det/ch_PP-OCRv5_det_server.onnx',
-    sha256: '0f8846b1d4bba223a2a2f9d9b44022fbc22cc019051a602b41a7fda9667e4cad',
-    size: 84 * MB,
-  },
-  {
-    id: 'det-v3-multi',
-    group: 'other',
-    file: 'multi_PP-OCRv3_det_mobile.onnx',
-    origin: 'PP-OCRv4/det/multi_PP-OCRv3_det_mobile.onnx',
-    sha256: '5582933662898cd2b4c2eae8a7e5e4fbdff84773711f29db00a1cbd185059001',
-    size: 2.4 * MB,
-  },
-  ...(
-    [
-      ['latin', 'latin', 7.8, 'b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a'],
-      ['korean', 'korean', 13, 'cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b'],
-      ['eslav', 'eslav', 7.6, '08705d6721849b1347d26187f15a5e362c431963a2a62bfff4feac578c489aab'],
-      [
-        'cyrillic',
-        'cyrillic',
-        7.7,
-        '90f761b4bfcce0c8c561c0cb5c887b0971d3ec01c32164bdf7374a35b0982711',
-      ],
-      ['arabic', 'arabic', 7.6, 'c1192e632d0baa9146ae5b756a0e635e3dc63c1733737ebfd1629e87144e9295'],
-      [
-        'devanagari',
-        'devanagari',
-        7.6,
-        'd6f0a906580e3fa6b324a318718f1f31f268b6ea8ef985f91c2012a37f52c91e',
-      ],
-      ['th', 'other', 7.5, 'de541dd83161c241ff426f7ecfd602a0ba77d686cf3ab9a6c255ea82fd08006e'],
-      ['el', 'other', 7.4, 'b4368bccd557123c702b7549fee6cd1e94b581337d1c9b65310f109131542b7f'],
-      ['ta', 'other', 7.4, 'a42448808b7dea87597336f12438935f40353f1949e8360acd9e06b4da21bfe1'],
-      ['te', 'other', 7.4, 'a3690451b50028a09a3316a1274f7c05728151ea3f8fd392696397a7fefcbd92'],
-    ] as const
-  ).map(([script, group, size, sha256]): ModelFile => ({
-    id: `rec-v5-${script}`,
-    group,
-    file: `${script}_PP-OCRv5_rec_mobile.onnx`,
-    origin: `PP-OCRv5/rec/${script}_PP-OCRv5_rec_mobile.onnx`,
-    sha256,
-    size: size * MB,
-  })),
-  {
-    id: 'rec-v4-ka',
-    group: 'other',
-    file: 'ka_PP-OCRv4_rec_mobile.onnx',
-    origin: 'PP-OCRv4/rec/ka_PP-OCRv4_rec_mobile.onnx',
-    sha256: '9c1e186ea1d13cf6c853e57b42d382c3961fdd6acc2409e0d0dc44defc9f152b',
-    size: 9 * MB,
-  },
-  {
-    id: 'cls',
-    group: 'cls',
-    file: 'ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx',
-    origin: 'PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx',
-    sha256: '54379ae5174d026780215fc748a7f31910dee36818e63d49e17dc598ecc82df7',
-    size: 0.6 * MB,
-  },
-  // Dictionnaires de wordninja-enhanced (MIT ; données Leipzig Corpora Collection, CC BY).
-  ...(
-    [
-      ['en', '78b80691b57a471189f0203cbb64d8e4e04a14a64c9752ee5d5d6bf5ef4e080d'],
-      ['fr', '4456ba61513f0d3d4a1c10c9f98f33b2858387e351b3c1bbe3c3414cba28d84f'],
-      ['de', '950aa2f83049fc7080e1b281e943d3447c7ffea859767b2d129d8fd44eddd0ab'],
-      ['it', 'b87c4b742f60d446cf761473bbee4f95a046636fea6791e7f51763bda7c72e0c'],
-      ['es', 'f38007c376106883695490cbe834e6e3b1dee1fa82c0f4288fdf66729f21aa47'],
-      ['pt', '0cac76760793db467f6cc7687fe9c6387d4b73977bb3c4f53a0c7f2e0464f74c'],
-    ] as const
-  ).map(([lang, sha256]): ModelFile => ({
-    id: `spacing-${lang}`,
-    group: 'spacing',
-    file: `wordninja_${lang}.txt.gz`,
-    sha256,
-    size: 2.2 * MB,
-    gzip: true,
-  })),
-];
+/**
+ * Liste des fichiers (models.json, lue aussi par scripts/ocr-models.mjs qui les publie) :
+ * modèles PaddleOCR et dictionnaires de wordninja-enhanced (MIT ; données Leipzig Corpora
+ * Collection, CC BY).
+ */
+export const MODELS: ModelFile[] = MODELS_JSON as ModelFile[];
 
 export function modelById(id: string): ModelFile {
   const m = MODELS.find((x) => x.id === id);
