@@ -1,0 +1,182 @@
+/* Kumolys Substation pour Android : accueil, réglages, connexion (maquettes du 07/12/2026). */
+html.mb-android,
+html.mb-android body {
+  background: #161618;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.mb-android input,
+html.mb-android textarea,
+html.mb-android [contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.mb-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: #eee;
+}
+.mb-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: env(safe-area-inset-top) 12px 0;
+  border-bottom: 1px solid #2c2c2e;
+  background: #1c1c1e;
+}
+.mb-bar h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  text-align: center;
+}
+.mb-bar--home h1 {
+  text-align: left;
+}
+.mb-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+.mb-back,
+.mb-icon {
+  min-width: 72px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #f0a030;
+  font-size: 17px;
+  text-align: left;
+}
+.mb-icon {
+  min-width: 44px;
+  font-size: 22px;
+  text-align: center;
+}
+.mb-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mb-pad {
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+}
+.mb-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.mb-btn {
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: #2c2c2e;
+  color: #eee;
+  font-size: 17px;
+  font-weight: 600;
+}
+.mb-btn--primary {
+  background: #f0a030;
+  color: #1b1b1b;
+}
+.mb-sec {
+  margin: 24px 4px 8px;
+  color: #9a9a9e;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mb-group {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #222224;
+}
+.mb-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid #2e2e30;
+  background: none;
+  color: #eee;
+  font-size: 16px;
+  text-align: left;
+}
+.mb-group .mb-row:last-child {
+  border-bottom: 0;
+}
+.mb-row:disabled {
+  opacity: 0.5;
+}
+.mb-row > span:not(.mb-row__icon) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.mb-row b {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mb-row small {
+  color: #9a9a9e;
+  font-family: var(--ms-font-mono);
+  font-size: 13px;
+}
+.mb-row i {
+  color: #6c6c70;
+  font-style: normal;
+  font-size: 20px;
+}
+.mb-row__icon {
+  width: 26px;
+  text-align: center;
+  font-size: 20px;
+}
+.mb-row--muted b {
+  color: #f0a030;
+}
+.mb-editor {
+  height: 100%;
+}
+.mb-instance-home {
+  position: relative;
+  height: 100%;
+}
+.mb-back--float {
+  position: absolute;
+  top: calc(6px + env(safe-area-inset-top));
+  left: 4px;
+  z-index: 5;
+  min-width: 44px;
+  font-size: 26px;
+}
+
+/* Connexion et instances : une colonne sur téléphone. */
+html.mb-android .dk-login {
+  padding: calc(24px + env(safe-area-inset-top)) 18px 24px;
+  align-items: stretch;
+}
+html.mb-android .dk-instances .dk-table {
+  display: block;
+  overflow-x: auto;
+}
+html.mb-android .dk-input {
+  min-height: 48px;
+  font-size: 17px;
+}
+html.mb-android .dk-btn {
+  min-height: 44px;
+}

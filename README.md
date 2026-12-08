@@ -23,6 +23,21 @@ Les installateurs seront publiés dans les _Releases_ de ce dépôt.
 - **Windows** et **Linux** : installateurs classiques.
 - Les mises à jour automatiques sont signées (Ed25519) et vérifiées avant installation.
 
+## Android (téléphone et tablette)
+
+L'APK est construite avec [Capacitor](https://capacitorjs.com) à partir de la même interface : sur téléphone, l'éditeur passe en une colonne (vidéo et forme d'onde en haut, lignes en cartes, écran « Ligne N » pour éditer et caler, mode calage en tournant le téléphone) ; sur tablette, il garde les panneaux de l'ordinateur.
+
+- Pas de Play Store : l'APK est publiée dans les _Releases_ de ce dépôt. Pour l'installer, autorisez « Installer des applis inconnues » pour votre navigateur ou votre gestionnaire de fichiers.
+- Connexion à une instance comme sur ordinateur (navigateur du téléphone, retour sur 127.0.0.1), jeton d'appareil chiffré par l'Android Keystore.
+- Instance avec son propre certificat : installez-le dans Android (Paramètres › Sécurité › Chiffrement et identifiants).
+
+```sh
+npm run android                  # construit l'interface et la copie dans android/
+cd android && ./gradlew assembleDebug
+```
+
+L'APK de version est signée par une clé locale : `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), jamais dans le dépôt, ou les variables `KUMOLYS_KEYSTORE…`. Comme la clé des mises à jour du bureau, elle est gardée en copie chiffrée (scrypt + AES-256-GCM) : `node scripts/android-key.mjs generate <copie.json>` la crée, `node scripts/android-key.mjs restore <copie.json> android` la remet en place. En CI, la copie va dans le secret `KUMOLYS_ANDROID_KEY_BACKUP` et sa phrase secrète dans `KUMOLYS_ANDROID_KEY_PASSPHRASE` ; sans eux, seule l'APK de débogage est construite. La CI GitHub (`.github/workflows/android.yml`) construit l'APK, l'essaie dans un émulateur (téléphone et tablette) et publie les captures sur la branche `ci/android-captures`.
+
 ## Licence
 
 Le code est publié sous licence **GNU Affero General Public License v3.0 uniquement** (AGPL-3.0-only), voir [LICENSE](LICENSE).

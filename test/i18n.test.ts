@@ -6,7 +6,7 @@ import { ROW_LANGUAGES } from '@kumolys-web/i18n/apps/table';
 import { DESKTOP_TABLE } from '../src/renderer/src/desktopTable';
 import { MAIN_LANGUAGES, MAIN_TABLE } from '../src/main/texts';
 
-const DIR = path.join(import.meta.dirname, '../src/renderer/src');
+const DIRS = ['../src/renderer/src', '../src/mobile'].map((d) => path.join(import.meta.dirname, d));
 
 describe('traductions de l’app de bureau', () => {
   it('chaque ligne a ses 14 langues', () => {
@@ -20,9 +20,14 @@ describe('traductions de l’app de bureau', () => {
 
   it('chaque texte affiché est traduit dans les 15 langues', () => {
     const missing: string[] = [];
-    for (const f of readdirSync(DIR).filter((x) => /\.tsx?$/.test(x))) {
-      const src = readFileSync(path.join(DIR, f), 'utf8');
-      for (const m of src.matchAll(/\b(?:t|tNow|N_)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/gs)) {
+    const files = DIRS.flatMap((d) =>
+      readdirSync(d)
+        .filter((x) => /\.tsx?$/.test(x))
+        .map((x) => path.join(d, x)),
+    );
+    for (const f of files) {
+      const src = readFileSync(f, 'utf8');
+      for (const m of src.matchAll(/\b(?:tr?|tNow|N_)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/gs)) {
         const text = m[2]!;
         for (const lang of ROW_LANGUAGES)
           if (!(text in catalogs[lang]) && !(text in DESKTOP_TABLE))
