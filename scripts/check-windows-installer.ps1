@@ -8,7 +8,12 @@ $dir = Join-Path $env:ProgramW6432 'Kumolys\Kumolys Substation'
 $x86 = Join-Path ${env:ProgramFiles(x86)} 'Kumolys\Kumolys Substation'
 
 function Install([string]$what) {
-  $p = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
+  $p = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -PassThru
+  # Une boîte de dialogue en mode silencieux bloquerait l'installateur : 5 minutes au plus.
+  if (-not $p.WaitForExit(300000)) {
+    Stop-Process -Id $p.Id -Force
+    throw "$what : installateur bloqué (boîte de dialogue ?)"
+  }
   if ($p.ExitCode -ne 0) { throw "$what : code de sortie $($p.ExitCode)" }
   if (-not (Test-Path (Join-Path $dir 'Kumolys Substation.exe'))) { throw "$what : app absente de $dir" }
   if (Test-Path $x86) { throw "$what : copie dans $x86" }

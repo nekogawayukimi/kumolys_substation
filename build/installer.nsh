@@ -61,3 +61,17 @@
 !macro customFiles_ia32
   !insertmacro kumolysFreeDocIcons
 !macroend
+
+; Désinstallation de la version précédente (electron-builder) : elle déplace chaque fichier avant de
+; le supprimer et s'arrête au premier fichier occupé (icône tenue par l'Explorateur, antivirus…).
+; electron-builder affichait alors « uninstallFailed » et quittait, même en mode silencieux (la mise
+; à jour depuis l'app restait bloquée). Les fichiers de l'ancienne version sont de toute façon
+; remplacés par l'extraction qui suit : on note l'échec et on continue.
+!macro customUnInstallCheck
+  ${If} ${Errors}
+    DetailPrint "Version précédente : désinstalleur introuvable."
+  ${ElseIf} $R0 != 0
+    DetailPrint "Version précédente : désinstallation incomplète (code $R0), fichiers remplacés."
+  ${EndIf}
+  ClearErrors
+!macroend
