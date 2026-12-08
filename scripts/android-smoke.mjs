@@ -91,9 +91,10 @@ shot('3-nouveau-projet');
 const lines = await run(`document.querySelectorAll('[data-line-id]').length`);
 console.log('cartes de lignes :', lines);
 if (lines > 0) {
+  // Toucher une carte la choisit ; toucher la carte choisie ouvre « Ligne N ».
   await click('[data-line-id]');
   await sleep(500);
-  await click('[data-line-id]');
+  if (!(await run(`!!document.querySelector('.ms-phone--line')`))) await click('[data-line-id]');
   await sleep(2500);
   shot('4-ligne');
 }
