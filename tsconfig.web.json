@@ -1,20 +1,32 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-    "types": ["vite/client", "node"],
-    "customConditions": ["kumolys-source"],
+    "types": [
+      "vite/client",
+      "node"
+    ],
+    "customConditions": [
+      "kumolys-source"
+    ],
     "noUncheckedIndexedAccess": false,
     "paths": {
-      "@kumolys-web/*": ["./kumolys/apps/web/src/*"]
+      "@kumolys-web/*": [
+        "./kumolys/apps/web/src/*"
+      ]
     }
   },
   "include": [
     "src/renderer",
     "src/shared",
+    "src/mobile",
     "kumolys/apps/web/src/apps/substation/ui/types",
     "test/i18n.test.ts"
   ]

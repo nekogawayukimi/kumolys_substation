@@ -1,0 +1,324 @@
+/* Substation sur téléphone (maquettes Android du 07/12/2026). */
+.ms-phone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  grid-template-areas: 'bar' 'menu' 'video' 'wave' 'body';
+  height: 100%;
+  background: var(--ms-bg-app);
+  color: var(--ms-text);
+  -webkit-tap-highlight-color: transparent;
+}
+.ms-phone__bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 0 8px;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--ms-border);
+  background: var(--ms-bg-panel);
+}
+.ms-phone__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-phone--line .ms-phone__title {
+  text-align: center;
+}
+.ms-phone__back,
+.ms-phone__icon {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ms-warning);
+  font-size: 18px;
+  cursor: pointer;
+}
+.ms-phone__back {
+  font-size: 17px;
+  padding: 0 6px;
+  text-align: left;
+  white-space: nowrap;
+}
+.ms-phone__icon--on {
+  color: var(--ms-text);
+}
+.ms-phone__menubar {
+  grid-area: menu;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ms-border);
+}
+/* Le titre est déjà dans la barre du téléphone : seuls les menus restent. */
+.ms-phone__menubar .ms-app-header__title {
+  display: none;
+}
+.ms-phone__video {
+  grid-area: video;
+  height: min(56.25vw, 34vh);
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #000;
+}
+.ms-phone__video > * {
+  flex: 1;
+  min-height: 0;
+}
+.ms-phone__wave {
+  grid-area: wave;
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-bottom: 1px solid var(--ms-border);
+}
+.ms-phone__wave > * {
+  flex: 1;
+  min-height: 0;
+}
+/* Poignées de la forme d'onde attrapables au doigt. */
+.ms-phone .ms-waveform-block__handle {
+  width: 18px;
+  touch-action: none;
+}
+.ms-phone .ms-waveform-block {
+  touch-action: pan-x;
+}
+
+/* Liste des lignes */
+.ms-phone__list {
+  grid-area: body;
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+.ms-phone__swipe {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ms-border);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+.ms-phone__swipe-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  font-weight: 600;
+}
+.ms-phone__swipe-bg--delete {
+  justify-content: flex-end;
+  background: var(--ms-error);
+}
+.ms-phone__swipe-bg--dup {
+  background: #2f7d4f;
+}
+.ms-phone__card {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 10px 14px;
+  min-height: 64px;
+  background: var(--ms-bg-app);
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.ms-phone__card--on {
+  background: #1e4570;
+}
+.ms-phone__num {
+  width: 30px;
+  flex: none;
+  padding-top: 2px;
+  color: var(--ms-text-muted);
+  font-family: var(--ms-font-mono);
+  font-size: 13px;
+}
+.ms-phone__card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ms-phone__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--ms-text-muted);
+  font-family: var(--ms-font-mono);
+  font-size: 13px;
+}
+.ms-phone__chip {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--ms-bg-panel-raised);
+  color: var(--ms-text);
+  font-family: var(--ms-font-ui);
+  font-size: 12px;
+}
+.ms-phone__who {
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: #b0407a;
+  color: #fff;
+  font-family: var(--ms-font-ui);
+  font-size: 11px;
+}
+.ms-phone__text {
+  font-size: 16px;
+  line-height: 1.35;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ms-phone__text--comment {
+  color: var(--ms-text-muted);
+}
+.ms-phone__cps {
+  font-family: var(--ms-font-mono);
+  font-size: 13px;
+}
+.ms-phone__cps--ok {
+  color: #5fcf8a;
+}
+.ms-phone__cps--warning {
+  color: var(--ms-warning);
+}
+.ms-phone__cps--error {
+  color: var(--ms-error);
+}
+.ms-phone__fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ms-warning);
+  color: #1b1b1b;
+  font-size: 32px;
+  line-height: 1;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+  cursor: pointer;
+}
+
+/* Écran « Ligne N » */
+.ms-phone__edit {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+}
+.ms-phone__timing,
+.ms-phone__calage {
+  display: flex;
+  gap: 8px;
+}
+.ms-phone__big {
+  flex: 1;
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ms-bg-panel-raised);
+  color: var(--ms-text);
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ms-phone__big:disabled {
+  opacity: 0.45;
+}
+.ms-phone__big--start {
+  background: #2f7d4f;
+}
+.ms-phone__big--end {
+  background: #8c2f2f;
+}
+.ms-phone__big--next {
+  background: var(--ms-warning);
+  color: #1b1b1b;
+}
+.ms-phone__facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ms-text-muted);
+  font-size: 14px;
+}
+.ms-phone__grow {
+  flex: 1;
+}
+.ms-phone__tags {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ms-phone__tags button {
+  flex: none;
+  min-width: 44px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ms-bg-panel-raised);
+  color: var(--ms-text);
+  font-family: var(--ms-font-mono);
+  font-size: 14px;
+}
+.ms-phone__line-editor {
+  border-radius: 10px;
+  background: var(--ms-bg-panel);
+}
+.ms-phone__line-editor textarea {
+  font-size: 16px;
+}
+
+/* Paysage : mode calage */
+.ms-phone--calage {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'video bar' 'video menu' 'video wave' 'video body';
+}
+.ms-phone--calage .ms-phone__video {
+  height: 100%;
+}
+.ms-phone--calage .ms-phone__bar {
+  padding-top: 0;
+}
+.ms-phone--calage .ms-phone__wave {
+  height: auto;
+}
+.ms-phone--calage .ms-phone__calage {
+  grid-area: body;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+}
+.ms-phone--calage .ms-phone__big {
+  font-size: 15px;
+  padding: 0 4px;
+}
+
+/* Tablette et autres écrans tactiles : cibles agrandies (44 px). */
+@media (pointer: coarse) {
+  .ms-waveform-block__handle {
+    width: 16px;
+    touch-action: none;
+  }
+}

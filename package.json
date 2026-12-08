@@ -21,9 +21,15 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "sync": "node scripts/sync-kumolys.mjs",
-    "dist": "electron-vite build && electron-builder"
+    "dist": "electron-vite build && electron-builder",
+    "build:mobile": "vite build -c vite.mobile.config.ts",
+    "dev:mobile": "vite -c vite.mobile.config.ts",
+    "android": "npm run build:mobile && cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
     "@vidstack/react": "^1.15.7",
     "dockview-react": "^8.11.1",
     "hls.js": "^1.7.4",
@@ -37,6 +43,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
     "@types/node": "^22.19.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
