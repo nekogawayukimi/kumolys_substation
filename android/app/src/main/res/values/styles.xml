@@ -13,6 +13,12 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Fond sombre de l'app derrière les barres du système (bord à bord). -->
+        <item name="android:windowBackground">@color/kumolys_background</item>
+        <item name="android:statusBarColor">@color/kumolys_background</item>
+        <item name="android:navigationBarColor">@color/kumolys_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
 
