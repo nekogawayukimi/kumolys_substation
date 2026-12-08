@@ -15,6 +15,7 @@ import { ExportOptionsModal } from '../components/ExportOptionsModal/ExportOptio
 import { FrenchCorrectionsModal } from '../components/FrenchCorrectionsModal/FrenchCorrectionsModal';
 import { SpellcheckModal } from '../components/SpellcheckModal/SpellcheckModal';
 import { AiTranslateModal } from '../components/AiTranslateModal/AiTranslateModal';
+import { WhisperModal } from '../components/WhisperModal/WhisperModal';
 import { Toast } from '../components/Toast/Toast';
 import { HistoryPanel } from '../components/HistoryPanel/HistoryPanel';
 import { LayoutsModal } from '../components/LayoutsModal/LayoutsModal';
@@ -125,6 +126,8 @@ export function EditorPage() {
   // l'ouverture pour pouvoir taper tout de suite, comme dans Aegisub. Une seule fois, et
   // seulement si rien n'est déjà sélectionné.
   const firstLineSelectedRef = useRef(false);
+  // Boîte à outils › Transcription (Whisper) : seulement dans l'app pour ordinateur.
+  const [whisperOpen, setWhisperOpen] = useState(false);
   useEffect(() => {
     if (firstLineSelectedRef.current || !project || project.lines.length === 0) return;
     firstLineSelectedRef.current = true;
@@ -699,6 +702,8 @@ export function EditorPage() {
     const onOpenFrenchCorrections = () => setFrenchCorrectionsModalOpen(true);
     const onOpenSpellcheck = () => setSpellcheckModalOpen(true);
     const onOpenAiTranslate = () => setAiTranslateModalOpen(true);
+    const onOpenWhisper = () => setWhisperOpen(true);
+    document.addEventListener('ms:open-whisper', onOpenWhisper);
 
     document.addEventListener('ms:select-all-lines', onSelectAll);
     document.addEventListener('ms:open-retime', onOpenRetime);
@@ -732,6 +737,7 @@ export function EditorPage() {
     return () => {
       document.removeEventListener('ms:select-all-lines', onSelectAll);
       document.removeEventListener('ms:open-retime', onOpenRetime);
+      document.removeEventListener('ms:open-whisper', onOpenWhisper);
       document.removeEventListener('ms:open-find', onOpenFind);
       document.removeEventListener('ms:open-replace', onOpenReplace);
       document.removeEventListener('ms:open-style-manager', onOpenStyleManager);
@@ -1329,6 +1335,7 @@ export function EditorPage() {
           onSetVideoUrl={setVideoUrl}
           localVideoUrl={localVideo?.url ?? null}
           localVideoType={localVideo?.type ?? null}
+          localVideoFile={localVideo?.file ?? null}
           localAudioUrl={localAudio?.url ?? null}
           localAudioType={localAudio?.type ?? null}
           rememberedLocalMediaName={rememberedLocalMedia?.name ?? null}
@@ -1543,6 +1550,17 @@ export function EditorPage() {
           updateLine={updateLine}
           onPushUndoSnapshot={pushUndoSnapshot}
           onClose={() => setAiTranslateModalOpen(false)}
+        />
+        <WhisperModal
+          open={whisperOpen}
+          project={project}
+          localMediaFile={localAudio?.file ?? localVideo?.file ?? null}
+          localIsAudio={Boolean(localAudio)}
+          selectedLineIds={selectedLineIds}
+          pendingTiming={pendingTiming}
+          author={author}
+          importIntoProject={importIntoProject}
+          onClose={() => setWhisperOpen(false)}
         />
         <LayoutsModal />
         <ShortcutsModal />

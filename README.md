@@ -43,6 +43,22 @@ Le code est publié sous licence **GNU Affero General Public License v3.0 unique
 
 Le nom **Kumolys**, le nom **Kumolys Substation** et leurs logos sont des marques protégées : la licence du code ne donne aucun droit sur elles, voir [TRADEMARK.md](TRADEMARK.md).
 
+### Programmes tiers livrés avec l'app
+
+Ces programmes sont des exécutables séparés, lancés par l'app ; ils gardent leur propre licence :
+
+| Programme                                                            | Rôle                                                                                        | Licence                                                                                                 | Sources                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [FFmpeg](https://ffmpeg.org) (ffmpeg, ffprobe)                       | lecture de tous les formats vidéo et audio, copies lisibles, forme d'onde, son pour Whisper | **LGPL 2.1 ou ultérieure** : build sans `--enable-gpl` ni `--enable-nonfree`, donc sans libx264/libx265 | Windows et Linux : [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) (build `lgpl`, somme SHA-256 vérifiée) ; macOS : compilé depuis [ffmpeg.org](https://ffmpeg.org/download.html) par `scripts/build-ffmpeg-macos.sh` |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (whisper-cli) | transcription locale                                                                        | **MIT**                                                                                                 | compilé par `scripts/build-whisper.sh` (variantes processeur, Metal, CUDA, Vulkan)                                                                                                                                                |
+| Modèles Whisper (ggml)                                               | téléchargés à la demande, jamais inclus dans l'installateur                                 | **MIT** (OpenAI Whisper)                                                                                | [huggingface.co/ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp), empreinte SHA-1 publiée par whisper.cpp vérifiée                                                                                            |
+
+Les textes de licence sont copiés à côté des programmes (`FFMPEG-LICENSE.txt`, `WHISPER-LICENSE.txt`)
+et l'adresse exacte des sources utilisées dans `FFMPEG-SOURCE.txt`. Les copies vidéo H.264 passent
+par l'encodeur du système (VideoToolbox, Media Foundation, NVENC, Quick Sync, AMF, VA-API) ou
+OpenH264 ; sans lui, en VP9 (libvpx, BSD). Rien n'est sous GPL : l'ensemble reste compatible
+avec l'AGPL-3.0 de l'app.
+
 Les contributions sont acceptées après signature de l'accord de contribution, voir [CONTRIBUTING.md](CONTRIBUTING.md) et [CLA.md](CLA.md).
 
 ---
@@ -57,7 +73,11 @@ npm run sync -- ../kumolys   # copie l’interface de Substation depuis un clone
 npm run dev       # lance l'app avec rechargement
 npm run typecheck && npm test
 npm run build
+node scripts/fetch-binaries.mjs   # FFmpeg LGPL de ce système dans vendor/bin/
+scripts/build-whisper.sh          # whisper.cpp (cpu, + metal sous macOS)
 ```
+
+Sans `vendor/bin/`, l'app cherche FFmpeg dans `KUMOLYS_BIN_DIR` puis dans le `PATH`.
 
 Le dossier `kumolys/` est une copie synchronisée du code de Kumolys (voir `kumolys/SYNC.json`
 pour le commit d'origine) : ne pas le modifier à la main, faire la modification dans Kumolys

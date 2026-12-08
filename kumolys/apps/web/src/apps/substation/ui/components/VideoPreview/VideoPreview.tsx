@@ -32,7 +32,7 @@ import {
   PROPRIETARY_FONT_SUBSTITUTES,
 } from '../../lib/embeddedFonts';
 import { useT } from '../../lib/i18n';
-import { useReadableMedia } from '../../../readableMedia';
+import { useLocalReadable, useReadableMedia } from '../../../readableMedia';
 import { ReadableMediaNotice } from './ReadableMediaNotice';
 import { PlayerBar } from './PlayerBar';
 import type { PlaybackButtonsProps } from '../PlaybackButtons/PlaybackButtons';
@@ -71,6 +71,9 @@ interface Props {
    *  propriétaire depuis le déplacement du sélecteur dans le menu (Déplacé 12/09/2026, §5.3). */
   localVideoUrl: string | null;
   localVideoType: LocalVideoMimeType | null;
+  /** Le fichier lui-même (app pour ordinateur : FFmpeg de l'app en prépare une copie lisible si
+   *  le lecteur ne le lit pas). */
+  localVideoFile?: File | null;
   /** Fichier audio local en cours (menu Vidéo/Audio → Importer un fichier audio, Ajouté
    *  15/09/2026, sur demande, §10) — mutuellement exclusif avec `localVideoUrl` (voir
    *  EditorPage.tsx), prioritaire sur celui-ci s'ils étaient tous deux définis. Sans piste vidéo
@@ -263,6 +266,7 @@ function VideoPreviewImpl(
     onSetVideoUrl,
     localVideoUrl,
     localVideoType,
+    localVideoFile = null,
     localAudioUrl,
     localAudioType,
     rememberedLocalMediaName,
@@ -374,16 +378,23 @@ function VideoPreviewImpl(
   // fois compilés), seule cette assertion est nécessaire pour satisfaire le typage de Vidstack.
   // Vidéo que ce navigateur ne lit pas (HEVC 10 bits, son AC-3…) : copie lisible préparée par
   // le serveur pour une vidéo de Kumolys, message pour un fichier de l'appareil.
-  const { media: readable, failed: readableFailed } = useReadableMedia(
+  const cloudReadable = useReadableMedia(
     localAudioUrl || localVideoUrl ? null : (kumolysMedia?.id ?? null),
     isAudioOnly,
     localAudioUrl ? null : (localVideoUrl ?? null),
   );
+  // App pour ordinateur : fichier de l'appareil passé par FFmpeg de l'app.
+  const localReadable = useLocalReadable(localAudioUrl || !localVideoUrl ? null : localVideoFile);
+  const { media: readable, failed: readableFailed } = localReadable.active
+    ? localReadable
+    : cloudReadable;
   const copySrc = readable.kind === 'copy' ? readable.src : null;
   const mediaSrc = localAudioUrl
     ? { src: localAudioUrl, type: (localAudioType ?? 'audio/mpeg') as AudioMimeType }
     : localVideoUrl
-      ? { src: localVideoUrl, type: localVideoType ?? 'video/mp4' }
+      ? copySrc && localReadable.active
+        ? { src: copySrc, type: 'video/mp4' as const }
+        : { src: localVideoUrl, type: localVideoType ?? 'video/mp4' }
       : copySrc
         ? { src: copySrc, type: 'video/mp4' as const }
         : kumolysMedia
@@ -392,7 +403,11 @@ function VideoPreviewImpl(
               type: guessMediaType(kumolysMedia.name) as AudioMimeType,
             }
           : sharedVideoUrl;
-  const videoKey = localAudioUrl ?? localVideoUrl ?? copySrc ?? sharedVideoUrl;
+  const videoKey =
+    localAudioUrl ??
+    (localVideoUrl && localReadable.active ? (copySrc ?? localVideoUrl) : localVideoUrl) ??
+    copySrc ??
+    sharedVideoUrl;
   const showPlayer = readable.kind === 'direct' || readable.kind === 'copy';
   const mediaName = localVideoUrl ? null : kumolysMedia?.name;
 
@@ -887,7 +902,12 @@ function VideoPreviewImpl(
         }}
       >
         {hasMedia && !showPlayer && (
-          <ReadableMediaNotice state={readable} name={mediaName ?? null} />
+          <ReadableMediaNotice
+            state={readable}
+            name={mediaName ?? localVideoFile?.name ?? null}
+            onCancel={localReadable.active ? localReadable.cancel : undefined}
+            onRetry={localReadable.active ? localReadable.retry : undefined}
+          />
         )}
         {hasMedia && showPlayer && (
           <div

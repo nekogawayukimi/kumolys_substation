@@ -1,9 +1,32 @@
 import { app, Menu, shell, type BrowserWindow, type MenuItemConstructorOptions } from 'electron';
 import { IPC, type MenuCommand } from '../shared/ipc';
+import type { PreferencesSection } from '../shared/tools';
 import { tr } from './texts';
 
+let lastArgs:
+  [() => BrowserWindow | null, () => void, (section?: PreferencesSection) => void] | undefined;
+let updateReady: string | undefined;
+
+/** Mise à jour prête : le menu le signale (« Installer la mise à jour X… »). */
+export function setUpdateReady(version: string | undefined): void {
+  if (version === updateReady) return;
+  updateReady = version;
+  if (lastArgs) buildMenu(...lastArgs);
+}
+
 /** Menus natifs. Les commandes de l'éditeur passent à l'interface, qui les exécute. */
-export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () => void): void {
+export function buildMenu(
+  getWindow: () => BrowserWindow | null,
+  showHome: () => void,
+  openPreferences: (section?: PreferencesSection) => void,
+): void {
+  lastArgs = [getWindow, showHome, openPreferences];
+  const updatesItem: MenuItemConstructorOptions = {
+    label: updateReady
+      ? tr('Installer la mise à jour {version}…', { version: updateReady })
+      : tr('Rechercher des mises à jour…'),
+    click: () => openPreferences('updates'),
+  };
   const send = (command: MenuCommand) => () => getWindow()?.webContents.send(IPC.menu, command);
   const isMac = process.platform === 'darwin';
   const template: MenuItemConstructorOptions[] = [
@@ -13,6 +36,9 @@ export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () =>
             label: app.name,
             submenu: [
               { role: 'about' },
+              updatesItem,
+              { type: 'separator' },
+              { label: tr('Préférences…'), accelerator: 'Cmd+,', click: () => openPreferences() },
               { type: 'separator' },
               { role: 'services' },
               { type: 'separator' },
@@ -40,6 +66,16 @@ export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () =>
           click: send('save-as'),
         },
         { type: 'separator' },
+        ...(isMac
+          ? []
+          : [
+              {
+                label: tr('Préférences…'),
+                accelerator: 'Ctrl+,',
+                click: () => openPreferences(),
+              } as const,
+              { type: 'separator' } as const,
+            ]),
         // Ferme la fenêtre : s'il reste des modifications, le dialogue natif le demande.
         { label: tr('Fermer'), accelerator: 'CmdOrCtrl+W', click: () => getWindow()?.close() },
         ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit' } as const]),
@@ -93,6 +129,7 @@ export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () =>
       role: 'help',
       label: tr('Aide'),
       submenu: [
+        ...(isMac ? [] : [updatesItem, { type: 'separator' } as const]),
         {
           label: tr('Kumolys Substation sur GitHub'),
           click: () =>

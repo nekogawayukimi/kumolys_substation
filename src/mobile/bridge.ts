@@ -11,6 +11,7 @@ import { decodeSubtitle, encodeSubtitle, MobileRecents, subtitleMime } from './f
 import { bytesToB64, fromB64, KumolysNative } from './native';
 import { CLIENT_ID, normalizeInstance, pkcePair, randomToken, versionAtLeast } from './rules';
 import { MobileInstances, nativeFetch } from './store';
+import { androidTools, androidUpdates } from './unavailable';
 
 /**
  * `window.kumolysDesktop` pour Android : la même liste de fonctions que sur ordinateur, pour
@@ -77,6 +78,8 @@ export function instanceUrl(origin: string, file?: InstanceFile): string {
 /** `tr` : traduction dans la langue de l'appareil (page affichée par le navigateur). */
 export function createMobileBridge(tr: (text: string) => string): DesktopBridge {
   return {
+    ...androidTools,
+    ...androidUpdates,
     async info() {
       const d = await KumolysNative.deviceInfo();
       return { version: __KUMOLYS_VERSION__, platform: 'android', arch: d.os };

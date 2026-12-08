@@ -1,4 +1,6 @@
-import { readFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
 import path from 'node:path';
 import { net, protocol, type Session } from 'electron';
 
@@ -58,9 +60,16 @@ export function handleScheme(opts: {
   access: (host: string) => InstanceAccess | undefined;
   /** Appels vers les instances (session réseau de l'app). */
   fetch: typeof fetch;
+  /** Copies lisibles préparées par FFmpeg (`/__media/<jeton>`), propres à chaque hôte. */
+  media?: (token: string, host: string) => { file: string; type: string } | undefined;
 }): void {
   protocol.handle(SCHEME, async (req) => {
     const url = new URL(req.url);
+    const media = /^\/__media\/([0-9a-f-]{36})$/.exec(url.pathname);
+    if (media && opts.media) {
+      const found = opts.media(media[1]!, url.host);
+      return found ? serveFile(found.file, found.type, req.headers.get('range')) : notFound();
+    }
     if (PROXIED.test(url.pathname)) {
       const inst = url.host === LOCAL_HOST ? undefined : opts.access(url.host);
       if (!inst)
@@ -105,6 +114,42 @@ export function handleScheme(opts: {
     } catch {
       return new Response('', { status: 404 });
     }
+  });
+}
+
+const notFound = () => new Response('', { status: 404 });
+
+/** Fichier servi par morceaux (`Range`), pour que le lecteur puisse se déplacer dans la vidéo. */
+export async function serveFile(
+  file: string,
+  type: string,
+  range: string | null,
+): Promise<Response> {
+  const size = (await stat(file)).size;
+  const base = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
+  const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
+  if (!m) {
+    const body = Readable.toWeb(createReadStream(file)) as ReadableStream;
+    return new Response(body, { headers: { ...base, 'Content-Length': String(size) } });
+  }
+  let start = m[1] ? Number(m[1]) : NaN;
+  let end = m[2] ? Number(m[2]) : size - 1;
+  if (Number.isNaN(start)) {
+    // « bytes=-500 » : les 500 derniers octets.
+    start = Math.max(0, size - end);
+    end = size - 1;
+  }
+  end = Math.min(end, size - 1);
+  if (start > end || start >= size)
+    return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  const body = Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream;
+  return new Response(body, {
+    status: 206,
+    headers: {
+      ...base,
+      'Content-Length': String(end - start + 1),
+      'Content-Range': `bytes ${start}-${end}/${size}`,
+    },
   });
 }
 

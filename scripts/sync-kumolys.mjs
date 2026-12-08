@@ -30,6 +30,15 @@ const ENTRIES = [
   'apps/substation/SubstationHome.tsx',
   'realtime.ts',
 ];
+/**
+ * Fichiers du serveur repris tels quels pour le processus principal de l'app (FFmpeg et
+ * traduction IA sur l'ordinateur) : sans dépendance au reste du serveur.
+ */
+const SERVER_FILES = [
+  'apps/server/src/media/probe.ts',
+  'apps/server/src/media/peaks.ts',
+  'apps/server/src/substation/aiTranslate.ts',
+];
 /** Paquets repris en entier (sources TypeScript). */
 const PACKAGES = ['shared', 'subtitle-core', 'subtitle-formats'];
 
@@ -80,6 +89,11 @@ for (const file of seen) {
   mkdirSync(path.dirname(dest), { recursive: true });
   cpSync(file, dest);
 }
+for (const rel of SERVER_FILES) {
+  const dest = path.join(out, rel);
+  mkdirSync(path.dirname(dest), { recursive: true });
+  cpSync(path.join(src, rel), dest);
+}
 for (const p of PACKAGES) {
   const dir = path.join(src, 'packages', p);
   cpSync(path.join(dir, 'src'), path.join(out, 'packages', p, 'src'), {
@@ -117,13 +131,16 @@ for (const p of PACKAGES) {
     }
   }
   const dest = path.join(out, 'apps/web/src/desktop-dialogs.css');
-  writeFileSync(dest, `/* Extrait de apps/web/src/styles.css par scripts/sync-kumolys.mjs : ne pas modifier. */\n${rules.join('\n')}\n`);
+  writeFileSync(
+    dest,
+    `/* Extrait de apps/web/src/styles.css par scripts/sync-kumolys.mjs : ne pas modifier. */\n${rules.join('\n')}\n`,
+  );
   console.log(`${rules.length} règles de styles.css reprises pour les boîtes de dialogue.`);
 }
 const commit = execFileSync('git', ['-C', src, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 writeFileSync(
   path.join(out, 'SYNC.json'),
-  `${JSON.stringify({ repository: 'nekogawayukimi/kumolys', commit, files: seen.size }, null, 2)}\n`,
+  `${JSON.stringify({ repository: 'nekogawayukimi/kumolys', commit, files: seen.size + SERVER_FILES.length }, null, 2)}\n`,
 );
 console.log(`${seen.size} fichiers repris de ${commit.slice(0, 7)}.`);
 if (missing.size) console.log(`Introuvables :\n  ${[...missing].join('\n  ')}`);
