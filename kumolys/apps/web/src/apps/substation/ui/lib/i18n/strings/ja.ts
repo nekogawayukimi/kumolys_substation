@@ -27,6 +27,7 @@ export const ja: Record<StringKey, string> = {
   'menu.file.export': 'エクスポート',
   'menu.file.scriptInfo': 'スクリプトヘッダー（Script Info）',
   'menu.file.styleManager': 'スタイルマネージャー',
+  'menu.file.collectFonts': 'フォントを収集…',
   'menu.file.appSettings': 'アプリケーション設定',
 
   'menu.edit.label': '編集',

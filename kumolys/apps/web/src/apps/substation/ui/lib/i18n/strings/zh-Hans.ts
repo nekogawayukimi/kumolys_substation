@@ -43,6 +43,7 @@ export const zhHans: Record<StringKey, string> = {
   'menu.file.export': '导出',
   'menu.file.scriptInfo': '脚本头信息（Script Info）',
   'menu.file.styleManager': '样式管理器',
+  'menu.file.collectFonts': '收集字体…',
   'menu.file.appSettings': '应用设置',
 
   'menu.edit.label': '编辑',

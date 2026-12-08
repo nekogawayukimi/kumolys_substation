@@ -11,6 +11,7 @@ import {
   type StyleCatalogs,
 } from './styleStorage';
 import { useT } from '../../lib/i18n';
+import { MissingFontMark } from '../../../fonts/MissingFontMark';
 
 interface Props {
   open: boolean;
@@ -278,6 +279,7 @@ export function StyleManagerModal({ open, onClose, projectStyles, onUpdateProjec
     styles: SubtitleStyle[],
     selectedId: string | null,
     onSelect: (id: string) => void,
+    withFontCheck = false,
   ) {
     return (
       <ul className="ms-style-list">
@@ -288,6 +290,7 @@ export function StyleManagerModal({ open, onClose, projectStyles, onUpdateProjec
             onClick={() => onSelect(s.id)}
           >
             {s.name}
+            {withFontCheck && <MissingFontMark style={s} />}
           </li>
         ))}
         {styles.length === 0 && (
@@ -407,7 +410,7 @@ export function StyleManagerModal({ open, onClose, projectStyles, onUpdateProjec
           <div className="ms-style-manager__pane">
             <h4>{t('styleManager.script.heading')}</h4>
             <div className="ms-style-list-row">
-              {renderList(scriptStyles, scriptSelectedId, setScriptSelectedId)}
+              {renderList(scriptStyles, scriptSelectedId, setScriptSelectedId, true)}
               {renderReorderButtons(reorderScript, () => setScriptSelectedId(null))}
             </div>
             <div className="ms-style-manager__row-actions">

@@ -32,6 +32,7 @@ export const it: Record<StringKey, string> = {
   'menu.file.export': 'Esporta',
   'menu.file.scriptInfo': 'Intestazione dello script (Script Info)',
   'menu.file.styleManager': 'Gestione stili',
+  'menu.file.collectFonts': 'Raccogli font…',
   'menu.file.appSettings': 'Impostazioni dell’applicazione',
 
   'menu.edit.label': 'Modifica',

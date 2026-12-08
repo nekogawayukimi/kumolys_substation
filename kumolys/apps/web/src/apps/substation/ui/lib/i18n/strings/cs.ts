@@ -23,6 +23,7 @@ export const cs: Record<StringKey, string> = {
   'menu.file.export': 'Exportovat',
   'menu.file.scriptInfo': 'Hlavička skriptu (Script Info)',
   'menu.file.styleManager': 'Správce stylů',
+  'menu.file.collectFonts': 'Shromáždit písma…',
   'menu.file.appSettings': 'Nastavení aplikace',
   'menu.edit.label': 'Úpravy',
   'menu.edit.undo': 'Zpět (Ctrl+Z)',

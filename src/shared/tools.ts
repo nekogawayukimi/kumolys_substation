@@ -168,7 +168,8 @@ export interface AiInput {
  */
 export type OnAbort = (cancel: () => void) => void;
 
-export type PreferencesSection = 'instances' | 'video' | 'whisper' | 'ocr' | 'ai' | 'updates';
+export type PreferencesSection =
+  'instances' | 'fonts' | 'video' | 'whisper' | 'ocr' | 'ai' | 'updates';
 
 export interface ToolsBridge {
   mediaStatus(): Promise<MediaStatus>;

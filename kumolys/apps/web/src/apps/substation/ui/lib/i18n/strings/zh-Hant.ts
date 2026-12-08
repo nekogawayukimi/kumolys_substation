@@ -44,6 +44,7 @@ export const zhHant: Record<StringKey, string> = {
   'menu.file.export': '匯出',
   'menu.file.scriptInfo': '腳本標頭資訊（Script Info）',
   'menu.file.styleManager': '樣式管理員',
+  'menu.file.collectFonts': '收集字型…',
   'menu.file.appSettings': '應用程式設定',
 
   'menu.edit.label': '編輯',

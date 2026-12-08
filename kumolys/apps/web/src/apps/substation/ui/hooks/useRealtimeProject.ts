@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import * as Y from 'yjs';
 import { presenceAvatarUrl } from '@kumolys/shared';
 import type {
+  AssAttachment,
   HistoryEntry,
   HistoryField,
   SubtitleLine,
@@ -13,10 +14,12 @@ import { useAuthorName } from './useAuthorName';
 import { useSubstationEnv } from '../../SubstationContext';
 import {
   LOCAL,
+  applyFonts,
   applyLines,
   applyMeta,
   applyScriptInfo,
   applyStyles,
+  fontsMap,
   linesArray,
   metaMap,
   scriptInfoMap,
@@ -97,10 +100,13 @@ export function useRealtimeProject(_shareToken: string) {
   // ---- annuler / rétablir : seulement ses propres modifications (Y.UndoManager)
   const undoManager = useMemo(
     () =>
-      new Y.UndoManager([linesArray(doc), stylesArray(doc), scriptInfoMap(doc), metaMap(doc)], {
-        trackedOrigins: new Set([LOCAL]),
-        captureTimeout: 400,
-      }),
+      new Y.UndoManager(
+        [linesArray(doc), stylesArray(doc), scriptInfoMap(doc), metaMap(doc), fontsMap(doc)],
+        {
+          trackedOrigins: new Set([LOCAL]),
+          captureTimeout: 400,
+        },
+      ),
     [doc],
   );
   // Destruction différée : en mode strict (développement), React démonte puis remonte l'effet
@@ -303,6 +309,15 @@ export function useRealtimeProject(_shareToken: string) {
     [doc, guard],
   );
 
+  /** Polices jointes au script (section [Fonts]) : ajout ou remplacement, retrait par nom. */
+  const updateFonts = useCallback(
+    (add: AssAttachment[], remove: string[] = []) => {
+      if (!guard()) return;
+      applyFonts(doc, add, remove);
+    },
+    [doc, guard],
+  );
+
   const importIntoProject = useCallback(
     (patch: {
       scriptInfo?: SubtitleProject['scriptInfo'];
@@ -376,6 +391,7 @@ export function useRealtimeProject(_shareToken: string) {
     setVideoUrl,
     importIntoProject,
     updateScriptInfo,
+    updateFonts,
     renameProject,
     setEditingLine,
     lockedByOthers,

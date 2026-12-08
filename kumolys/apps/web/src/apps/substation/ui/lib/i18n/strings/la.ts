@@ -55,6 +55,7 @@ export const la: Record<StringKey, string> = {
   'menu.file.export': 'Exportare',
   'menu.file.scriptInfo': 'Caput Scripti (Script Info)',
   'menu.file.styleManager': 'Moderator Formarum',
+  'menu.file.collectFonts': 'Litteras colligere…',
   'menu.file.appSettings': 'Optiones Applicationis',
 
   'menu.edit.label': 'Emendatio',

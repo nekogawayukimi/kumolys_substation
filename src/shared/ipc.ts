@@ -1,3 +1,4 @@
+import type { FontsBridge } from './fonts';
 import type { PreferencesSection, ToolsBridge } from './tools';
 
 /**
@@ -175,7 +176,7 @@ export interface UpdateInfo {
   installKind: string;
 }
 
-export interface DesktopBridge extends ToolsBridge {
+export interface DesktopBridge extends ToolsBridge, FontsBridge {
   info(): Promise<AppInfo>;
   /**
    * Boîte « Ouvrir » du système ; `null` si la personne annule, ou si le fichier s'ouvre dans

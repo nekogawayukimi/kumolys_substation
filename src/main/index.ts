@@ -50,6 +50,7 @@ import { effectiveLanguage, languageOfTag } from '../shared/languages';
 import type { PreferencesSection } from '../shared/tools';
 import type { Caller } from './tools/ipc';
 import { setupTools } from './tools/setup';
+import { setupFonts } from './fontsIpc';
 import { setupUpdates } from './updates/ipc';
 
 /**
@@ -897,6 +898,13 @@ if (!app.requestSingleInstanceLock()) {
       openPreferences,
     });
     app.on('before-quit', tools.stop);
+    const fonts = await setupFonts({
+      allowed: (e) => !!sender(e),
+      changed: () => {
+        for (const { win } of windows.values())
+          if (!win.isDestroyed()) win.webContents.send('tools:changed');
+      },
+    });
     handleScheme({
       rendererDir: RENDERER_DIR,
       devUrl: RENDERER_URL,
@@ -911,6 +919,7 @@ if (!app.requestSingleInstanceLock()) {
       },
       fetch: netFetch,
       media: (token, host) => tools.tokens.get(token, host),
+      fontCache: { cache: fonts.cache, enabled: () => fonts.prefs.get().keepCloudCache },
     });
     injectRealtimeAuth(ses, access);
     registerIpc();

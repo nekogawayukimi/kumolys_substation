@@ -21,6 +21,7 @@ const bridge = window.kumolysDesktop;
 
 const SECTIONS: { id: PreferencesSection; label: string }[] = [
   { id: 'instances', label: N_('Instances') },
+  { id: 'fonts', label: N_('Polices') },
   { id: 'video', label: N_('Vidéo et FFmpeg') },
   { id: 'whisper', label: N_('Whisper') },
   { id: 'ocr', label: N_('OCR des sous-titres') },
@@ -93,12 +94,114 @@ export function PreferencesApp({ ctx }: { ctx: WindowContext }) {
       </aside>
       <main className="dk-main">
         {section === 'instances' && <InstancesPanel instances={instances} />}
+        {section === 'fonts' && <FontsSection />}
         {section === 'video' && <VideoSection />}
         {section === 'whisper' && <WhisperSection />}
         {section === 'ocr' && <OcrSection />}
         {section === 'ai' && <AiSection />}
         {section === 'updates' && <UpdatesSection />}
       </main>
+    </div>
+  );
+}
+
+/** Préférences › Polices (maquettes « polices », écran 5). */
+function FontsSection() {
+  const { t, locale } = useT();
+  const [status, refresh] = useTool(bridge.fontsStatus);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!status) return null;
+  const p = status.prefs;
+  const act = (job: Promise<unknown>) => {
+    setError(null);
+    setBusy(true);
+    void job
+      .then(refresh)
+      .catch((err: unknown) => setError(errorText(err)))
+      .finally(() => setBusy(false));
+  };
+  const toggle = (key: keyof typeof p) => act(bridge.fontsSetPrefs({ [key]: !p[key] }));
+  const check = (key: keyof typeof p, label: string, detail?: string) => (
+    <label className="dk-check">
+      <input type="checkbox" checked={p[key]} disabled={busy} onChange={() => toggle(key)} />
+      {label}
+      {detail && <span className="dk-muted"> — {detail}</span>}
+    </label>
+  );
+  return (
+    <div className="dk-prefs__page">
+      <h1>{t('Polices')}</h1>
+      <p className="dk-muted">
+        {t(
+          'L’app utilise à la fois les polices des instances Kumolys et celles installées sur cet ordinateur.',
+        )}
+      </p>
+      <h2>{t('Sources')}</h2>
+      {check('attached', t('Intégrées au sous-titre ([Fonts])'))}
+      {check('cloud', t('Kumolys Polices des instances connectées'))}
+      {check(
+        'local',
+        t('Cet ordinateur'),
+        status.localCount === 1
+          ? t('1 police')
+          : t('{n} polices', { n: status.localCount.toLocaleString(locale) }),
+      )}
+      {check('builtin', t('Fournies avec l’app'))}
+      <h2>{t('Si une police existe à deux endroits')}</h2>
+      <label className="dk-radio">
+        <input
+          type="radio"
+          name="font-prefer"
+          checked={!p.preferLocal}
+          disabled={busy}
+          onChange={() => act(bridge.fontsSetPrefs({ preferLocal: false }))}
+        />
+        {t('Préférer celle de Kumolys (même rendu que les co-éditeurs)')}
+      </label>
+      <label className="dk-radio">
+        <input
+          type="radio"
+          name="font-prefer"
+          checked={p.preferLocal}
+          disabled={busy}
+          onChange={() => act(bridge.fontsSetPrefs({ preferLocal: true }))}
+        />
+        {t('Préférer celle de l’ordinateur')}
+      </label>
+      <h2>{t('Hors ligne')}</h2>
+      <div className="dk-inline">
+        {check(
+          'keepCloudCache',
+          t('Garder les polices de Kumolys sur cet ordinateur ({size})', {
+            size: formatSize(status.cacheBytes, locale),
+          }),
+        )}
+        <button
+          type="button"
+          className="dk-btn"
+          disabled={busy || status.cacheBytes === 0}
+          onClick={() => act(bridge.fontsClearCache())}
+        >
+          {t('Vider')}
+        </button>
+      </div>
+      <div className="dk-inline">
+        <button
+          type="button"
+          className="dk-btn"
+          disabled={busy}
+          onClick={() => act(bridge.fontsRefresh())}
+        >
+          {t('Relire les polices de l’ordinateur')}
+        </button>
+      </div>
+      <p className="dk-muted dk-small">
+        {t(
+          'Pour ajouter des polices pour tous les appareils et les co-éditeurs, importez-les dans Kumolys Polices sur votre instance, ou depuis la liste des polices d’un style.',
+        )}
+      </p>
+      {error && <p className="dk-error">{error}</p>}
     </div>
   );
 }

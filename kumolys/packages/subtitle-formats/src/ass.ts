@@ -1,4 +1,5 @@
 import type {
+  AssAttachment,
   ScriptInfo,
   SubtitleLine,
   SubtitleProject,
@@ -11,7 +12,8 @@ import {
   parseAssTime,
 } from '@kumolys/subtitle-core';
 
-type ParsedAss = Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines'>;
+type ParsedAss = Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines'> &
+  Pick<Partial<SubtitleProject>, 'fonts'>;
 
 function splitSections(content: string): Record<string, string[]> {
   const sections: Record<string, string[]> = {};
@@ -262,7 +264,59 @@ export function parseAss(content: string): ParsedAss {
   const scriptInfo = parseScriptInfo(sections['Script Info'] || []);
   const styles = parseStyles(sections['V4+ Styles'] || sections['V4 Styles+'] || []);
   const lines = parseEvents(sections['Events'] || []);
-  return { scriptInfo, styles, lines };
+  const fonts = parseAttachments(sections['Fonts'] || []);
+  return { scriptInfo, styles, lines, ...(fonts.length ? { fonts } : {}) };
+}
+
+/** Section [Fonts] : « fontname: nom » puis les lignes de données encodées. */
+function parseAttachments(lines: string[]): AssAttachment[] {
+  const out: AssAttachment[] = [];
+  let current: { name: string; data: string[] } | null = null;
+  for (const line of lines) {
+    const m = /^fontname:\s*(.+)$/i.exec(line);
+    if (m) {
+      if (current) out.push({ name: current.name, data: current.data.join('\n') });
+      current = { name: m[1].trim(), data: [] };
+    } else if (current) current.data.push(line);
+  }
+  if (current) out.push({ name: current.name, data: current.data.join('\n') });
+  return out.filter((a) => a.data);
+}
+
+function serializeAttachments(fonts: AssAttachment[]): string {
+  return ['[Fonts]', ...fonts.flatMap((f) => [`fontname: ${f.name}`, f.data])].join('\n');
+}
+
+/**
+ * Encodage des pièces jointes ASS : chaque groupe de 3 octets donne 4 caractères (6 bits + 33),
+ * lignes de 80 caractères ; le dernier groupe incomplet donne 2 ou 3 caractères.
+ */
+export function encodeAssAttachment(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = bytes.length - i;
+    const b0 = bytes[i];
+    const b1 = n > 1 ? bytes[i + 1] : 0;
+    const b2 = n > 2 ? bytes[i + 2] : 0;
+    const c = [b0 >> 2, ((b0 & 3) << 4) | (b1 >> 4), ((b1 & 15) << 2) | (b2 >> 6), b2 & 63];
+    const count = n >= 3 ? 4 : n + 1;
+    for (let k = 0; k < count; k++) out += String.fromCharCode(c[k] + 33);
+  }
+  return out.replace(/(.{80})(?=.)/g, '$1\n');
+}
+
+export function decodeAssAttachment(data: string): Uint8Array {
+  const chars = data.replace(/\s+/g, '');
+  const out: number[] = [];
+  for (let i = 0; i < chars.length; i += 4) {
+    const c = [0, 1, 2, 3].map((k) => (i + k < chars.length ? chars.charCodeAt(i + k) - 33 : -1));
+    const [c0, c1, c2, c3] = c as [number, number, number, number];
+    if (c1 < 0) break;
+    out.push(((c0 << 2) | (c1 >> 4)) & 255);
+    if (c2 >= 0) out.push((((c1 & 15) << 4) | (c2 >> 2)) & 255);
+    if (c3 >= 0) out.push((((c2 & 3) << 6) | c3) & 255);
+  }
+  return new Uint8Array(out);
 }
 
 function boolToAss(v: boolean): string {
@@ -381,6 +435,7 @@ export function serializeAss(project: ParsedAss): string {
     '',
     serializeStyles(project.styles),
     '',
+    ...(project.fonts?.length ? [serializeAttachments(project.fonts), ''] : []),
     serializeEvents(project.lines, project.styles),
     '',
   ].join('\n');

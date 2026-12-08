@@ -22,7 +22,7 @@ import type { ProjectMeta } from './projectDoc';
 /** Clé de l'en-tête ASS où le lien vidéo du projet est gardé dans le fichier. */
 export const VIDEO_URL_KEY = 'Video URL';
 
-export type ParsedFile = Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines'> &
+export type ParsedFile = Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines' | 'fonts'> &
   Partial<ProjectMeta>;
 
 const EMPTY_INFO: ScriptInfo = {
@@ -50,7 +50,7 @@ export function parseFile(fileName: string, content: string): ParsedFile {
   if (content.trim() === '')
     return { scriptInfo: { ...EMPTY_INFO, title: name }, styles: [], lines: [], name };
   const format = formatOf(fileName);
-  let parsed: Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines'>;
+  let parsed: Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines' | 'fonts'>;
   switch (format) {
     case 'ass':
       parsed = parseAss(content);
@@ -76,6 +76,7 @@ export function parseFile(fileName: string, content: string): ParsedFile {
     styles: parsed.styles,
     lines: renumberLines(parsed.lines),
     name,
+    ...(parsed.fonts?.length ? { fonts: parsed.fonts } : {}),
     ...(videoUrl ? { videoUrl } : {}),
   };
 }
@@ -92,6 +93,7 @@ export function serializeFile(fileName: string, project: SubtitleProject): strin
         scriptInfo: { ...project.scriptInfo, rawExtra },
         styles: project.styles,
         lines,
+        ...(project.fonts?.length ? { fonts: project.fonts } : {}),
       });
     }
     case 'xml':

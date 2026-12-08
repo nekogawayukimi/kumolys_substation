@@ -81,6 +81,7 @@ export const ko: Record<StringKey, string> = {
   'menu.file.export': '내보내기',
   'menu.file.scriptInfo': '스크립트 정보 (Script Info)',
   'menu.file.styleManager': '서식 관리자',
+  'menu.file.collectFonts': '글꼴 수집…',
   'menu.file.appSettings': '프로그램 설정',
 
   'menu.edit.label': '편집',

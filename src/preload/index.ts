@@ -14,6 +14,7 @@ import {
   type ToolsBridge,
   type WhisperSourceInput,
 } from '../shared/tools';
+import { FONTS_IPC as F, type FontsBridge } from '../shared/fonts';
 
 function listen<T>(channel: string, listener: (value: T) => void): () => void {
   const fn = (_e: unknown, value: T) => listener(value);
@@ -135,8 +136,20 @@ const tools: ToolsBridge = {
 };
 
 /** Pont exposé à l'interface (`window.kumolysDesktop`) : liste fermée, sans accès à Node. */
+const fonts: FontsBridge = {
+  fontsList: () => call(F.list),
+  fontsRead: (key) => call(F.read, key),
+  fontsStatus: () => call(F.status),
+  fontsSetPrefs: (patch) => call(F.setPrefs, patch),
+  fontsClearCache: () => call(F.clearCache),
+  fontsRefresh: () => call(F.refresh),
+  fontsSaveFolder: (files) => call(F.saveFolder, files),
+  fontsSaveZip: (name, data) => call(F.saveZip, name, data),
+};
+
 const bridge: DesktopBridge = {
   ...tools,
+  ...fonts,
   info: () => ipcRenderer.invoke(IPC.info),
   openFile: (newWindow) => ipcRenderer.invoke(IPC.open, newWindow),
   newWindow: (templateId) => ipcRenderer.send(IPC.newWindow, templateId),

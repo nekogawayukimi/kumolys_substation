@@ -11,6 +11,8 @@ import { RetimeModal } from '../components/RetimeModal/RetimeModal';
 import { FindReplaceModal } from '../components/FindReplaceModal/FindReplaceModal';
 import { StyleManagerModal } from '../components/StyleManagerModal/StyleManagerModal';
 import { ScriptInfoModal } from '../components/ScriptInfoModal/ScriptInfoModal';
+import { CollectFontsDialog } from '../../fonts/CollectFontsDialog';
+import { FontPresence } from '../../fonts/FontPresence';
 import { ExportOptionsModal } from '../components/ExportOptionsModal/ExportOptionsModal';
 import { FrenchCorrectionsModal } from '../components/FrenchCorrectionsModal/FrenchCorrectionsModal';
 import { SpellcheckModal } from '../components/SpellcheckModal/SpellcheckModal';
@@ -109,6 +111,7 @@ export function EditorPage() {
     setVideoUrl,
     importIntoProject,
     updateScriptInfo,
+    updateFonts,
     renameProject,
     setEditingLine,
     lockedByOthers,
@@ -333,6 +336,7 @@ export function EditorPage() {
     }
   }
   const [scriptInfoOpen, setScriptInfoOpen] = useState(false);
+  const [collectFontsOpen, setCollectFontsOpen] = useState(false);
   useKeyboardShortcuts();
 
   const timeUnit = useUiStore(effectiveTimeUnit);
@@ -371,6 +375,7 @@ export function EditorPage() {
     const onOpenReplace = () => openReplace();
     const onOpenStyleManager = () => setStyleManagerOpen(true);
     const onOpenScriptInfo = () => setScriptInfoOpen(true);
+    const onCollectFonts = () => setCollectFontsOpen(true);
     const onUndo = () => undo();
     const onRedo = () => redo();
     // Kumolys : Ctrl+S écrit le fichier tout de suite (sinon, enregistrement automatique).
@@ -715,6 +720,7 @@ export function EditorPage() {
     document.addEventListener('ms:open-replace', onOpenReplace);
     document.addEventListener('ms:open-style-manager', onOpenStyleManager);
     document.addEventListener('ms:open-script-info', onOpenScriptInfo);
+    document.addEventListener('ms:collect-fonts', onCollectFonts);
     document.addEventListener('ms:undo', onUndo);
     document.addEventListener('ms:redo', onRedo);
     document.addEventListener('ms:save-toast', onSaveToast);
@@ -747,6 +753,7 @@ export function EditorPage() {
       document.removeEventListener('ms:open-replace', onOpenReplace);
       document.removeEventListener('ms:open-style-manager', onOpenStyleManager);
       document.removeEventListener('ms:open-script-info', onOpenScriptInfo);
+      document.removeEventListener('ms:collect-fonts', onCollectFonts);
       document.removeEventListener('ms:undo', onUndo);
       document.removeEventListener('ms:redo', onRedo);
       document.removeEventListener('ms:save-toast', onSaveToast);
@@ -1521,6 +1528,15 @@ export function EditorPage() {
           projectStyles={project?.styles ?? []}
           onUpdateProjectStyles={updateStyles}
         />
+        {collectFontsOpen && project && (
+          <CollectFontsDialog
+            project={project}
+            canWrite={env.canWrite}
+            onEmbed={(fonts) => updateFonts(fonts)}
+            onClose={() => setCollectFontsOpen(false)}
+          />
+        )}
+        <FontPresence project={project} />
         <ScriptInfoModal
           open={scriptInfoOpen}
           scriptInfo={project?.scriptInfo ?? null}

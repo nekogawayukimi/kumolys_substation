@@ -32,6 +32,10 @@ import {
   PROPRIETARY_FONT_SUBSTITUTES,
 } from '../../lib/embeddedFonts';
 import { useT } from '../../lib/i18n';
+import { activeFonts, isExcludedBuiltinUrl, useFontLibrary } from '../../../../../fonts/library';
+import { substationHost } from '../../../hostServices';
+import { localFontBytes, loadLocalFonts } from '../../../fonts/localFonts';
+import { attachmentFonts, fontsSignature, libraryFontTable } from '../../lib/libraryFonts';
 import { useLocalReadable, useReadableMedia } from '../../../readableMedia';
 import { ReadableMediaNotice } from './ReadableMediaNotice';
 import { PlayerBar } from './PlayerBar';
@@ -179,14 +183,31 @@ const EMPTY_ASS_DOCUMENT =
 // `queryFonts: 'localandremote'`, aucune requête réseau externe n'est faite (pas de dépendance
 // à l'API Google Fonts, cohérent avec le choix déjà documenté ailleurs pour ce logiciel
 // auto-hébergé, voir §9 « Hébergement vidéo »).
-async function resolveAvailableFonts(): Promise<Record<string, string>> {
+//
+// Kumolys Polices (1.0.7) : `library` (polices de la bibliothèque, déjà dans l'ordre mes
+// polices > groupes > instance > fournies) passe AVANT tout le reste. Les polices jointes au
+// script ([Fonts]) sont chargées d'emblée (option `fonts`) et gagnent donc sur tout. Les
+// polices de l'ordinateur ne viennent qu'ensuite (`queryFonts: 'local'`).
+const WEIGHT_WORD = / (thin|extralight|light|regular|medium|semibold|bold|extrabold|black)$/;
+
+async function resolveAvailableFonts(
+  library: Record<string, string> = {},
+): Promise<Record<string, string>> {
   const availableFonts: Record<string, string> = { ...EMBEDDED_FONTS };
+  const withLibrary = () => {
+    Object.assign(availableFonts, library);
+    // Polices fournies absentes de cet hôte (Kozuka dans l'app pour ordinateur) : cherchées
+    // ensuite sur l'ordinateur plutôt que de rater leur téléchargement.
+    for (const [key, url] of Object.entries(availableFonts))
+      if (isExcludedBuiltinUrl(url)) delete availableFonts[key];
+    return availableFonts;
+  };
   const queryLocalFonts = (
     window as unknown as { queryLocalFonts?: () => Promise<Array<{ family: string }>> }
   ).queryLocalFonts;
   if (typeof queryLocalFonts !== 'function') {
     Object.assign(availableFonts, PROPRIETARY_FONT_SUBSTITUTES);
-    return availableFonts;
+    return withLibrary();
   }
   try {
     const localFonts = await queryLocalFonts();
@@ -207,7 +228,7 @@ async function resolveAvailableFonts(): Promise<Record<string, string>> {
     );
     Object.assign(availableFonts, PROPRIETARY_FONT_SUBSTITUTES);
   }
-  return availableFonts;
+  return withLibrary();
 }
 
 // Lecteur vidéo (§5.3) : basé sur Vidstack (`@vidstack/react`) — source externe uniquement (lien
@@ -303,6 +324,32 @@ function VideoPreviewImpl(
   // ci-dessous).
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const jassubRef = useRef<JASSUB | null>(null);
+  // Polices de Kumolys Polices et polices jointes au script : le rendu est reconstruit quand
+  // elles changent (JASSUB ne permet pas de remplacer sa table de polices après coup).
+  const { data: fontLibraryData } = useFontLibrary();
+  const libraryFonts = useMemo(() => activeFonts(fontLibraryData), [fontLibraryData]);
+  const fontsKey = fontLibraryData ? fontsSignature(libraryFonts, project?.fonts) : null;
+  const renderFontsRef = useRef({
+    table: {},
+    attached: [] as Uint8Array[],
+  });
+  renderFontsRef.current = useMemo(
+    () => {
+      const src = substationHost().fonts?.sources() ?? {
+        attached: true,
+        cloud: true,
+        builtin: true,
+      };
+      return {
+        table: libraryFontTable(
+          libraryFonts.filter((f) => (f.source === 'builtin' ? src.builtin : src.cloud)),
+        ),
+        attached: src.attached ? attachmentFonts(project?.fonts) : [],
+      };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fontsKey],
+  );
   const [assRenderFailed, setAssRenderFailed] = useState(false);
   // Kumolys : une vidéo choisie dans Fichiers est lue directement (même origine, par morceaux).
   const kumolysMedia = parseKumolysMedia(project?.videoUrl);
@@ -480,8 +527,11 @@ function VideoPreviewImpl(
   // recréation complète de cette instance — recréer réinitialiserait inutilement tout le
   // moteur WASM à chaque frappe dans le texte d'une ligne.
   useEffect(() => {
-    if (!videoEl) return;
+    // La bibliothèque arrive vite (ou les polices fournies seules si le serveur ne répond pas) :
+    // on l'attend pour ne créer le rendu qu'une fois.
+    if (!videoEl || fontsKey === null) return;
     setAssRenderFailed(false);
+    const renderFonts = renderFontsRef.current;
     let cancelled = false;
     let instance: JASSUB | null = null;
     let readyWatchdog: ReturnType<typeof setTimeout> | null = null;
@@ -494,7 +544,16 @@ function VideoPreviewImpl(
     // après coup. `cancelled` (revérifié juste après l'attente, et à nouveau juste après la
     // construction) couvre le cas où l'effet est nettoyé pendant cette attente.
     void (async () => {
-      const availableFonts = await resolveAvailableFonts();
+      const hostFonts = substationHost().fonts;
+      let table = renderFonts.table;
+      if (hostFonts?.preferLocal()) {
+        // « Préférer celle de l'ordinateur » : une famille installée sort de la table.
+        const local = new Set((await loadLocalFonts()).map((f) => f.family.toLowerCase()));
+        table = Object.fromEntries(
+          Object.entries(table).filter(([key]) => !local.has(key.replace(WEIGHT_WORD, ''))),
+        );
+      }
+      const availableFonts = await resolveAvailableFonts(table);
       if (cancelled) return;
       let created: JASSUB;
       try {
@@ -514,7 +573,7 @@ function VideoPreviewImpl(
           // désormais sur Noto Sans CJK JP plutôt que Liberation Sans (JASSUB n'ajoute plus sa
           // police par défaut quand `defaultFont` est fourni). Voir `CJK_FALLBACK_FONT_URL`
           // (embeddedFonts.ts).
-          fonts: [CJK_FALLBACK_FONT_URL],
+          fonts: [CJK_FALLBACK_FONT_URL, ...renderFonts.attached],
           defaultFont: CJK_FALLBACK_FONT_FAMILY,
           queryFonts: 'local',
         });
@@ -532,6 +591,14 @@ function VideoPreviewImpl(
       }
       instance = created;
       jassubRef.current = instance;
+      // App pour ordinateur : les polices de l'ordinateur viennent de l'app (le navigateur
+      // intégré n'y donne pas accès), après celles du script et de Kumolys.
+      if (hostFonts)
+        (
+          created as unknown as {
+            _getLocalFont: (font: string, weight?: string) => Promise<Uint8Array | undefined>;
+          }
+        )._getLocalFont = (font, weight) => localFontBytes(font, weight);
 
       // Diagnostic (13/09/2026, complément) : expose l'instance et écoute directement les
       // évènements du Worker interne (`_worker`, champ TypeScript "privé" mais accessible tel
@@ -667,7 +734,7 @@ function VideoPreviewImpl(
       });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videoEl]);
+  }, [videoEl, fontsKey]);
 
   // Pousse le contenu ASS à jour dans l'instance JASSUB existante (sans la recréer, voir
   // l'effet ci-dessus) à chaque changement du projet — texte, timing, style, acteur...
