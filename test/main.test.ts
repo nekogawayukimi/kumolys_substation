@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeSubtitle, encodeSubtitle } from '../src/main/encoding';
 import { ChosenFiles } from '../src/main/files';
+import { boundedRange, MEDIA_CHUNK } from '../src/shared/relay';
 
 describe('encodage des sous-titres', () => {
   const text = 'Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Été — ça va ?';
@@ -69,8 +70,7 @@ describe('copies de secours', () => {
 });
 
 describe('vidéos relayées par morceaux', () => {
-  it('borne une demande ouverte « bytes=N- »', async () => {
-    const { boundedRange, MEDIA_CHUNK } = await import('../src/main/protocol');
+  it('borne une demande ouverte « bytes=N- »', () => {
     expect(boundedRange('bytes=0-')).toBe(`bytes=0-${MEDIA_CHUNK - 1}`);
     expect(boundedRange('bytes=100-')).toBe(`bytes=100-${100 + MEDIA_CHUNK - 1}`);
     expect(boundedRange('bytes=0-99')).toBe('bytes=0-99');
