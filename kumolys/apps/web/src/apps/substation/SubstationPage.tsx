@@ -6,7 +6,7 @@ import { baseName } from '@kumolys/shared';
 import { api, ApiError, filesApi } from '../../api';
 import { useCollabDoc, type CollabSession, type CollabState } from '../../collab';
 import { parseFile, serializeFile } from './fileFormat';
-import { LOCAL, ProjectReader, writeProject } from './projectDoc';
+import { LOCAL, ProjectReader, SEED, writeProject } from './projectDoc';
 import { useToolbarSlot } from './toolbarSlot';
 import { SubstationContext, type SubstationEnv } from './SubstationContext';
 import { EditorPage } from './ui/routes/EditorPage';
@@ -145,7 +145,9 @@ function SubstationFile({ space, path, name, user, onClose }: Props & { user: Se
       .then((text) => {
         if (cancelled) return;
         const parsed = parseFile(name, text);
-        session.seed((doc) => writeProject(doc, parsed, user.displayName));
+        // Le document est alors le fichier lui-même : rien à enregistrer tant que personne ne
+        // le modifie (avant : « Modifications non enregistrées » dès l'ouverture).
+        session.seed((doc) => writeProject(doc, parsed, user.displayName, SEED), { clean: true });
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : t('Lecture impossible.'));

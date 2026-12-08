@@ -23,7 +23,7 @@ import { Toast } from '../components/Toast/Toast';
 import { HistoryPanel } from '../components/HistoryPanel/HistoryPanel';
 import { LayoutsModal } from '../components/LayoutsModal/LayoutsModal';
 import { ShortcutsModal } from '../components/ShortcutsModal/ShortcutsModal';
-import { EditorLayout, togglePanel } from '../layout/EditorLayout';
+import { EditorLayout } from '../layout/EditorLayout';
 import { PhoneEditor } from '../phone/PhoneEditor';
 import { usePhoneLayout } from '../phone/usePhoneLayout';
 import { AssPanel } from '../components/AssPanel/AssPanel';
@@ -1326,7 +1326,6 @@ export function EditorPage() {
               active={assVisible}
               currentTimeMs={currentTimeMs}
               editingByOthers={editingByOthers}
-              onToggle={() => togglePanel('ass')}
               setEditingLine={setEditingLine}
             />
           }

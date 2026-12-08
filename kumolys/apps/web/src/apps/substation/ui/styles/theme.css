@@ -973,7 +973,8 @@ body {
 .ms-dock-root .dockview-theme-dark {
   --dv-group-view-background-color: var(--ms-bg-panel);
   --dv-tabs-and-actions-container-background-color: var(--ms-bg-app);
-  --dv-tabs-and-actions-container-height: 28px;
+  /* Onglets plus bas et sans croix (Substation 1.1.3) : fermeture par clic droit. */
+  --dv-tabs-and-actions-container-height: 24px;
   --dv-tabs-and-actions-container-font-size: 12px;
   --dv-activegroup-visiblepanel-tab-background-color: var(--ms-bg-panel);
   --dv-inactivegroup-visiblepanel-tab-background-color: var(--ms-bg-panel);
@@ -998,6 +999,14 @@ body {
 }
 .ms-dock-root .dv-tab.dv-active-tab {
   box-shadow: inset 0 2px 0 var(--ms-accent);
+}
+.ms-dock-root .dv-tab {
+  padding: 0 14px;
+  min-width: 72px;
+  justify-content: center;
+}
+.ms-tab-menu {
+  min-width: 160px;
 }
 .ms-dock-root--locked .dv-tab {
   cursor: default;
@@ -1329,6 +1338,285 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.ms-ass__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+}
+.ms-ass__wrap {
+  flex-wrap: wrap;
+}
+.ms-ass__label {
+  flex: 0 0 92px;
+  color: var(--ms-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-ass__row input[type='range'] {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--ms-accent);
+}
+.ms-ass__num {
+  width: 64px;
+  padding: 2px 4px;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  background: var(--ms-bg-app);
+  color: var(--ms-text);
+  font-family: var(--ms-font-mono);
+  font-size: 11px;
+  text-align: right;
+}
+.ms-ass input[type='text'],
+.ms-ass input:not([type]),
+.ms-ass select {
+  padding: 2px 6px;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  background: var(--ms-bg-app);
+  color: var(--ms-text);
+  font-size: 12px;
+}
+.ms-ass__arrow,
+.ms-ass__muted {
+  color: var(--ms-text-muted);
+}
+.ms-ass__mono,
+.ms-ass__code {
+  font-family: var(--ms-font-mono);
+  font-size: 11px;
+}
+.ms-ass__code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ms-ass__an {
+  display: grid;
+  grid-template-columns: repeat(3, 22px);
+  gap: 2px;
+}
+.ms-ass .ms-ass__an button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 10px;
+}
+.ms-ass__link {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--ms-text-muted);
+}
+.ms-ass__link label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ms-ass__swatch {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: var(--ms-text-muted);
+}
+.ms-ass__swatch input[type='color'] {
+  width: 34px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  background: none;
+}
+.ms-ass__tags {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ms-ass__tags-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.ms-ass__tags-head > span:last-child {
+  display: flex;
+  gap: 4px;
+}
+
+/* Outils sur la vidéo (AssVideoOverlay). */
+.ms-assov {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  outline: none;
+  pointer-events: none;
+}
+.ms-assov__svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+.ms-assov--tool-drag .ms-assov__svg {
+  cursor: move;
+}
+.ms-assov--tool-rotz .ms-assov__svg,
+.ms-assov--tool-rotxy .ms-assov__svg {
+  cursor: grab;
+}
+.ms-assov__grid {
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 1;
+}
+.ms-assov__safe {
+  fill: none;
+  stroke: rgba(255, 214, 10, 0.55);
+  stroke-dasharray: 6 4;
+}
+.ms-assov__safe--title {
+  stroke: rgba(255, 214, 10, 0.3);
+}
+.ms-assov__cross {
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-dasharray: 3 3;
+}
+.ms-assov__coord,
+.ms-assov__busy,
+.ms-assov__other text {
+  font: 11px var(--ms-font-mono);
+  fill: #fff;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.8);
+  stroke-width: 3px;
+}
+.ms-assov__busy {
+  fill: var(--ms-warning);
+}
+.ms-assov__other rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.ms-assov__other text {
+  fill: currentColor;
+}
+.ms-assov__h {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 1;
+  cursor: grab;
+}
+.ms-assov__h--pos {
+  fill: var(--ms-accent);
+  stroke: #fff;
+}
+.ms-assov__h--end {
+  fill: #ff7a45;
+  stroke: #fff;
+}
+.ms-assov__h--org {
+  fill: #ffd60a;
+}
+.ms-assov__h--clip {
+  fill: #2fd27a;
+}
+.ms-assov__h--scale {
+  fill: #c77dff;
+}
+.ms-assov__move {
+  stroke: #ff7a45;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+.ms-assov__ring {
+  fill: none;
+  stroke: rgba(255, 214, 10, 0.8);
+  stroke-width: 1.5;
+}
+.ms-assov__ring-hand,
+.ms-assov__scale {
+  stroke: rgba(255, 214, 10, 0.9);
+  stroke-width: 1.5;
+}
+.ms-assov__scale {
+  stroke: #c77dff;
+}
+.ms-assov__clip rect,
+.ms-assov__vclip,
+.ms-assov__clip-draft {
+  fill: rgba(47, 210, 122, 0.08);
+  stroke: #2fd27a;
+  stroke-width: 1.5;
+}
+.ms-assov__clip--inv,
+.ms-assov__clip--inv rect {
+  stroke-dasharray: 6 3;
+  fill: rgba(224, 80, 60, 0.1);
+}
+.ms-assov__poly {
+  fill: none;
+  stroke: #2fd27a;
+  stroke-width: 1.5;
+}
+.ms-assov__pt {
+  fill: #2fd27a;
+  stroke: #000;
+}
+.ms-assov__tools {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 6px;
+  background: rgba(20, 20, 20, 0.82);
+  pointer-events: auto;
+}
+.ms-assov__tools button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: #ddd;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ms-assov__tools button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.ms-assov__tools button.ms-assov__on {
+  background: var(--ms-accent);
+  color: #fff;
+}
+.ms-assov__sep {
+  height: 1px;
+  margin: 2px 3px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.ms-assov__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: rgba(20, 20, 20, 0.85);
+  color: #eee;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .ms-ass__row {
   display: flex;

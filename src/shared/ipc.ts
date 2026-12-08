@@ -106,6 +106,9 @@ export interface InstanceSummary {
   host: string;
   version: string;
   userName?: string;
+  /** Compte sur l'instance et version de sa photo de profil. */
+  userId?: number;
+  avatarVersion?: string | null;
   connected: boolean;
   revoked: boolean;
   attestedAt?: number;

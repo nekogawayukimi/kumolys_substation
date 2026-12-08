@@ -80,9 +80,25 @@ const LOCAL_AUTHOR = 'Kumolys Substation';
  * « Anonyme »).
  */
 export function localAuthor(instances: InstanceSummary[], info: AppInfo | null): string {
+  return localAccount(instances, info).name;
+}
+
+/**
+ * Compte affiché pour un fichier de l'ordinateur : nom, et photo de profil du compte de la
+ * même instance (celle que l'app relaie pour un fichier local, voir `localAccess`).
+ */
+export function localAccount(
+  instances: InstanceSummary[],
+  info: AppInfo | null,
+): { name: string; id: number; avatarVersion: string | null } {
   const recent = (i: InstanceSummary) => i.lastContact ?? (i.attestedAt ?? 0) * 1000;
   const named = instances
     .filter((i) => i.userName && !i.revoked)
     .sort((a, b) => Number(b.connected) - Number(a.connected) || recent(b) - recent(a));
-  return named[0]?.userName || info?.userName || LOCAL_AUTHOR;
+  const first = named[0];
+  return {
+    name: first?.userName || info?.userName || LOCAL_AUTHOR,
+    id: first?.connected && first.userId ? first.userId : 0,
+    avatarVersion: first?.connected && first.userId ? (first.avatarVersion ?? null) : null,
+  };
 }

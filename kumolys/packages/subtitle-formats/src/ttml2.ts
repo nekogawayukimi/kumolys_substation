@@ -22,7 +22,7 @@ import type {
   SubtitleStyle,
 } from '@kumolys/subtitle-core';
 import {
-  EXPORT_HEADER_COMMENT,
+  exportHeaderComment,
   formatVttTime,
   generateId,
   parseVttTime,
@@ -340,7 +340,7 @@ export function serializeTtml2(project: ParsedTtml2): string {
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    `<!-- ${escapeXml(EXPORT_HEADER_COMMENT)} -->`,
+    `<!-- ${escapeXml(exportHeaderComment())} -->`,
     '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xml:lang="fr">',
     '  <head>',
     '    <metadata>',

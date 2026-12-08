@@ -18,6 +18,9 @@ interface Saved {
   version: string;
   deviceId: number;
   userName?: string;
+  /** Compte sur l'instance et version de sa photo (pastille « vous » d'un fichier local). */
+  userId?: number;
+  avatarVersion?: string | null;
   /** Jeton d'appareil chiffré par le trousseau, jamais en clair sur le disque. */
   token?: string;
   attestation?: string;
@@ -37,6 +40,8 @@ export interface InstanceView {
   origin: string;
   version: string;
   userName?: string;
+  userId?: number;
+  avatarVersion?: string | null;
   connected: boolean;
   revoked: boolean;
   attestedAt?: number;
@@ -82,6 +87,8 @@ export class InstanceStore {
       origin: i.origin,
       version: i.version,
       userName: i.userName,
+      userId: i.userId,
+      avatarVersion: i.avatarVersion ?? null,
       connected: !!i.token && !i.revoked,
       revoked: !!i.revoked,
       attestedAt: i.attestation ? this.claims(i)?.iat : undefined,
@@ -173,8 +180,15 @@ export class InstanceStore {
     i.lastContact = now;
     const me = await this.call(origin, '/api/v1/me').catch(() => undefined);
     if (me?.ok) {
-      const u = (await me.json()) as { displayName?: string; username?: string };
+      const u = (await me.json()) as {
+        id?: number;
+        displayName?: string;
+        username?: string;
+        avatarVersion?: string | null;
+      };
       i.userName = u.displayName || u.username || i.userName;
+      if (typeof u.id === 'number') i.userId = u.id;
+      i.avatarVersion = typeof u.avatarVersion === 'string' ? u.avatarVersion : null;
     }
     await this.persist();
   }

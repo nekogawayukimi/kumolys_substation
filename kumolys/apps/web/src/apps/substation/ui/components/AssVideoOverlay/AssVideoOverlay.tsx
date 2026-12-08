@@ -40,7 +40,6 @@ interface Props {
   active: boolean;
   currentTimeMs: number;
   editingByOthers: Record<string, string>;
-  onToggle: () => void;
   setEditingLine?: (lineId: string | null) => void;
 }
 
@@ -103,7 +102,6 @@ export function AssVideoOverlay({
   active,
   currentTimeMs,
   editingByOthers,
-  onToggle,
   setEditingLine,
 }: Props) {
   const t = useT();
@@ -195,23 +193,8 @@ export function AssVideoOverlay({
       });
   }, [project, editingByOthers, line?.id, currentTimeMs]);
 
-  const toggleButton = (
-    <button
-      type="button"
-      className={`ms-assov__toggle${active ? ' ms-assov__toggle--on' : ''}`}
-      onClick={onToggle}
-      title={t('shortcuts.action.substation/panel/ass')}
-    >
-      {t('ass.toggleButton')}
-    </button>
-  );
-
   if (!active || !box) {
-    return (
-      <div ref={rootRef} className="ms-assov ms-assov--idle">
-        {toggleButton}
-      </div>
-    );
+    return <div ref={rootRef} className="ms-assov ms-assov--idle" />;
   }
 
   const canEdit = editor.canWrite && line !== null && v !== null;
@@ -747,7 +730,6 @@ export function AssVideoOverlay({
       {(tool === 'vclip' || tool === 'draw') && (
         <div className="ms-assov__hint">{t('ass.vclipHint')}</div>
       )}
-      {toggleButton}
     </div>
   );
 }

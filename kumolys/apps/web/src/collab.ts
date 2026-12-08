@@ -45,6 +45,12 @@ export interface CollabState {
 const UPDATE_DELAY_MS = 100;
 const AWARENESS_DELAY_MS = 200;
 const RETRY_MS = 500;
+/**
+ * Coupure affichée « Hors ligne » seulement au-delà de ce délai (Kumolys 1.0.8) : une
+ * reconnexion de quelques secondes (réseau qui change, mise en veille courte, redémarrage du
+ * serveur) passait aussitôt l'éditeur hors ligne alors que tout allait bien.
+ */
+const OFFLINE_GRACE_MS = 10_000;
 
 const bin = (u: ArrayBuffer | Uint8Array) => (u instanceof Uint8Array ? u : new Uint8Array(u));
 
@@ -70,6 +76,9 @@ export class CollabSession {
   private awarenessTimer: ReturnType<typeof setTimeout> | null = null;
   private destroyed = false;
   private wasReset = false;
+  /** Document ouvert côté serveur sur la connexion actuelle (faux dès une coupure). */
+  private linked = false;
+  private offlineTimer: ReturnType<typeof setTimeout> | null = null;
   /** Appelé quand le serveur a oublié le document (fichier remplacé ailleurs). */
   onReset: (() => void) | null = null;
 
@@ -111,6 +120,9 @@ export class CollabSession {
             return resolve();
           }
           Y.applyUpdate(this.doc, bin(reply.update), REMOTE);
+          this.linked = true;
+          if (this.offlineTimer) clearTimeout(this.offlineTimer);
+          this.offlineTimer = null;
           // Ce que le serveur n'a pas encore (modifications faites hors ligne).
           if (this.canWrite) {
             const missing = Y.encodeStateAsUpdate(this.doc, bin(reply.stateVector));
@@ -181,6 +193,7 @@ export class CollabSession {
     this.destroyed = true;
     if (this.updateTimer) clearTimeout(this.updateTimer);
     if (this.awarenessTimer) clearTimeout(this.awarenessTimer);
+    if (this.offlineTimer) clearTimeout(this.offlineTimer);
     this.flush();
     this.socket.off('doc:update', this.onRemoteUpdate);
     this.socket.off('doc:awareness', this.onRemoteAwareness);
@@ -211,7 +224,7 @@ export class CollabSession {
   private flush(): void {
     if (!this.pending) return;
     // Hors ligne : la réouverture renverra tout ce qui manque au serveur.
-    if (!this.socket.connected || this.state.status !== 'synced') {
+    if (!this.socket.connected || !this.linked || this.state.status !== 'synced') {
       this.pending = null;
       return;
     }
@@ -244,7 +257,7 @@ export class CollabSession {
   };
 
   private sendAwareness(): void {
-    if (!this.socket.connected || this.state.status !== 'synced') return;
+    if (!this.socket.connected || !this.linked || this.state.status !== 'synced') return;
     this.socket.emit('doc:awareness', {
       fileId: this.fileId,
       update: encodeAwarenessUpdate(this.awareness, [this.doc.clientID]),
@@ -274,8 +287,23 @@ export class CollabSession {
     // Les curseurs des autres ne sont plus à jour.
     const others = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
     removeAwarenessStates(this.awareness, others, REMOTE);
-    this.set({ status: 'offline' });
+    this.linked = false;
+    if (this.state.status !== 'synced') {
+      this.set({ status: 'offline' });
+      return;
+    }
+    // Les modifications restent dans le document et repartent à la réouverture.
+    this.offlineTimer ??= setTimeout(() => {
+      this.offlineTimer = null;
+      if (!this.destroyed && !this.linked && this.state.status === 'synced')
+        this.set({ status: 'offline' });
+    }, OFFLINE_GRACE_MS);
   };
+
+  /** Connexion coupée en ce moment (même si « Hors ligne » n'est pas encore affiché). */
+  get disconnected(): boolean {
+    return !this.linked;
+  }
 }
 
 export interface CollabDoc {
