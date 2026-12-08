@@ -9,7 +9,7 @@ import { createReadStream } from 'node:fs';
  */
 
 /** Clé publique Ed25519 de Kumolys (32 octets, base64). La clé privée n'est pas dans le dépôt. */
-export const UPDATE_PUBLIC_KEY = '3EdK2wbMUmMrXIKAyRc0Gk1U5qfUVkO9wh1f9MgXFLU=';
+export const UPDATE_PUBLIC_KEY = 'sOYYcx3Y4gQN30C2lo+e6xpH09bR+o8c85Y3grdbyck=';
 
 export const PRODUCT = 'kumolys-substation';
 
