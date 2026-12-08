@@ -27,7 +27,8 @@ jobs:
       matrix:
         include:
           - { runner: macos-14, arch: arm64 }
-          - { runner: macos-13, arch: x64 }
+          # macos-13 a été retiré par GitHub (décembre 2025) : dernier runner Intel.
+          - { runner: macos-15-intel, arch: x64 }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +76,9 @@ jobs:
           - { runner: windows-2022, arch: x64 }
           - { runner: windows-11-arm, arch: arm64 }
     runs-on: ${{ matrix.runner }}
+    env:
+      # Sans SignPath configuré, l'installateur est publié non signé (avertissement SmartScreen).
+      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -90,6 +94,7 @@ jobs:
           name: unsigned-windows-${{ matrix.arch }}
           path: release/*.exe
       - uses: signpath/github-action-submit-signing-request@v1
+        if: env.HAS_SIGNPATH == 'true'
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -99,6 +104,9 @@ jobs:
           github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
           wait-for-completion: true
           output-artifact-directory: signed
+      - if: env.HAS_SIGNPATH != 'true'
+        shell: bash
+        run: mkdir -p signed && cp release/*.exe signed/
       - uses: actions/upload-artifact@v4
         with:
           name: windows-${{ matrix.arch }}
