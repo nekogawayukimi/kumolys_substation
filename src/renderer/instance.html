@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Fenêtre d'une instance : l'API passe par la page elle-même (relayée par l'app avec le
+         jeton d'appareil) ; seul le temps réel part directement vers l'instance (wss:). -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data: blob:; connect-src 'self' blob: data: wss: ws://localhost:* ws://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Kumolys Substation</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/instance.tsx"></script>
+  </body>
+</html>

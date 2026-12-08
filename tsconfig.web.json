@@ -5,12 +5,17 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-    "types": ["vite/client"],
+    "types": ["vite/client", "node"],
     "customConditions": ["kumolys-source"],
     "noUncheckedIndexedAccess": false,
     "paths": {
       "@kumolys-web/*": ["./kumolys/apps/web/src/*"]
     }
   },
-  "include": ["src/renderer", "src/shared", "kumolys/apps/web/src/apps/substation/ui/types"]
+  "include": [
+    "src/renderer",
+    "src/shared",
+    "kumolys/apps/web/src/apps/substation/ui/types",
+    "test/i18n.test.ts"
+  ]
 }

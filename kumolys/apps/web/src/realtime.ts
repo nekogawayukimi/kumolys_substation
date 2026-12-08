@@ -14,16 +14,26 @@ import { requestUpdateCheck } from './updateWatch';
  */
 let socket: Socket | null = null;
 let selfId: number | null = null;
+/** Adresse du serveur temps réel : la page elle-même, sauf dans l'app de bureau. */
+let endpoint: string | undefined;
+
+/**
+ * Kumolys Substation pour ordinateur : la page n'est pas servie par l'instance, le temps
+ * réel se connecte donc à son adresse (le jeton d'appareil est ajouté par l'app).
+ */
+export function configureRealtime(url: string): void {
+  endpoint = url;
+}
 
 const enabled = import.meta.env.MODE !== 'test';
 
 export function realtime(): Socket | null {
   if (!enabled) return null;
   if (!socket) {
-    socket = io({
+    socket = io(endpoint, {
       path: REALTIME_PATH,
-      withCredentials: true,
-      transports: ['websocket', 'polling'],
+      withCredentials: endpoint === undefined,
+      transports: endpoint === undefined ? ['websocket', 'polling'] : ['websocket'],
     });
     // Le serveur a redémarré (mise à jour ?) : la page vérifie si sa version est toujours la bonne.
     socket.io.on('reconnect', requestUpdateCheck);

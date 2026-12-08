@@ -26,6 +26,9 @@ const ENTRIES = [
   'apps/substation/ui/state/settingsStore.ts',
   'apps/substation/ui/state/cpsSettingsStore.ts',
   'apps/substation/ui/types/file-system-access.d.ts',
+  'apps/substation/SubstationPage.tsx',
+  'apps/substation/SubstationHome.tsx',
+  'realtime.ts',
 ];
 /** Paquets repris en entier (sources TypeScript). */
 const PACKAGES = ['shared', 'subtitle-core', 'subtitle-formats'];
@@ -84,6 +87,38 @@ for (const p of PACKAGES) {
     filter: (f) => !/\.test\.tsx?$/.test(f),
   });
   cpSync(path.join(dir, 'package.json'), path.join(out, 'packages', p, 'package.json'));
+}
+// Styles du bureau dont les boîtes de dialogue de Substation ont besoin (nouveau projet,
+// boutons, champs) : on extrait de styles.css les règles de premier niveau qui ne visent que
+// ces classes, avec les variables de thème.
+{
+  const css = readFileSync(path.join(WEB, 'styles.css'), 'utf8');
+  const KEEP =
+    /^(:root(\[data-theme='[\w-]+'\])?|\.(files-overlay|files-dialog|btn(-ghost|-small|-wide)?|field|form-actions|form-actions-spacer|form-error)([\s.:[>]|$)[^,]*)$/;
+  const rules = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') {
+      if (depth === 0) start = i;
+      depth++;
+    } else if (css[i] === '}') {
+      depth--;
+      if (depth === 0) {
+        const head = css
+          .slice(css.lastIndexOf('}', start) + 1, start)
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/^[\s\S]*;/, '')
+          .trim();
+        const selectors = head.split(',').map((x) => x.trim());
+        if (!head.startsWith('@') && selectors.every((x) => KEEP.test(x)))
+          rules.push(`${head} ${css.slice(start, i + 1)}`);
+      }
+    }
+  }
+  const dest = path.join(out, 'apps/web/src/desktop-dialogs.css');
+  writeFileSync(dest, `/* Extrait de apps/web/src/styles.css par scripts/sync-kumolys.mjs : ne pas modifier. */\n${rules.join('\n')}\n`);
+  console.log(`${rules.length} règles de styles.css reprises pour les boîtes de dialogue.`);
 }
 const commit = execFileSync('git', ['-C', src, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 writeFileSync(

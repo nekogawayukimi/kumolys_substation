@@ -37,7 +37,12 @@ export default defineConfig({
     build: {
       outDir: 'out/renderer',
       target: 'chrome140',
-      rollupOptions: { input: resolve('src/renderer/index.html') },
+      rollupOptions: {
+        input: {
+          index: resolve('src/renderer/index.html'),
+          instance: resolve('src/renderer/instance.html'),
+        },
+      },
     },
   },
 });
