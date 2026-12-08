@@ -4,7 +4,12 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { installKind, macBundle, macSwapScript } from '../src/main/updates/install';
+import {
+  installKind,
+  macBundle,
+  macSwapScript,
+  nsisElevatedArgs,
+} from '../src/main/updates/install';
 import {
   compareVersions,
   keyFingerprint,
@@ -229,5 +234,26 @@ describe('scripts/update-manifest.mjs', () => {
         stdio: 'pipe',
       }),
     ).toThrow(/ne correspond pas/);
+  });
+});
+
+describe('mise à jour Windows en administrateur', () => {
+  it('lance l’installateur par Start-Process -Verb RunAs, chemin protégé', () => {
+    const args = nsisElevatedArgs("C:\\Users\\d'Arc\\AppData\\Kumolys-Substation-1.1.1.exe", true);
+    expect(args.slice(0, 5)).toEqual([
+      '-NoProfile',
+      '-NonInteractive',
+      '-WindowStyle',
+      'Hidden',
+      '-EncodedCommand',
+    ]);
+    const command = Buffer.from(args[5]!, 'base64').toString('utf16le');
+    expect(command).toBe(
+      "Start-Process -FilePath 'C:\\Users\\d''Arc\\AppData\\Kumolys-Substation-1.1.1.exe' " +
+        "-ArgumentList @('/S','--updated','--force-run') -Verb RunAs",
+    );
+    expect(Buffer.from(nsisElevatedArgs('a.exe', false)[5]!, 'base64').toString('utf16le')).toBe(
+      "Start-Process -FilePath 'a.exe' -ArgumentList @('/S','--updated') -Verb RunAs",
+    );
   });
 });

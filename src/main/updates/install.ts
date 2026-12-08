@@ -48,6 +48,21 @@ export function macSwapScript(pid: number, zip: string, bundle: string, relaunch
   ].join('\n');
 }
 
+/** Arguments de PowerShell qui lancent l'installateur en administrateur (UAC). */
+export function nsisElevatedArgs(file: string, relaunch: boolean): string[] {
+  const quote = (v: string) => `'${v.replace(/'/g, "''")}'`;
+  const args = ['/S', '--updated', ...(relaunch ? ['--force-run'] : [])].map(quote).join(',');
+  const command = `Start-Process -FilePath ${quote(file)} -ArgumentList @(${args}) -Verb RunAs`;
+  return [
+    '-NoProfile',
+    '-NonInteractive',
+    '-WindowStyle',
+    'Hidden',
+    '-EncodedCommand',
+    Buffer.from(command, 'utf16le').toString('base64'),
+  ];
+}
+
 function detached(cmd: string, args: string[]): void {
   const child = spawn(cmd, args, { detached: true, stdio: 'ignore' });
   // Programme absent (pkexec…) : l'erreur ne doit pas faire planter l'app.
@@ -76,8 +91,10 @@ export async function applyUpdate(
       return;
     }
     case 'nsis':
-      // Installateur signé SignPath, en silencieux ; il relance l'app une fois fini.
-      detached(file, ['/S', '--updated', ...(relaunch ? ['--force-run'] : [])]);
+      // Installateur signé SignPath, en silencieux ; il relance l'app une fois fini. Installé
+      // pour tous les utilisateurs (1.1.1), il exige les droits d'administrateur : lancé par
+      // Start-Process -Verb RunAs, Windows les demande (un lancement direct échouerait).
+      detached('powershell.exe', nsisElevatedArgs(file, relaunch));
       return;
     case 'appimage': {
       const current = process.env.APPIMAGE;

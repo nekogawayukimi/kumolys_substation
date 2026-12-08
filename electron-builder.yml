@@ -84,9 +84,15 @@ win:
   signAndEditExecutable: true
 nsis:
   oneClick: false
-  perMachine: false
+  # Pour tous les utilisateurs (Idriss, 1.1.1) : l'installateur demande les droits
+  # d'administrateur dès son ouverture et s'installe dans
+  # C:\Program Files\Kumolys\Kumolys Substation (menuCategory ajoute le dossier « Kumolys »,
+  # aussi dans le menu Démarrer). Les mises à jour le relancent en administrateur.
+  perMachine: true
+  menuCategory: Kumolys
   allowElevation: true
   allowToChangeInstallationDirectory: true
+  include: build/installer.nsh
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Kumolys Substation
