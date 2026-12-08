@@ -17,11 +17,14 @@ function listen<T>(channel: string, listener: (value: T) => void): () => void {
 /** Pont exposé à l'interface (`window.kumolysDesktop`) : liste fermée, sans accès à Node. */
 const bridge: DesktopBridge = {
   info: () => ipcRenderer.invoke(IPC.info),
-  openFile: () => ipcRenderer.invoke(IPC.open),
+  openFile: (newWindow) => ipcRenderer.invoke(IPC.open, newWindow),
+  newWindow: (templateId) => ipcRenderer.send(IPC.newWindow, templateId),
   takePendingFile: () => ipcRenderer.invoke(IPC.pending),
   saveFile: (token, text) => ipcRenderer.invoke(IPC.save, token, text),
   saveFileAs: (name, text) => ipcRenderer.invoke(IPC.saveAs, name, text),
-  setDocumentState: (title, edited) => ipcRenderer.send(IPC.documentState, title, edited),
+  setDocumentState: (title, edited, file) =>
+    ipcRenderer.send(IPC.documentState, title, edited, file),
+  backup: (name, text) => ipcRenderer.send(IPC.backup, name, text),
   onMenu: (listener) => {
     const fn = (_e: unknown, command: MenuCommand) => listener(command);
     ipcRenderer.on(IPC.menu, fn);
@@ -45,7 +48,7 @@ const bridge: DesktopBridge = {
   openInstance: (origin, file) => ipcRenderer.invoke(IPC.openInstance, origin, file),
   instanceFileShown: (file) => ipcRenderer.send(IPC.instanceFile, file),
   recents: () => ipcRenderer.invoke(IPC.recents),
-  openRecent: (id) => ipcRenderer.invoke(IPC.openRecent, id),
+  openRecent: (id, newWindow) => ipcRenderer.invoke(IPC.openRecent, id, newWindow),
   showHome: () => ipcRenderer.send(IPC.home),
 };
 

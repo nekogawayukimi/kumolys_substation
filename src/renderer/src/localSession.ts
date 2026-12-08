@@ -14,6 +14,8 @@ export class LocalDocument {
   readonly awareness = new Awareness(this.doc);
   readonly reader: ProjectReader;
   private dirty = false;
+  /** Compteur de modifications (copie de secours seulement si le texte a changé). */
+  revision = 0;
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -27,7 +29,10 @@ export class LocalDocument {
     this.reader = new ProjectReader(this.doc, String(fileId));
     this.doc.on('update', (_u: Uint8Array, origin: unknown) => {
       // Ses modifications, annuler/rétablir compris : le fichier n'est plus à jour.
-      if (origin === LOCAL || origin instanceof Y.UndoManager) this.setDirty(true);
+      if (origin === LOCAL || origin instanceof Y.UndoManager) {
+        this.revision++;
+        this.setDirty(true);
+      }
     });
   }
 

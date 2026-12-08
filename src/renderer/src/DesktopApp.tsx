@@ -24,6 +24,9 @@ interface OpenFile {
 
 let nextId = 1;
 
+/** Copie de secours toutes les 10 s tant qu'il reste des modifications (cahier des charges). */
+const BACKUP_INTERVAL_MS = 10_000;
+
 /** Commandes des menus natifs → évènements déjà écoutés par l'éditeur. */
 const EDITOR_EVENTS: Partial<Record<MenuCommand, [string, unknown?]>> = {
   undo: ['ms:undo'],
@@ -46,21 +49,17 @@ export function DesktopApp() {
   const fileRef = useRef(file);
   fileRef.current = file;
 
-  const confirmDiscard = useCallback(() => {
-    const current = fileRef.current;
-    if (!current?.doc.isDirty()) return true;
-    return window.confirm(
-      t('Les modifications de « {name} » ne sont pas enregistrées. Les abandonner ?', {
-        name: current.doc.name,
-      }),
-    );
-  }, [t]);
-
+  // Une fenêtre par fichier : cette fenêtre n'affiche jamais qu'un fichier, les suivants
+  // s'ouvrent dans de nouvelles fenêtres (cahier des charges, « Fenêtres et fichiers »).
   const show = useCallback((opened: OpenedFile) => {
     try {
       const doc = new LocalDocument(opened.name, opened.text, LOCAL_AUTHOR, nextId++);
+      if (opened.recovered) {
+        doc.revision++;
+        doc.setDirty(true);
+      }
       fileRef.current?.doc.destroy();
-      setFile({ doc, token: opened.token });
+      setFile({ doc, token: opened.token || null });
       setError(null);
     } catch (err) {
       setError(errorText(err));
@@ -68,21 +67,19 @@ export function DesktopApp() {
   }, []);
 
   const open = useCallback(async () => {
-    if (!confirmDiscard()) return;
     try {
-      const opened = await bridge.openFile();
+      const opened = await bridge.openFile(fileRef.current !== null);
       if (opened) show(opened);
     } catch (err) {
       setError(errorText(err));
     }
-  }, [confirmDiscard, show]);
+  }, [show]);
 
   const create = useCallback(
     (templateId = 'ass') => {
-      if (!confirmDiscard()) return;
+      if (fileRef.current) return bridge.newWindow(templateId);
       const tpl = templateById(templateId);
       const title = t('Sans titre');
-      fileRef.current?.doc.destroy();
       setFile({
         doc: new LocalDocument(
           `${title}.${tpl.extension}`,
@@ -94,19 +91,19 @@ export function DesktopApp() {
       });
       setError(null);
     },
-    [confirmDiscard, t],
+    [t],
   );
 
   const openRecent = useCallback(
     async (id: string) => {
       try {
-        const opened = await bridge.openRecent(id);
-        if (opened && confirmDiscard()) show(opened);
+        const opened = await bridge.openRecent(id, fileRef.current !== null);
+        if (opened) show(opened);
       } catch (err) {
         setError(errorText(err));
       }
     },
-    [confirmDiscard, show],
+    [show],
   );
 
   const saveAs = useCallback(async () => {
@@ -136,17 +133,18 @@ export function DesktopApp() {
     }
   }, [saveAs]);
 
-  // Fichier passé à l'app au lancement, puis ceux ouverts pendant qu'elle tourne.
+  // Fichier destiné à cette fenêtre (lancement, nouvelle fenêtre, copie de secours), puis ceux
+  // ouverts depuis le système pendant qu'elle affiche l'accueil.
   useEffect(() => {
-    if (usable)
-      void bridge.takePendingFile().then(
-        (f) => f && show(f),
-        (err: unknown) => setError(errorText(err)),
-      );
-    return bridge.onOpenFile((f) => {
-      if (confirmDiscard()) show(f);
-    });
-  }, [show, confirmDiscard, usable]);
+    if (!usable) return;
+    void (async () => {
+      const ctx = await bridge.windowContext();
+      if (ctx.template && !fileRef.current) return create(ctx.template);
+      const f = await bridge.takePendingFile();
+      if (f) show(f);
+    })().catch((err: unknown) => setError(errorText(err)));
+  }, [show, create, usable]);
+  useEffect(() => bridge.onOpenFile(show), [show]);
 
   useEffect(
     () =>
@@ -160,12 +158,11 @@ export function DesktopApp() {
             return void save();
           case 'save-as':
             return void saveAs();
-          case 'close':
-            if (confirmDiscard()) {
-              fileRef.current?.doc.destroy();
-              setFile(null);
-            }
-            return;
+          case 'save-and-close':
+            // Dialogue de fermeture : « Enregistrer », puis fermeture si c'est fait.
+            return void save().then(() => {
+              if (!fileRef.current?.doc.isDirty()) window.close();
+            });
           case 'shortcuts':
             return useUiStore.getState().setShortcutsModalOpen(true);
           default: {
@@ -174,7 +171,7 @@ export function DesktopApp() {
           }
         }
       }),
-    [create, open, save, saveAs, confirmDiscard],
+    [create, open, save, saveAs],
   );
 
   // Ctrl+S de l'éditeur : son raccourci « Enregistrer » appelle déjà env.save.
@@ -184,10 +181,25 @@ export function DesktopApp() {
     () => file?.doc.isDirty() ?? false,
   );
   useEffect(() => {
-    bridge.setDocumentState(
-      file ? `${dirty ? '• ' : ''}${file.doc.name} — Kumolys Substation` : 'Kumolys Substation',
-      dirty,
-    );
+    bridge.setDocumentState(file?.doc.name ?? '', dirty, file ? (file.token ?? 'new') : null);
+  }, [file, dirty]);
+
+  // Copie de secours : toutes les 10 s si le texte a changé, effacée une fois enregistré.
+  useEffect(() => {
+    if (!file) return;
+    const { doc } = file;
+    if (!dirty) {
+      bridge.backup(doc.name, null);
+      return;
+    }
+    let saved = -1;
+    const write = () => {
+      if (doc.revision === saved || !doc.isDirty()) return;
+      saved = doc.revision;
+      bridge.backup(doc.name, doc.serialize());
+    };
+    const timer = window.setInterval(write, BACKUP_INTERVAL_MS);
+    return () => window.clearInterval(timer);
   }, [file, dirty]);
 
   useEffect(() => {
