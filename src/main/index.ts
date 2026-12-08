@@ -42,6 +42,7 @@ import { setMainLanguage, tr } from './texts';
 import type { PreferencesSection } from '../shared/tools';
 import type { Caller } from './tools/ipc';
 import { setupTools } from './tools/setup';
+import { setupUpdates } from './updates/ipc';
 
 /**
  * Processus principal de Kumolys Substation (cahier des charges, « Architecture technique » et
@@ -781,6 +782,13 @@ if (!app.requestSingleInstanceLock()) {
     });
     injectRealtimeAuth(ses, access);
     registerIpc();
+    setupUpdates({
+      fetch: netFetch,
+      isLocal: (e) => {
+        const w = sender(e);
+        return !!w && w.ctx.kind !== 'instance';
+      },
+    });
     buildMenu(focusedWindow, showHome, openPreferences);
     createWindow({ kind: 'home' });
     offerRecovery();

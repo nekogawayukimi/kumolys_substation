@@ -6,6 +6,7 @@ import {
   type LicenceInfo,
   type MenuCommand,
   type OpenedFile,
+  type UpdateState,
 } from '../shared/ipc';
 import { TOOLS_IPC as T, type OnAbort, type ToolsBridge } from '../shared/tools';
 
@@ -148,6 +149,15 @@ const bridge: DesktopBridge = {
   recents: () => ipcRenderer.invoke(IPC.recents),
   openRecent: (id, newWindow) => ipcRenderer.invoke(IPC.openRecent, id, newWindow),
   showHome: () => ipcRenderer.send(IPC.home),
+  updates: () => ipcRenderer.invoke(IPC.updates),
+  onUpdateChange: (listener) => listen<UpdateState>(IPC.updateChanged, listener),
+  checkForUpdates: () => ipcRenderer.invoke(IPC.updateCheck),
+  setUpdatePrefs: (patch) => ipcRenderer.invoke(IPC.updatePrefs, patch),
+  downloadUpdate: () => ipcRenderer.invoke(IPC.updateDownload),
+  cancelUpdate: () => ipcRenderer.send(IPC.updateCancel),
+  dismissUpdate: (skip) => ipcRenderer.invoke(IPC.updateDismiss, skip),
+  installUpdate: (now) => ipcRenderer.invoke(IPC.updateInstall, now),
+  reportUpdateProblem: () => ipcRenderer.send(IPC.updateReport),
 };
 
 contextBridge.exposeInMainWorld('kumolysDesktop', bridge);

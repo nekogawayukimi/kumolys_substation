@@ -6,10 +6,11 @@ import {
   AI_PROVIDER_MODELS,
   AI_PROVIDERS,
 } from '@kumolys-web/apps/substation/ui/lib/aiProviders';
-import type { MenuCommand, WindowContext } from '../../shared/ipc';
+import type { AppInfo, MenuCommand, WindowContext } from '../../shared/ipc';
 import type { AiStatus, MediaStatus, PreferencesSection, WhisperStatus } from '../../shared/tools';
 import { errorText, InstancesPanel, useConnection } from './Connection';
 import { accelerationLabel, encoderLabel } from './host';
+import { UpdatesPanel } from './Updates';
 
 /**
  * Fenêtre des préférences (maquettes captures/maquettes-substation-bureau-ffmpeg-whisper-ia,
@@ -22,6 +23,7 @@ const SECTIONS: { id: PreferencesSection; label: string }[] = [
   { id: 'video', label: N_('Vidéo et FFmpeg') },
   { id: 'whisper', label: N_('Whisper') },
   { id: 'ai', label: N_('Traduction IA') },
+  { id: 'updates', label: N_('Mises à jour') },
 ];
 
 /** Taille lisible (Mo, Go, unités décimales comme la fenêtre Whisper) dans la langue de l'interface. */
@@ -89,9 +91,19 @@ export function PreferencesApp({ ctx }: { ctx: WindowContext }) {
         {section === 'video' && <VideoSection />}
         {section === 'whisper' && <WhisperSection />}
         {section === 'ai' && <AiSection />}
+        {section === 'updates' && <UpdatesSection />}
       </main>
     </div>
   );
+}
+
+/** Préférences › Mises à jour (maquettes « installateurs », écran 4). */
+function UpdatesSection() {
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  useEffect(() => {
+    void bridge.info().then(setInfo);
+  }, []);
+  return info && <UpdatesPanel version={info.version} platform={info.platform} />;
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
