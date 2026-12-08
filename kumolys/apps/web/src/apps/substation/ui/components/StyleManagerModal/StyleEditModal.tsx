@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SubtitleStyle } from '@kumolys/subtitle-core';
 import { assColorToCss } from '../../lib/assColor';
 import { useT } from '../../lib/i18n';
+import { FontPicker } from '../../../fonts/FontPicker';
 
 interface Props {
   /** Style à modifier, ou null pour une création ("Nouveau"). */
@@ -138,12 +139,25 @@ export function StyleEditModal({ initialStyle, title, onCancel, onSave }: Props)
           </label>
 
           <div style={{ display: 'flex', gap: 10 }}>
-            <label
-              style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, flex: 1 }}
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                fontSize: 11,
+                flex: 1,
+                minWidth: 0,
+              }}
             >
               {t('styleEdit.font')}
-              <input value={style.fontName} onChange={(e) => set('fontName', e.target.value)} />
-            </label>
+              <FontPicker
+                value={style.fontName}
+                bold={style.bold}
+                italic={style.italic}
+                label={t('styleEdit.font')}
+                onChange={(family) => set('fontName', family)}
+              />
+            </div>
             {numberField(t('styleEdit.size'), 'fontSize')}
           </div>
 

@@ -26,3 +26,4 @@ export * from './torrent.js';
 export * from './roles.js';
 export * from './nginx.js';
 export * from './jsmydata.js';
+export * from './fonts.js';

@@ -117,6 +117,14 @@ export interface ScriptInfo {
   rawExtra: Record<string, string>;
 }
 
+/** Police intégrée au sous-titre (section [Fonts] de l'ASS, encodage UU propre à l'ASS). */
+export interface AssAttachment {
+  /** Nom du fichier tel qu'écrit (« MaPolice_0.ttf »). */
+  name: string;
+  /** Données encodées, lignes séparées par « \n », telles qu'écrites dans le fichier. */
+  data: string;
+}
+
 export interface SubtitleProject {
   id: string;
   /** Jeton non devinable utilisé dans l'URL de partage privé. */
@@ -128,6 +136,8 @@ export interface SubtitleProject {
   scriptInfo: ScriptInfo;
   styles: SubtitleStyle[];
   lines: SubtitleLine[];
+  /** Polices intégrées au sous-titre ([Fonts]) ; absentes si aucune. */
+  fonts?: AssAttachment[];
   videoUrl?: string;
   createdAt: string;
   updatedAt: string;

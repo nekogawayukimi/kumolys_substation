@@ -1,4 +1,11 @@
 import {
+  type CodepointRanges,
+  type FontAnalysisResponse,
+  type FontCommitRequest,
+  type FontCommitResponse,
+  type FontsListResponse,
+  type FontsSettings,
+  type FontTarget,
   type JsmydataOpenRequest,
   type JsmydataServerInput,
   type JsmydataStatus,
@@ -590,6 +597,29 @@ export async function writeBlobFile(
   }
   return filesApi.completeUpload(status.id);
 }
+
+/** Kumolys Polices : bibliothèque de polices, import en deux temps, partage. */
+export const fontsApi = {
+  list: () => call<FontsListResponse>('GET', '/fonts'),
+  /** Analyse un fichier (police, collection ou .zip) ; `token` ajoute au même import. */
+  analyze: (file: Blob, name: string, token?: string) =>
+    call<FontAnalysisResponse>(
+      'POST',
+      `/fonts/analyze?name=${encodeURIComponent(name)}${token ? `&token=${encodeURIComponent(token)}` : ''}`,
+      file,
+    ),
+  commit: (input: FontCommitRequest) => call<FontCommitResponse>('POST', '/fonts/commit', input),
+  setEnabled: (id: string, enabled: boolean) =>
+    call<void>('PATCH', `/fonts/${encodeURIComponent(id)}`, { enabled }),
+  move: (id: string, target: FontTarget, confirmShare = false) =>
+    call<void>('PATCH', `/fonts/${encodeURIComponent(id)}`, { target, confirmShare }),
+  remove: (id: string) => call<void>('DELETE', `/fonts/${encodeURIComponent(id)}`),
+  coverage: async (id: string) =>
+    (await call<{ ranges: CodepointRanges }>('GET', `/fonts/${encodeURIComponent(id)}/coverage`))
+      .ranges,
+  settings: () => call<FontsSettings>('GET', '/fonts/settings'),
+  saveSettings: (s: FontsSettings) => call<FontsSettings>('PUT', '/fonts/settings', s),
+};
 
 /** Messagerie : liaison à Meelu et boîtes des comptes (administration). */
 export const mailAdminApi = {

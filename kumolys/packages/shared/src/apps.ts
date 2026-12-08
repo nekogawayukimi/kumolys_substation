@@ -303,6 +303,23 @@ export const BUILTIN_APPS: readonly AppManifest[] = [
       'Gestionnaire d’archives : ouvrir, parcourir, extraire et créer des zip, 7z, rar, tar, gz…',
   },
   {
+    id: 'fonts',
+    name: 'Kumolys Polices',
+    icon: 'fonts',
+    colors: ['#8f72e6', '#2e2160'],
+    kind: 'internal',
+    theme: 'app',
+    status: 'disponible',
+    dockGroup: 'base',
+    adminOnly: false,
+    multiWindow: false,
+    defaultSize: { width: 1100, height: 680 },
+    fileExtensions: ['ttf', 'otf', 'ttc', 'otc', 'woff', 'woff2'],
+    menus: ['Fichier', 'Édition', 'Présentation', 'Police', 'Fenêtre', 'Aide'],
+    description:
+      'Bibliothèque de polices : importer, partager avec un groupe et utiliser dans les apps (Substation, Code, Markdown).',
+  },
+  {
     id: 'media',
     name: 'Kumolys Media Player',
     icon: 'media',

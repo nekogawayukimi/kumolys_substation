@@ -240,7 +240,40 @@ export interface HostOcr {
   openSettings(): void;
 }
 
+/** Police installée sur l'ordinateur (app pour ordinateur). */
+export interface HostLocalFont {
+  /** Identifiant opaque donné par l'hôte (chemin et index dans la collection). */
+  key: string;
+  family: string;
+  fullName: string;
+  postscriptName: string;
+  weight: number;
+  italic: boolean;
+}
+
+/** Polices de l'ordinateur (Kumolys Polices, app pour ordinateur seulement). */
+export interface HostFonts {
+  list(): Promise<HostLocalFont[]>;
+  read(key: string): Promise<Uint8Array>;
+  /** Réglage « Si une police existe à deux endroits : préférer celle de l'ordinateur ». */
+  preferLocal(): boolean;
+  /** Sources utilisées (Préférences › Polices) : jointes au script, Kumolys, fournies. */
+  sources(): { attached: boolean; cloud: boolean; builtin: boolean };
+  /**
+   * Boîte « Choisir un dossier » puis écrit les fichiers dedans, ou dans une archive
+   * `zipName` s'il est donné ; rend le chemin affichable, ou null si annulé.
+   */
+  saveFiles(
+    files: { name: string; data: Uint8Array }[],
+    zipName: string | null,
+  ): Promise<string | null>;
+  /** Préférences › Polices. */
+  openSettings(): void;
+}
+
 export interface SubstationHostServices {
+  /** Polices de l'ordinateur, app pour ordinateur seulement. */
+  fonts?: HostFonts;
   media?: HostMedia;
   whisper?: HostWhisper;
   ai?: HostAi;

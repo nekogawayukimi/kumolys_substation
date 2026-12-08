@@ -1,4 +1,5 @@
 import type { DesktopBridge, UpdatePrefs } from '../shared/ipc';
+import type { FontsBridge } from '../shared/fonts';
 import type { ToolsBridge } from '../shared/tools';
 
 /**
@@ -8,6 +9,29 @@ import type { ToolsBridge } from '../shared/tools';
  */
 const unavailable = () => Promise.reject(new Error('Non disponible sur Android pour le moment.'));
 const PREFS: UpdatePrefs = { auto: false, background: false, installOnQuit: false, skipped: [] };
+
+/** Android ne donne pas accès à ses polices : polices du cloud et fournies seulement. */
+export const androidFonts: FontsBridge = {
+  fontsList: async () => [],
+  fontsRead: unavailable,
+  fontsStatus: async () => ({
+    prefs: {
+      attached: true,
+      cloud: true,
+      local: false,
+      builtin: true,
+      preferLocal: false,
+      keepCloudCache: false,
+    },
+    localCount: 0,
+    cacheBytes: 0,
+  }),
+  fontsSetPrefs: unavailable,
+  fontsClearCache: async () => undefined,
+  fontsRefresh: async () => 0,
+  fontsSaveFolder: unavailable,
+  fontsSaveZip: unavailable,
+};
 
 export const androidTools: ToolsBridge = {
   mediaStatus: async () => ({

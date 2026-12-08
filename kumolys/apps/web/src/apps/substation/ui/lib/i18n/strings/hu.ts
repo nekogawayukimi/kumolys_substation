@@ -23,6 +23,7 @@ export const hu: Record<StringKey, string> = {
   'menu.file.export': 'Exportálás',
   'menu.file.scriptInfo': 'Szkriptfejléc (Script Info)',
   'menu.file.styleManager': 'Stíluskezelő',
+  'menu.file.collectFonts': 'Betűtípusok összegyűjtése…',
   'menu.file.appSettings': 'Alkalmazásbeállítások',
   'menu.edit.label': 'Szerkesztés',
   'menu.edit.undo': 'Visszavonás (Ctrl+Z)',

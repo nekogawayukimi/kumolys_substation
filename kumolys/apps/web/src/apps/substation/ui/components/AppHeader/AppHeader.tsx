@@ -559,6 +559,12 @@ export function AppHeader({
             },
           ]
         : []),
+      // Collecter les polices (Kumolys 1.0.7, comme Aegisub) : vérifier les polices du script
+      // et les rassembler (copie, archive .zip, section [Fonts], partage avec un groupe).
+      {
+        label: t('menu.file.collectFonts'),
+        onSelect: () => document.dispatchEvent(new CustomEvent('ms:collect-fonts')),
+      },
       // Paramètres de l'application : reparti vers le menu Compte (Retiré d'ici 14/09/2026, sur
       // demande — « On va basculer Paramètres de l'application de Fichier à Compte pour qu'il
       // soit visible et accessible sur toutes les pages quand on est connecté en admin ») ; avait

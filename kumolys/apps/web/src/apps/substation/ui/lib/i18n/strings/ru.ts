@@ -42,6 +42,7 @@ export const ru: Record<StringKey, string> = {
   'menu.file.export': 'Экспорт',
   'menu.file.scriptInfo': 'Заголовок скрипта (Script Info)',
   'menu.file.styleManager': 'Менеджер стилей',
+  'menu.file.collectFonts': 'Собрать шрифты…',
   'menu.file.appSettings': 'Настройки приложения',
 
   'menu.edit.label': 'Правка',

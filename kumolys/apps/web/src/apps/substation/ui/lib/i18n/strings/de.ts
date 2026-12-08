@@ -45,6 +45,7 @@ export const de: Record<StringKey, string> = {
   'menu.file.export': 'Exportieren',
   'menu.file.scriptInfo': 'Skriptkopf (Script Info)',
   'menu.file.styleManager': 'Style-Manager',
+  'menu.file.collectFonts': 'Schriften sammeln…',
   'menu.file.appSettings': 'Anwendungseinstellungen',
 
   'menu.edit.label': 'Bearbeiten',

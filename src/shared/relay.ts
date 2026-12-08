@@ -4,7 +4,7 @@
  * n'existe pas sur l'instance).
  */
 export const LOCAL_PROXIED =
-  /^\/api\/v1\/(files\/(spaces|list|stat|search|recent|favorites)|files\/\d+\/content|substation\/(media-peaks|media-info|readable-copy)\/\d+(\/file)?)$/;
+  /^\/api\/v1\/(files\/(spaces|list|stat|search|recent|favorites)|files\/\d+\/content|substation\/(media-peaks|media-info|readable-copy)\/\d+(\/file)?|fonts|fonts\/\d+\/(file|coverage))$/;
 
 /**
  * Instance visée par un appel d'une fenêtre de l'ordinateur (accueil : parcourir les fichiers

@@ -32,6 +32,7 @@ export const fr = {
   'menu.file.export': 'Exporter',
   'menu.file.scriptInfo': 'En-tête du script (Script Info)',
   'menu.file.styleManager': 'Gestionnaire de styles',
+  'menu.file.collectFonts': 'Collecter les polices…',
   'menu.file.appSettings': "Paramètres de l'application",
 
   'menu.edit.label': 'Édition',

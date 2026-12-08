@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { SubtitleStyle } from '@kumolys/subtitle-core';
 import { useT } from '../../lib/i18n';
 import { useUiStore } from '../../state/uiStore';
-import { EMBEDDED_FONTS } from '../../lib/embeddedFonts';
+import { FontPicker } from '../../../fonts/FontPicker';
 import type { AssEditor, BlockEdit } from '../../ass/useAssEditor';
 import { AN_KEYS, effectiveValues } from '../../ass/effective';
 import {
@@ -217,7 +217,6 @@ export function AssPanel({ editor }: { editor: AssEditor }) {
 
   const anLabel = t(AN_KEYS[v.an] as Parameters<T>[0]);
   const tagsText = block.tags.length > 0 ? serializeLeading({ tags: block.tags, rest: '' }) : '';
-  const fonts = [...new Set([v.fn, ...Object.keys(EMBEDDED_FONTS)])];
 
   return (
     <div className="ms-ass">
@@ -527,26 +526,19 @@ export function AssPanel({ editor }: { editor: AssEditor }) {
       <Section title={t('ass.sec.font')} tags="\fn \fs \c \3c \4c \alpha">
         <div className="ms-ass__row">
           <span className="ms-ass__label">{t('ass.font')}</span>
-          <input
-            key={`${line.id}-${v.fn}-${scope}`}
-            list="ms-ass-fonts"
-            defaultValue={v.fn}
-            disabled={ro}
-            aria-label={t('ass.font')}
-            style={{ flex: 1, minWidth: 0 }}
-            onBlur={(e) => {
-              const fn = e.target.value.trim();
-              if (!fn || fn === v.fn) return;
-              if (isStyle) editor.commitStyle({ fontName: fn });
-              else editor.commit((b) => setTag(b, 'fn', fn));
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          />
-          <datalist id="ms-ass-fonts">
-            {fonts.map((f) => (
-              <option key={f} value={f} />
-            ))}
-          </datalist>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <FontPicker
+              key={`${line.id}-${scope}`}
+              value={v.fn}
+              disabled={ro}
+              label={t('ass.font')}
+              onChange={(fn) => {
+                if (!fn || fn === v.fn) return;
+                if (isStyle) editor.commitStyle({ fontName: fn });
+                else editor.commit((b) => setTag(b, 'fn', fn));
+              }}
+            />
+          </div>
           <NumField
             label={t('ass.fontSize')}
             value={v.fs}

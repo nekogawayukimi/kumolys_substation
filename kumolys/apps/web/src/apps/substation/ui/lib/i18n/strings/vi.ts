@@ -46,6 +46,7 @@ export const vi: Record<StringKey, string> = {
   'menu.file.export': 'Xuất',
   'menu.file.scriptInfo': 'Tiêu đề kịch bản (Script Info)',
   'menu.file.styleManager': 'Quản lý kiểu dáng',
+  'menu.file.collectFonts': 'Thu thập phông chữ…',
   'menu.file.appSettings': 'Cài đặt ứng dụng',
 
   'menu.edit.label': 'Chỉnh sửa',

@@ -49,6 +49,7 @@ export const th: Record<StringKey, string> = {
   'menu.file.export': 'ส่งออก',
   'menu.file.scriptInfo': 'ส่วนหัวสคริปต์ (Script Info)',
   'menu.file.styleManager': 'ตัวจัดการสไตล์',
+  'menu.file.collectFonts': 'รวบรวมฟอนต์…',
   'menu.file.appSettings': 'การตั้งค่าแอปพลิเคชัน',
 
   'menu.edit.label': 'แก้ไข',

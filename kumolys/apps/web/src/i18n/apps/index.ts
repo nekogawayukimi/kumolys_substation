@@ -5,6 +5,7 @@ import { code } from './code';
 import { contacts } from './contacts';
 import { craft } from './craft';
 import { files } from './files';
+import { fonts } from './fonts';
 import { home } from './home';
 import { images } from './images';
 import { jsmydata } from './jsmydata';
@@ -34,6 +35,7 @@ export const APP_TABLES: Record<string, Table> = {
   'apps/contacts': contacts,
   'apps/craft': craft,
   'apps/files': files,
+  'apps/fonts': fonts,
   'apps/home': home,
   'apps/images': images,
   'apps/jsmydata': jsmydata,
@@ -57,6 +59,7 @@ export const APP_TABLES: Record<string, Table> = {
   'apps/Presence.tsx': screens,
   'apps/ui.tsx': screens,
   'apps/settings': settings,
+  'apps/substation/fonts': fonts,
   'apps/substation/SubstationHome.tsx': substation,
   'apps/substation/SubstationPage.tsx': substation,
   'apps/substation/SubstationWindow.tsx': substation,

@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import path from 'node:path';
 import { net, protocol, type Session } from 'electron';
 import { boundedRange, INSTANCE_HEADER, LOCAL_POST, LOCAL_PROXIED, MEDIA } from '../shared/relay';
+import { CLOUD_FONT_PATH, type CloudFontCache } from './fonts';
 
 /**
  * Toutes les fenêtres sont servies par ce protocole : `kumolys-app://substation.invalid/`
@@ -68,6 +69,8 @@ export function handleScheme(opts: {
   fetch: typeof fetch;
   /** Copies lisibles préparées par FFmpeg (`/__media/<jeton>`), propres à chaque hôte. */
   media?: (token: string, host: string) => { file: string; type: string } | undefined;
+  /** Polices du cloud gardées pour travailler hors ligne (Préférences › Polices). */
+  fontCache?: { cache: CloudFontCache; enabled: () => boolean };
 }): void {
   protocol.handle(SCHEME, async (req) => {
     const url = new URL(req.url);
@@ -107,6 +110,15 @@ export function handleScheme(opts: {
         if (range) headers.set('range', range);
       }
       const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+      if (req.method === 'GET' && opts.fontCache && CLOUD_FONT_PATH.test(url.pathname))
+        return cachedFont(opts.fontCache, inst.origin, url, () =>
+          opts.fetch(inst.origin + url.pathname + url.search, {
+            headers,
+            redirect: 'manual',
+            bypassCustomProtocolHandlers: true,
+            signal: req.signal,
+          } as RequestInit),
+        );
       const res = await opts.fetch(inst.origin + url.pathname + url.search, {
         method: req.method,
         headers,
@@ -146,6 +158,48 @@ export function handleScheme(opts: {
 }
 
 const notFound = () => new Response('', { status: 404 });
+
+/**
+ * Liste et fichiers des polices du cloud : gardés sur l'ordinateur à chaque réponse, servis
+ * depuis le cache quand l'instance ne répond pas (hors ligne).
+ */
+async function cachedFont(
+  fc: { cache: CloudFontCache; enabled: () => boolean },
+  origin: string,
+  url: URL,
+  load: () => Promise<Response>,
+): Promise<Response> {
+  const isFile = url.pathname.endsWith('/file');
+  const key = isFile ? url.pathname + url.search : url.pathname;
+  const type = isFile ? 'application/octet-stream' : 'application/json';
+  const fromCache = async () => {
+    if (!fc.enabled()) return null;
+    const data = await fc.cache.get(origin, key);
+    return data
+      ? new Response(new Uint8Array(data), {
+          headers: { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Kumolys-Cache': '1' },
+        })
+      : null;
+  };
+  let res: Response;
+  try {
+    res = await load();
+  } catch (err) {
+    const cached = await fromCache();
+    if (cached) return cached;
+    throw err;
+  }
+  if (res.status >= 500) return (await fromCache()) ?? res;
+  if (!res.ok || !fc.enabled()) return res;
+  const body = Buffer.from(await res.arrayBuffer());
+  // Fichiers versionnés seulement (`?v=`) : une adresse ne change jamais de contenu.
+  if (!isFile || url.searchParams.has('v')) void fc.cache.put(origin, key, body);
+  const out = new Headers(res.headers);
+  out.delete('set-cookie');
+  out.delete('content-encoding');
+  out.delete('content-length');
+  return new Response(new Uint8Array(body), { status: res.status, headers: out });
+}
 
 /** Fichier servi par morceaux (`Range`), pour que le lecteur puisse se déplacer dans la vidéo. */
 export async function serveFile(

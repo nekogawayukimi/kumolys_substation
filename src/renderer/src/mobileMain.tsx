@@ -11,9 +11,12 @@ import { refreshAll } from '../../mobile/bridge';
 import { MobileApp } from './MobileApp';
 import { systemLanguage } from './language';
 import { installOfflineFetch } from './offlineFetch';
+import { excludeBuiltinFonts } from '@kumolys-web/fonts/library';
 
 // Fichiers de l'appareil : sans instance, les appels /api de l'éditeur échouent tout de suite.
 installOfflineFetch();
+// Kozuka Gothic n'est pas livrée (police commerciale, dépôt public).
+excludeBuiltinFonts(['kozuka']);
 // Instance jointe au démarrage = attestation des 6 mois renouvelée.
 void refreshAll();
 

@@ -46,6 +46,7 @@ export const hilichurl: Record<StringKey, string> = {
   'menu.file.export': 'Pupu !',
   'menu.file.scriptInfo': 'Tête kucha (Script Info)',
   'menu.file.styleManager': 'Upa zoli',
+  'menu.file.collectFonts': 'Zoli gusha…',
   'menu.file.appSettings': 'Bidou upa',
   'menu.edit.label': 'Bidou bla',
   'menu.edit.undo': 'Nye nye ! (Ctrl+Z)',

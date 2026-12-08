@@ -106,7 +106,13 @@ export function exportSubtitleFile(
   };
   switch (format) {
     case 'ass':
-      return { filename: `${base}.ass`, content: serializeAss(parsedShape) };
+      return {
+        filename: `${base}.ass`,
+        content: serializeAss({
+          ...parsedShape,
+          ...(project.fonts?.length ? { fonts: project.fonts } : {}),
+        }),
+      };
     case 'srt':
       return { filename: `${base}.srt`, content: serializeSrt(filteredLines) };
     case 'vtt':

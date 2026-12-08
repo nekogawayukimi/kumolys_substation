@@ -7,6 +7,9 @@ import {
 } from '@kumolys-web/apps/substation/hostServices';
 import { apiFetch } from '@kumolys-web/apps/substation/ui/lib/http';
 import { tNow } from '@kumolys-web/i18n';
+import { excludeBuiltinFonts } from '@kumolys-web/fonts/library';
+import { makeZip } from '@kumolys-web/apps/substation/fonts/zip';
+import type { FontPrefs } from '../../shared/fonts';
 import { OCR_LANGUAGES, SPACING_LANGUAGES } from '../../shared/ocr';
 import { MODELS, requiredModels } from '../../shared/ocrModels';
 import type { EncoderInfo } from '../../shared/tools';
@@ -76,7 +79,34 @@ export function installSubstationHost(options: { instance: boolean }): void {
     return remote?.apiKeySet && remote.provider && remote.model ? remote : null;
   };
 
+  // Kozuka Gothic n'est pas livrée avec l'app (police commerciale, dépôt public) : elle est
+  // cherchée dans Kumolys Polices puis sur l'ordinateur.
+  excludeBuiltinFonts(['kozuka']);
+  let fontPrefs: FontPrefs | null = null;
+  const loadFontPrefs = () =>
+    void bridge
+      .fontsStatus()
+      .then((s) => {
+        fontPrefs = s.prefs;
+      })
+      .catch(() => undefined);
+  loadFontPrefs();
+  bridge.onToolsChange(loadFontPrefs);
+
   setSubstationHost({
+    fonts: {
+      list: () => bridge.fontsList(),
+      read: (key) => bridge.fontsRead(key),
+      preferLocal: () => fontPrefs?.preferLocal ?? false,
+      sources: () => ({
+        attached: fontPrefs?.attached ?? true,
+        cloud: fontPrefs?.cloud ?? true,
+        builtin: fontPrefs?.builtin ?? true,
+      }),
+      saveFiles: (files, zipName) =>
+        zipName ? bridge.fontsSaveZip(zipName, makeZip(files)) : bridge.fontsSaveFolder(files),
+      openSettings: () => bridge.openPreferences('fonts'),
+    },
     media: {
       prepareLocal: (file, onProgress, signal) =>
         bridge.mediaPrepare(

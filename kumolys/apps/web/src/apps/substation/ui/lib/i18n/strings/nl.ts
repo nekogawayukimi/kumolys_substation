@@ -47,6 +47,7 @@ export const nl: Record<StringKey, string> = {
   'menu.file.export': 'Exporteren',
   'menu.file.scriptInfo': 'Scriptkop (Script Info)',
   'menu.file.styleManager': 'Stijlbeheer',
+  'menu.file.collectFonts': 'Lettertypen verzamelen…',
   'menu.file.appSettings': 'Applicatie-instellingen',
 
   'menu.edit.label': 'Bewerken',

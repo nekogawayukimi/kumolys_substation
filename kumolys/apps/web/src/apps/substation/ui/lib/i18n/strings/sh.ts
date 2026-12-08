@@ -24,6 +24,7 @@ export const sh: Record<StringKey, string> = {
   'menu.file.export': 'Izvezi',
   'menu.file.scriptInfo': 'Zaglavlje skripte (Script Info)',
   'menu.file.styleManager': 'Upravljač stilovima',
+  'menu.file.collectFonts': 'Prikupi fontove…',
   'menu.file.appSettings': 'Podešavanja aplikacije',
   'menu.edit.label': 'Uređivanje',
   'menu.edit.undo': 'Poništi (Ctrl+Z)',

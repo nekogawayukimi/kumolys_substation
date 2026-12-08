@@ -3,6 +3,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App as CapApp } from '@capacitor/app';
 import { LanguageProvider } from '@kumolys-web/i18n';
+import { excludeBuiltinFonts } from '@kumolys-web/fonts/library';
 import { configureRealtime } from '@kumolys-web/realtime';
 import { SubstationLauncher } from '@kumolys-web/apps/substation/SubstationHome';
 import { SubstationPage } from '@kumolys-web/apps/substation/SubstationPage';
@@ -59,6 +60,9 @@ function InstanceApp({ ctx }: { ctx: WindowContext }) {
     />
   );
 }
+
+// Kozuka Gothic n'est pas livrée (police commerciale, dépôt public).
+excludeBuiltinFonts(['kozuka']);
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable.');

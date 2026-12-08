@@ -50,6 +50,7 @@ export const hi: Record<StringKey, string> = {
   'menu.file.export': 'निर्यात करें',
   'menu.file.scriptInfo': 'स्क्रिप्ट हेडर (Script Info)',
   'menu.file.styleManager': 'स्टाइल प्रबंधक',
+  'menu.file.collectFonts': 'फ़ॉन्ट एकत्र करें…',
   'menu.file.appSettings': 'एप्लिकेशन सेटिंग्स',
 
   'menu.edit.label': 'संपादन',

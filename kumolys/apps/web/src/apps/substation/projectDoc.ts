@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
 import {
+  type AssAttachment,
   createBlankLine,
   DEFAULT_CPS_SETTINGS,
   DEFAULT_PROJECT_STYLES,
@@ -19,6 +20,7 @@ import {
  * - `meta` (Y.Map) : nom, cadence, unité de temps, réglages CPS, lien vidéo ;
  * - `scriptInfo` (Y.Map) : en-tête [Script Info] ;
  * - `styles` (Y.Array de Y.Map) : un style par élément, champ par champ ;
+ * - `fonts` (Y.Map) : polices jointes au script (section ASS [Fonts]), nom → données encodées ;
  * - `lines` (Y.Array de Y.Map) : une ligne par élément ; `text` est un Y.Text (deux
  *   personnes peuvent taper dans la même ligne en même temps), `history` un Y.Array.
  *
@@ -65,6 +67,9 @@ export function metaMap(doc: Y.Doc): Y.Map<unknown> {
 }
 export function scriptInfoMap(doc: Y.Doc): Y.Map<unknown> {
   return doc.getMap('scriptInfo');
+}
+export function fontsMap(doc: Y.Doc): Y.Map<string> {
+  return doc.getMap<string>('fonts');
 }
 
 // ---- écriture
@@ -160,7 +165,8 @@ function patchLine(map: Y.Map<unknown>, changes: Partial<SubtitleLine>): void {
  */
 export function writeProject(
   doc: Y.Doc,
-  project: Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines'> & Partial<ProjectMeta>,
+  project: Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines' | 'fonts'> &
+    Partial<ProjectMeta>,
   author = '',
 ): void {
   doc.transact(() => {
@@ -172,6 +178,7 @@ export function writeProject(
     if (project.videoUrl) meta.set('videoUrl', project.videoUrl);
     const info = scriptInfoMap(doc);
     for (const [k, v] of Object.entries(project.scriptInfo)) info.set(k, v);
+    for (const f of project.fonts ?? []) fontsMap(doc).set(f.name, f.data);
     const styles = project.styles.length > 0 ? project.styles : DEFAULT_PROJECT_STYLES;
     stylesArray(doc).push(styles.map(styleToMap));
     const lines =
@@ -280,6 +287,15 @@ export function applyScriptInfo(doc: Y.Doc, info: ScriptInfo): void {
   }, LOCAL);
 }
 
+/** Ajoute (ou remplace, à nom égal) des polices jointes ; `remove` en retire par nom. */
+export function applyFonts(doc: Y.Doc, add: AssAttachment[], remove: string[] = []): void {
+  doc.transact(() => {
+    const map = fontsMap(doc);
+    for (const name of remove) map.delete(name);
+    for (const f of add) if (map.get(f.name) !== f.data) map.set(f.name, f.data);
+  }, LOCAL);
+}
+
 export function applyMeta(doc: Y.Doc, patch: Partial<ProjectMeta>): void {
   doc.transact(() => {
     const map = metaMap(doc);
@@ -329,6 +345,7 @@ export class ProjectReader {
   private stylesCache: SubtitleStyle[] | null = null;
   private infoCache: ScriptInfo | null = null;
   private metaCache: ProjectMeta | null = null;
+  private fontsCache: AssAttachment[] | null = null;
 
   constructor(
     private readonly doc: Y.Doc,
@@ -345,6 +362,7 @@ export class ProjectReader {
     stylesArray(doc).observeDeep(() => (this.stylesCache = null));
     scriptInfoMap(doc).observe(() => (this.infoCache = null));
     metaMap(doc).observe(() => (this.metaCache = null));
+    fontsMap(doc).observe(() => (this.fontsCache = null));
   }
 
   lines(): SubtitleLine[] {
@@ -388,6 +406,14 @@ export class ProjectReader {
     return this.infoCache;
   }
 
+  /** Polices jointes au script, triées par nom. */
+  fonts(): AssAttachment[] {
+    this.fontsCache ??= [...fontsMap(this.doc).entries()]
+      .map(([name, data]) => ({ name, data }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return this.fontsCache;
+  }
+
   meta(): ProjectMeta {
     if (!this.metaCache) {
       const m = metaMap(this.doc).toJSON() as Partial<ProjectMeta>;
@@ -405,6 +431,7 @@ export class ProjectReader {
   /** Le projet complet, au format attendu par l'éditeur repris de Moetomo. */
   project(): SubtitleProject {
     const meta = this.meta();
+    const fonts = this.fonts();
     return {
       id: this.fileId,
       shareToken: this.fileId,
@@ -416,6 +443,7 @@ export class ProjectReader {
       styles: this.styles(),
       lines: this.lines(),
       ...(meta.videoUrl ? { videoUrl: meta.videoUrl } : {}),
+      ...(fonts.length ? { fonts } : {}),
       createdAt: '',
       updatedAt: '',
     };
