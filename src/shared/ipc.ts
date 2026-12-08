@@ -222,6 +222,9 @@ export interface DesktopBridge extends ToolsBridge {
   setEditorMenus(menus: EditorMenu[] | null): void;
   /** Entrée d'un menu de l'éditeur choisie dans la barre du système. */
   onEditorMenu(listener: (id: string) => void): () => void;
+  /** Langue choisie dans Affichage › Langue (« system » ou un code de APP_LANGUAGES). */
+  language(): Promise<string>;
+  onLanguageChange(listener: (choice: string) => void): () => void;
 
   updates(): Promise<UpdateInfo>;
   onUpdateChange(listener: (state: UpdateState) => void): () => void;
@@ -263,6 +266,8 @@ export const IPC = {
   home: 'window:home',
   editorMenus: 'menu:editor',
   editorMenuSelect: 'menu:editor-select',
+  language: 'language:get',
+  languageChanged: 'language:changed',
   newWindow: 'window:new',
   backup: 'file:backup',
   updates: 'updates:get',

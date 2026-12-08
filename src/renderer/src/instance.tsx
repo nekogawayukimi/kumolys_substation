@@ -10,7 +10,7 @@ import '@kumolys-web/desktop-dialogs.css';
 import './desktop.css';
 import type { InstanceFile, WindowContext } from '../../shared/ipc';
 import { installSubstationHost } from './host';
-import { installDesktopTexts, systemLanguage } from './language';
+import { installDesktopTexts, loadAppLanguage, useAppLanguage } from './language';
 import { installNativeMenus } from './nativeMenus';
 
 /**
@@ -38,15 +38,21 @@ function InstanceApp({ ctx }: { ctx: WindowContext }) {
   return <SubstationPage space={file.space} path={file.path} name={file.name} />;
 }
 
+function Root({ ctx, language }: { ctx: WindowContext; language: string }) {
+  return (
+    <LanguageProvider language={useAppLanguage(language)}>
+      <InstanceApp ctx={ctx} />
+    </LanguageProvider>
+  );
+}
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable.');
-void bridge.windowContext().then((ctx) => {
+void Promise.all([bridge.windowContext(), loadAppLanguage()]).then(([ctx, language]) => {
   if (ctx.origin) configureRealtime(ctx.origin);
   createRoot(root).render(
     <StrictMode>
-      <LanguageProvider language={systemLanguage()}>
-        <InstanceApp ctx={ctx} />
-      </LanguageProvider>
+      <Root ctx={ctx} language={language} />
     </StrictMode>,
   );
 });

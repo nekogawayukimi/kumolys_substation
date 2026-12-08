@@ -7,6 +7,7 @@ import {
   type MenuCommand,
 } from '../shared/ipc';
 import type { PreferencesSection } from '../shared/tools';
+import { APP_LANGUAGES, SYSTEM_LANGUAGE } from '../shared/languages';
 import { tr } from './texts';
 
 let lastArgs:
@@ -18,6 +19,45 @@ export function setUpdateReady(version: string | undefined): void {
   if (version === updateReady) return;
   updateReady = version;
   if (lastArgs) buildMenu(...lastArgs);
+}
+
+/** Affichage › Langue : choix courant, langue détectée et ce qu'on fait d'un nouveau choix. */
+let languageMenu: { choice: string; system: string; pick: (choice: string) => void } | undefined;
+
+/** Langue choisie ou détectée : le menu Langue la coche (toutes les fenêtres, accueil compris). */
+export function setLanguageMenu(
+  choice: string,
+  system: string,
+  pick: (choice: string) => void,
+): void {
+  languageMenu = { choice, system, pick };
+  if (lastArgs) buildMenu(...lastArgs);
+}
+
+function languageItem(): MenuItemConstructorOptions[] {
+  if (!languageMenu) return [];
+  const { choice, system, pick } = languageMenu;
+  const systemLabel = APP_LANGUAGES.find((l) => l.code === system)?.label ?? system;
+  return [
+    {
+      label: tr('Langue'),
+      submenu: [
+        {
+          label: tr('Détecter la langue du système ({language})', { language: systemLabel }),
+          type: 'radio',
+          checked: choice === SYSTEM_LANGUAGE,
+          click: () => pick(SYSTEM_LANGUAGE),
+        },
+        { type: 'separator' },
+        ...APP_LANGUAGES.map((l): MenuItemConstructorOptions => ({
+          label: l.label,
+          type: 'radio',
+          checked: choice === l.code,
+          click: () => pick(l.code),
+        })),
+      ],
+    },
+  ];
 }
 
 /** Menus de l'éditeur publiés par chaque fenêtre (identifiant de ses webContents). */
@@ -237,6 +277,8 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
       submenu: editor
         ? // Le zoom est celui de l'éditeur (Zoomer, Dézoomer, Réinitialiser le zoom).
           join(fromEditor('view'), [
+            ...languageItem(),
+            { type: 'separator' },
             { role: 'togglefullscreen', label: tr('Plein écran') },
             ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' } as const]),
           ])
@@ -264,6 +306,7 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
             },
             { type: 'separator' },
             { label: tr('Raccourcis clavier…'), click: send('shortcuts') },
+            ...languageItem(),
             { type: 'separator' },
             { role: 'resetZoom', label: tr('Taille réelle') },
             { role: 'zoomIn', label: tr('Zoom avant') },

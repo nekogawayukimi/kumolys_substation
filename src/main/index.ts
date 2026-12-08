@@ -25,7 +25,13 @@ import {
 import { Backups } from './backups';
 import { ChosenFiles } from './files';
 import { InstanceStore } from './instances';
-import { buildMenu, cleanEditorMenus, forgetWindowMenus, setEditorMenus } from './menu';
+import {
+  buildMenu,
+  cleanEditorMenus,
+  forgetWindowMenus,
+  setEditorMenus,
+  setLanguageMenu,
+} from './menu';
 import { fetchFingerprint, PinnedCerts, pemFingerprint } from './certs';
 import { loopbackLogin, normalizeInstance, probeInstance, UntrustedCertificateError } from './oidc';
 import {
@@ -39,6 +45,8 @@ import {
 } from './protocol';
 import { Recents } from './recents';
 import { setMainLanguage, tr } from './texts';
+import { AppSettings } from './settings';
+import { effectiveLanguage, languageOfTag } from '../shared/languages';
 import type { PreferencesSection } from '../shared/tools';
 import type { Caller } from './tools/ipc';
 import { setupTools } from './tools/setup';
@@ -68,6 +76,7 @@ let store: InstanceStore;
 let recents: Recents;
 let certs: PinnedCerts;
 let backups: Backups;
+let settings: AppSettings;
 /** Copies de secours de la session précédente, proposées une fois l'app utilisable. */
 let recoverable: Awaited<ReturnType<Backups['list']>> | null = null;
 let licence: LicenceInfo = { status: 'none' };
@@ -644,10 +653,23 @@ function registerIpc(): void {
   ipcMain.on(IPC.home, (e) => {
     if (sender(e)) showHome();
   });
+  ipcMain.handle(IPC.language, (e) => (sender(e) ? settings.language : 'system'));
   // Menus de l'éditeur joints à la barre de menus du système (une seule barre, 1.1.1).
   ipcMain.on(IPC.editorMenus, (e, menus: unknown) => {
     const w = sender(e);
     if (w) setEditorMenus(w.win, cleanEditorMenus(menus));
+  });
+}
+
+/** Langue de l'app : menus du système, puis toutes les fenêtres (accueil, éditeur, instances). */
+function applyLanguage(): void {
+  setMainLanguage(effectiveLanguage(settings.language, app.getLocale()));
+  setLanguageMenu(settings.language, languageOfTag(app.getLocale()), (choice) => {
+    void settings.setLanguage(choice).then(() => {
+      applyLanguage();
+      for (const { win } of windows.values())
+        if (!win.isDestroyed()) win.webContents.send(IPC.languageChanged, settings.language);
+    });
   });
 }
 
@@ -793,8 +815,9 @@ if (!app.requestSingleInstanceLock()) {
     recents = new Recents(path.join(data, 'recents.json'));
     certs = new PinnedCerts(path.join(data, 'certificates.json'));
     backups = new Backups(path.join(data, 'backups'));
-    setMainLanguage(app.getLocale());
-    await Promise.all([store.load(), recents.load(), certs.load()]);
+    settings = new AppSettings(path.join(data, 'settings.json'));
+    await Promise.all([store.load(), recents.load(), certs.load(), settings.load()]);
+    applyLanguage();
     recoverable = await backups.list();
     licence = await store.licence();
 

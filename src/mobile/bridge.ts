@@ -303,6 +303,9 @@ export function createMobileBridge(tr: (text: string) => string): DesktopBridge 
     // Android : l'éditeur garde ses menus dans sa fenêtre (pas de barre de menus du système).
     setEditorMenus: () => undefined,
     onEditorMenu: () => () => undefined,
+    // Android : la langue se choisit dans le menu de l'éditeur (pas d'Affichage du système).
+    language: async () => 'system',
+    onLanguageChange: () => () => undefined,
   };
 }
 

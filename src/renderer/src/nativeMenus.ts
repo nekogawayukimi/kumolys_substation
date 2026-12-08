@@ -56,8 +56,13 @@ function convert(items: WireItem[], drop: Set<string>): EditorMenuItem[] {
 export function toEditorMenus(menus: WireMenu[]): EditorMenu[] {
   return menus.flatMap((m): EditorMenu[] => {
     const slot = slotOf(m.label);
+    // Affichage › Langue : celle du système, commune à toutes les fenêtres (Idriss, 1.1.2).
     const drop = new Set(
-      slot === 'file' || slot === 'edit' ? DUPLICATES[slot].map((k) => editorText(k)) : [],
+      slot === 'file' || slot === 'edit'
+        ? DUPLICATES[slot].map((k) => editorText(k))
+        : slot === 'view'
+          ? [editorText('menu.language.label')]
+          : [],
     );
     const items = convert(m.items, drop);
     if (slot !== 'file') return [{ slot, label: m.label, items }];

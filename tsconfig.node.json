@@ -16,5 +16,5 @@
     "vite.mobile.config.ts",
     "capacitor.config.ts"
   ],
-  "exclude": ["test/i18n.test.ts"]
+  "exclude": ["test/i18n.test.ts", "test/languages.test.ts"]
 }

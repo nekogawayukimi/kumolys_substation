@@ -17,6 +17,7 @@
     "src/shared",
     "src/mobile",
     "kumolys/apps/web/src/apps/substation/ui/types",
-    "test/i18n.test.ts"
+    "test/i18n.test.ts",
+    "test/languages.test.ts"
   ]
 }
