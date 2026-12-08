@@ -119,7 +119,7 @@ export function installSubstationHost(options: { instance: boolean }): void {
           onAbort(signal),
         ),
     },
-    ocr: ocrHost(),
+    ...(bridge.ocrSupported ? { ocr: ocrHost() } : {}),
     ai: {
       settings: async (): Promise<HostAiSettings> => {
         const remote = await useInstance();

@@ -200,6 +200,8 @@ export interface ToolsBridge {
   whisperAddModel(): Promise<void>;
   setWhisperAcceleration(id: string): Promise<void>;
 
+  /** OCR livré sur cette plateforme (pas sur Android pour le moment). */
+  readonly ocrSupported: boolean;
   ocrStatus(): Promise<OcrStatus>;
   ocrProbe(source: OcrSourceInput): Promise<OcrVideoInfo>;
   /** Image de la vidéo à cet instant, en adresse data: (JPEG). */

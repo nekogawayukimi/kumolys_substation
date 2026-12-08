@@ -96,6 +96,7 @@ const tools: ToolsBridge = {
   whisperRemove: (id) => call(T.whisperRemove, id),
   whisperAddModel: () => call(T.whisperAdd),
   setWhisperAcceleration: (id) => call(T.whisperAccel, id),
+  ocrSupported: true,
   ocrStatus: () => call(T.ocrStatus),
   ocrProbe: (source) => call(T.ocrProbe, sourceOf(source)),
   ocrFrame: (source, timeMs) => call(T.ocrFrame, sourceOf(source), timeMs),
