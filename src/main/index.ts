@@ -175,6 +175,9 @@ function createWindow(
       nodeIntegration: false,
       webSecurity: true,
       spellcheck: false,
+      // Fenêtre en arrière-plan : la connexion de co-édition reste vivante (sinon « Hors
+      // ligne » au retour sur la fenêtre, surtout sous macOS).
+      backgroundThrottling: false,
     },
   });
   const id = win.webContents.id;
@@ -940,9 +943,9 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(() => void refreshAll(), 6 * 3_600_000).unref();
   });
 
-  app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
-  });
+  // Fermer la dernière fenêtre quitte l'app partout, macOS compris (Substation 1.1.3) : rien ne
+  // reste ouvert en arrière-plan (FFmpeg, Whisper et OCR s'arrêtent avec elle, voir before-quit).
+  app.on('window-all-closed', () => app.quit());
 
   // Aucune page web ne peut s'attacher : seules nos fenêtres existent.
   app.on('web-contents-created', (_e, contents) => {

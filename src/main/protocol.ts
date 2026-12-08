@@ -3,7 +3,14 @@ import { readFile, stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import path from 'node:path';
 import { net, protocol, type Session } from 'electron';
-import { boundedRange, INSTANCE_HEADER, LOCAL_POST, LOCAL_PROXIED, MEDIA } from '../shared/relay';
+import {
+  chunkedMedia,
+  INSTANCE_HEADER,
+  LOCAL_POST,
+  LOCAL_PROXIED,
+  MEDIA,
+  openRangeStart,
+} from '../shared/relay';
 import { CLOUD_FONT_PATH, type CloudFontCache } from './fonts';
 
 /**
@@ -105,9 +112,28 @@ export function handleScheme(opts: {
       const headers = new Headers(req.headers);
       for (const h of DROP_REQUEST) headers.delete(h);
       headers.set('Authorization', `Bearer ${inst.token}`);
-      if (req.method === 'GET' && MEDIA.test(url.pathname)) {
-        const range = boundedRange(headers.get('range'));
-        if (range) headers.set('range', range);
+      const mediaStart =
+        req.method === 'GET' && MEDIA.test(url.pathname)
+          ? openRangeStart(headers.get('range'))
+          : null;
+      if (mediaStart !== null) {
+        const res = await chunkedMedia((range) => {
+          const h = new Headers(headers);
+          h.set('range', range);
+          return opts.fetch(inst.origin + url.pathname + url.search, {
+            headers: h,
+            redirect: 'manual',
+            bypassCustomProtocolHandlers: true,
+            signal: req.signal,
+          } as RequestInit);
+        }, mediaStart);
+        const out = new Headers(res.headers);
+        out.delete('set-cookie');
+        return new Response(res.body, {
+          status: res.status,
+          statusText: res.statusText,
+          headers: out,
+        });
       }
       const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
       if (req.method === 'GET' && opts.fontCache && CLOUD_FONT_PATH.test(url.pathname))

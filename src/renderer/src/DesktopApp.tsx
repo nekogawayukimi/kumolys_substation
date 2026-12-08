@@ -10,7 +10,7 @@ import { setKumolysUser } from '@kumolys-web/apps/substation/ui/state/authStore'
 import { templateById } from '@kumolys-web/apps/substation/templates';
 import type { AppInfo, MenuCommand, OpenedFile } from '../../shared/ipc';
 import { errorText, HomeScreen, licenceUsable, LoginScreen, useConnection } from './Connection';
-import { LocalDocument, localAuthor } from './localSession';
+import { LocalDocument, localAccount } from './localSession';
 import { UpdateDialog } from './Updates';
 import { KumolysOpenDialog } from './InstanceBrowser';
 
@@ -54,7 +54,8 @@ export function DesktopApp() {
   useEffect(() => {
     void bridge.info().then(setAppInfo);
   }, []);
-  const author = localAuthor(instances, appInfo);
+  const account = localAccount(instances, appInfo);
+  const author = account.name;
   const authorRef = useRef(author);
   authorRef.current = author;
   useEffect(() => {
@@ -281,6 +282,8 @@ export function DesktopApp() {
         error={error}
         dirty={dirty}
         author={author}
+        accountId={account.id}
+        avatarVersion={account.avatarVersion}
       />
       {updates}
     </>
@@ -293,12 +296,17 @@ function Editor({
   error,
   dirty,
   author,
+  accountId,
+  avatarVersion,
 }: {
   file: OpenFile;
   save: () => Promise<void>;
   error: string | null;
   dirty: boolean;
   author: string;
+  /** Compte de l'instance relayée : sa photo de profil dans la pastille « vous ». */
+  accountId: number;
+  avatarVersion: string | null;
 }) {
   const { t } = useT();
   const uiZoom = useUiStore((s) => s.uiZoom);
@@ -310,10 +318,10 @@ function Editor({
       reader: file.doc.reader,
       canWrite: true,
       canShare: true,
-      user: { id: 0, displayName: author, isAdmin: true, avatarVersion: null },
+      user: { id: accountId, displayName: author, isAdmin: true, avatarVersion },
       save,
     }),
-    [file, save, author],
+    [file, save, author, accountId, avatarVersion],
   );
   return (
     <SubstationContext.Provider value={env}>

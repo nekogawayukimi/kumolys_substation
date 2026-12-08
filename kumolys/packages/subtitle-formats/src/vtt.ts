@@ -1,6 +1,6 @@
 import type { SubtitleLine } from '@kumolys/subtitle-core';
 import {
-  EXPORT_HEADER_COMMENT,
+  exportHeaderComment,
   formatVttTime,
   generateId,
   parseVttTime,
@@ -58,5 +58,5 @@ export function serializeVtt(lines: SubtitleLine[]): string {
       '\n',
     ),
   );
-  return ['WEBVTT', `NOTE ${EXPORT_HEADER_COMMENT}`, '', ...blocks].join('\n');
+  return ['WEBVTT', `NOTE ${exportHeaderComment()}`, '', ...blocks].join('\n');
 }

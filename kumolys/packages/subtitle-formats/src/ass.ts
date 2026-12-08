@@ -6,7 +6,7 @@ import type {
   SubtitleStyle,
 } from '@kumolys/subtitle-core';
 import {
-  EXPORT_HEADER_COMMENT,
+  exportHeaderComment,
   formatAssTime,
   generateId,
   parseAssTime,
@@ -325,8 +325,8 @@ function boolToAss(v: boolean): string {
 
 function serializeScriptInfo(info: ScriptInfo): string {
   const rows = [
-    `; ${EXPORT_HEADER_COMMENT}`,
     '[Script Info]',
+    `; ${exportHeaderComment()}`,
     `Title: ${info.title}`,
     'ScriptType: v4.00+',
     `WrapStyle: ${info.wrapStyle}`,

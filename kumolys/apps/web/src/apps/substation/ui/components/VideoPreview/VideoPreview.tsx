@@ -654,7 +654,7 @@ function VideoPreviewImpl(
       // (API publique de JASSUB, celle-là même utilisée en interne par ce callback) avec les
       // infos de l'image courante, dès que la vidéo connaît ses dimensions (`readyState >= 1`,
       // sinon on attend l'évènement `loadedmetadata`).
-      forceRender = () => {
+      const renderNow = () => {
         if (cancelled || videoEl.readyState < 1) return;
         created
           .manualRender(
@@ -671,6 +671,18 @@ function VideoPreviewImpl(
             // l'initialisation de JASSUB elle-même (déjà surveillée via `instance.ready`
             // ci-dessous) ni le rendu suivant (lecture, prochain seek...).
           });
+      };
+      // Sous-titre qui disparaissait au bout d'une demi-seconde après la sélection d'une ligne
+      // (Kumolys 1.0.8 / Substation 1.1.3) : l'image demandée arrive un peu après le « seeked »
+      // (vidéo du cloud surtout), et JASSUB redessine alors tout seul avec l'heure de CETTE image
+      // (requestVideoFrameCallback), souvent un peu avant le début de la ligne — le sous-titre
+      // s'effaçait. Vidéo en pause : on redessine juste après cette image, à la position
+      // demandée, ce qui l'emporte sur le rendu automatique de JASSUB (appelé avant le nôtre).
+      forceRender = () => {
+        renderNow();
+        if (cancelled || !videoEl.paused) return;
+        if (typeof videoEl.requestVideoFrameCallback === 'function')
+          videoEl.requestVideoFrameCallback(() => renderNow());
       };
       // Exposé pour refreshSubtitleOverlay() (voir VideoPreviewHandle, Ajouté 14/09/2026) — même
       // fonction que celle utilisée ci-dessous pour "seeked"/"loadedmetadata".

@@ -24,6 +24,8 @@ import { generateId } from '../../lib/ids';
 import { clampMenuPosition } from '../../lib/menuPosition';
 import { useCpsSettingsStore } from '../../state/cpsSettingsStore';
 import { useT } from '../../lib/i18n';
+import { useUiStore } from '../../state/uiStore';
+import { togglePanel } from '../../layout/EditorLayout';
 import type { StringKey } from '../../lib/i18n';
 
 interface Props {
@@ -180,6 +182,10 @@ export function SubtitleGrid({
   author,
 }: Props) {
   const t = useT();
+  // Panneaux déplaçables seulement (pas sur téléphone, où la liste reste vide).
+  const showAssButton = useUiStore(
+    (st) => st.visiblePanels.length > 0 && !st.visiblePanels.includes('ass'),
+  );
   // Seuils CPS effectifs (§9 "Compteur de caractères (CPS)", Ajouté 13/09/2026, sur demande) :
   // préréglage résolu par COMPTE (assigné par un admin, ou celui par défaut), plus une donnée
   // du projet — remplace `project.cpsSettings`, qui n'exposait de toute façon aucune UI pour
@@ -525,6 +531,17 @@ export function SubtitleGrid({
           {t('subtitleGrid.toolbar.filters')}
           {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
         </button>
+        {/* Bouton Panneau ASS (Substation 1.1.3) : ici, plus sur la vidéo, et seulement quand
+            le panneau n'est pas déjà affiché. */}
+        {showAssButton && (
+          <button
+            type="button"
+            onClick={() => togglePanel('ass')}
+            title={t('shortcuts.action.substation/panel/ass')}
+          >
+            {t('ass.toggleButton')}
+          </button>
+        )}
         <button
           type="button"
           disabled={selectedLineIds.length < 2}

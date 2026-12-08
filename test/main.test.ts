@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeSubtitle, encodeSubtitle } from '../src/main/encoding';
 import { ChosenFiles } from '../src/main/files';
-import { boundedRange, MEDIA_CHUNK } from '../src/shared/relay';
+import { boundedRange, chunkedMedia, MEDIA_CHUNK } from '../src/shared/relay';
 
 describe('encodage des sous-titres', () => {
   const text = 'Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Été — ça va ?';
@@ -75,5 +75,36 @@ describe('vidéos relayées par morceaux', () => {
     expect(boundedRange('bytes=100-')).toBe(`bytes=100-${100 + MEDIA_CHUNK - 1}`);
     expect(boundedRange('bytes=0-99')).toBe('bytes=0-99');
     expect(boundedRange(null)).toBeNull();
+  });
+
+  it('rend au lecteur une réponse complète, lue par morceaux à la demande', async () => {
+    const size = MEDIA_CHUNK * 2 + 10;
+    const data = new Uint8Array(size).map((_, i) => i % 251);
+    const asked: string[] = [];
+    const fetchChunk = async (range: string) => {
+      asked.push(range);
+      const [, a, b] = /bytes=(\d+)-(\d+)/.exec(range)!;
+      const s = Number(a);
+      const e = Math.min(Number(b), size - 1);
+      return new Response(data.slice(s, e + 1), {
+        status: 206,
+        headers: { 'content-range': `bytes ${s}-${e}/${size}`, 'content-type': 'video/mp4' },
+      });
+    };
+    const res = await chunkedMedia(fetchChunk, 100);
+    expect(res.status).toBe(206);
+    expect(res.headers.get('content-range')).toBe(`bytes 100-${size - 1}/${size}`);
+    expect(res.headers.get('content-length')).toBe(String(size - 100));
+    expect(asked).toHaveLength(1);
+    const body = new Uint8Array(await res.arrayBuffer());
+    expect(body.length).toBe(size - 100);
+    expect(body[0]).toBe(data[100]);
+    expect(body[body.length - 1]).toBe(data[size - 1]);
+    expect(asked).toHaveLength(2);
+  });
+
+  it('rend telle quelle une réponse qui n’est pas un morceau', async () => {
+    const res = await chunkedMedia(async () => new Response('non', { status: 403 }), 0);
+    expect(res.status).toBe(403);
   });
 });

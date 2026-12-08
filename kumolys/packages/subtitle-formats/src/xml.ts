@@ -26,7 +26,7 @@ import type {
   SubtitleStyle,
 } from '@kumolys/subtitle-core';
 import {
-  EXPORT_HEADER_COMMENT,
+  exportHeaderComment,
   formatVttTime,
   generateId,
   parseVttTime,
@@ -273,7 +273,7 @@ export function serializeUsf(project: ParsedUsf): string {
     '<USFSubtitles version="1.0">',
     '  <metadata>',
     `    <title>${escapeXml(project.scriptInfo.title)}</title>`,
-    `    <comment>${escapeXml(EXPORT_HEADER_COMMENT)}</comment>`,
+    `    <comment>${escapeXml(exportHeaderComment())}</comment>`,
     '  </metadata>',
     '  <styles>',
     stylesXml,

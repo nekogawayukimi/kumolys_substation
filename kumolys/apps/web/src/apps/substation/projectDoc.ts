@@ -40,6 +40,11 @@ export type ProjectMeta = {
 
 /** Origine des modifications locales (suivies par le Y.UndoManager de la session). */
 export const LOCAL = 'substation-local';
+/**
+ * Remplissage du document depuis le fichier à l'ouverture : ce n'est pas une modification
+ * (ni enregistrement automatique, ni « Modifications non enregistrées », ni annulation).
+ */
+export const SEED = 'substation-seed';
 
 const LINE_SCALARS = [
   'id',
@@ -168,6 +173,7 @@ export function writeProject(
   project: Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines' | 'fonts'> &
     Partial<ProjectMeta>,
   author = '',
+  origin: string = LOCAL,
 ): void {
   doc.transact(() => {
     const meta = metaMap(doc);
@@ -186,7 +192,7 @@ export function writeProject(
         ? project.lines
         : [{ ...createBlankLine(null, styles[0]?.id ?? '', author), index: 1 }];
     linesArray(doc).push(lines.map(lineToMap));
-  }, LOCAL);
+  }, origin);
 }
 
 /**

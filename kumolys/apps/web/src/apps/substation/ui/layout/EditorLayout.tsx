@@ -1,13 +1,26 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
-import type { ReactNode } from 'react';
 import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  DockviewDefaultTab,
   DockviewReact,
   themeDark,
   type DockviewApi,
   type DockviewReadyEvent,
+  type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
   type SerializedDockview,
 } from 'dockview-react';
+import { clampMenuPosition } from '../lib/menuPosition';
 import 'dockview-react/dist/styles/dockview.css';
 import { useUiStore } from '../state/uiStore';
 import { PANEL_CONTEXT } from '../shortcuts/actions';
@@ -52,6 +65,84 @@ function PanelHost({ api }: IDockviewPanelProps) {
 }
 
 const components = { panel: PanelHost };
+
+/**
+ * Onglet d'un panneau (Substation 1.1.3, Kumolys 1.0.8) : plus de croix de fermeture, on ferme
+ * un panneau par un clic droit sur son onglet › Fermer (ou depuis Affichage). Onglets plus hauts.
+ */
+function PanelTab(props: IDockviewPanelHeaderProps) {
+  const t = useT();
+  const locked = useUiStore((s) => s.panelsLocked);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu(null);
+    };
+    document.addEventListener('keydown', onKey, true);
+    const onBlur = () => setMenu(null);
+    document.addEventListener('mousedown', onDown, true);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('mousedown', onDown, true);
+      document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [menu]);
+
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!menu || !el) return;
+    const rect = el.getBoundingClientRect();
+    const pos = clampMenuPosition(
+      { left: menu.x, top: menu.y },
+      { width: rect.width, height: rect.height },
+    );
+    el.style.left = `${pos.left}px`;
+    el.style.top = `${pos.top}px`;
+  }, [menu]);
+
+  const onContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setMenu({ x: e.clientX, y: e.clientY });
+  };
+
+  return (
+    <>
+      <DockviewDefaultTab {...props} hideClose onContextMenu={onContextMenu} />
+      {menu &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="ms-context-menu ms-tab-menu"
+            role="menu"
+            style={{ left: menu.x, top: menu.y }}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className="ms-menu-dropdown__item"
+              disabled={locked}
+              onClick={() => {
+                setMenu(null);
+                props.api.close();
+              }}
+            >
+              {t('common.close')}
+            </button>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
 
 const dockTheme = { ...themeDark, gap: 4 };
 
@@ -262,6 +353,7 @@ export function EditorLayout({ panels }: { panels: PanelContents }) {
       <div className={`ms-dock-root${panelsLocked ? ' ms-dock-root--locked' : ''}`}>
         <DockviewReact
           components={components}
+          defaultTabComponent={PanelTab}
           onReady={onReady}
           theme={dockTheme}
           defaultRenderer="always"
