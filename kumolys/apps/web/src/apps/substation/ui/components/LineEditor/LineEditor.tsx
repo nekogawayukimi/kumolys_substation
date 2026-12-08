@@ -937,7 +937,9 @@ export function LineEditor({
           <option value="2">{t('lineEditor.alignment.opt2')}</option>
           <option value="3">{t('lineEditor.alignment.opt3')}</option>
         </select>
-        {/* Champ CONTRÔLÉ (Corrigé 14/09/2026, sur demande — « lorsqu'on change l'ordre des
+        {/* Style, Acteur, Effet et CPS à droite de la rangée (retouche d'Idriss, 08/12/2026). */}
+        <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {/* Champ CONTRÔLÉ (Corrigé 14/09/2026, sur demande — « lorsqu'on change l'ordre des
             styles dans le gestionnaire, ne pas mettre un autre style dans le champ des styles de
             la ligne »), contrairement aux autres champs de cet éditeur (volontairement non
             contrôlés, voir les commentaires plus haut sur `defaultValue`/`key`) : ce champ
@@ -949,100 +951,104 @@ export function LineEditor({
             ligne réaffichée reste la même (`key` inchangée). En rendant `value` directement
             piloté par `line.styleId`, la sélection affichée reste exacte quel que soit l'ordre
             des `<option>`, sans dépendre d'aucune astuce de remontage. */}
-        <select
-          value={line.styleId}
-          disabled={disabled}
-          onChange={(e) => commitStyle(e.target.value)}
-          title={t('lineEditor.style.title')}
-          aria-label={t('lineEditor.style.title')}
-        >
-          {project?.styles.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <span ref={actorFieldRef} style={{ position: 'relative', display: 'inline-flex', gap: 2 }}>
-          <input
-            key={`${line.id}-actor`}
-            ref={actorInputRef}
-            defaultValue={line.actor}
+          <select
+            value={line.styleId}
             disabled={disabled}
-            placeholder={t('lineEditor.actor.placeholder')}
-            style={{ width: 110 }}
-            onChange={handleActorInput}
-            onKeyDown={handleActorKeyDown}
-            onBlur={(e) => commitActor(e.target.value)}
-            title={
-              selectedLineIds.length > 1
-                ? t('lineEditor.actor.titleMulti', { count: selectedLineIds.length })
-                : t('lineEditor.actor.title')
-            }
-            aria-label={t('lineEditor.actor.title')}
-          />
-          <button
-            type="button"
-            disabled={disabled || allSuggestableActors.length === 0}
-            onClick={() => setActorMenuOpen((v) => !v)}
-            title={t('lineEditor.actor.chooseExisting')}
-            style={{ padding: '0 4px' }}
+            onChange={(e) => commitStyle(e.target.value)}
+            title={t('lineEditor.style.title')}
+            aria-label={t('lineEditor.style.title')}
           >
-            ▾
-          </button>
-          {actorMenuOpen &&
-            actorMenuPos &&
-            createPortal(
-              <div
-                ref={actorMenuRef}
-                className="ms-actor-dropdown"
-                style={{
-                  top: actorMenuPos.top,
-                  left: actorMenuPos.left,
-                  minWidth: actorMenuPos.minWidth,
-                }}
-              >
-                {allSuggestableActors.map((token) => (
-                  <label
-                    key={token}
-                    className="ms-menu-dropdown__item"
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedActorTokens.has(token)}
-                      onChange={() => toggleActorToken(token)}
-                    />
-                    {token}
-                  </label>
-                ))}
-              </div>,
-              document.body,
-            )}
-        </span>
-        <input
-          key={`${line.id}-effect`}
-          defaultValue={line.effect ?? ''}
-          disabled={disabled}
-          placeholder={t('lineEditor.effect.placeholder')}
-          list="ms-line-effects"
-          style={{ width: 110 }}
-          onBlur={(e) => commitEffect(e.target.value)}
-          onKeyDown={blurOnEnter}
-          title={t('lineEditor.effect.title')}
-          aria-label={t('lineEditor.effect.title')}
-        />
-        <datalist id="ms-line-effects">
-          <option value="Karaoke" />
-          <option value="Banner;" />
-          <option value="Scroll up;" />
-          <option value="Scroll down;" />
-        </datalist>
-        <span
-          className={`ms-cps-${getCpsStatus(lineCps, cpsSettings)}`}
-          title={t('lineEditor.cps.title')}
-          style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
-        >
-          {t('lineEditor.cps.value', { cps: lineCps.toFixed(1) })}
+            {project?.styles.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <span
+            ref={actorFieldRef}
+            style={{ position: 'relative', display: 'inline-flex', gap: 2 }}
+          >
+            <input
+              key={`${line.id}-actor`}
+              ref={actorInputRef}
+              defaultValue={line.actor}
+              disabled={disabled}
+              placeholder={t('lineEditor.actor.placeholder')}
+              style={{ width: 110 }}
+              onChange={handleActorInput}
+              onKeyDown={handleActorKeyDown}
+              onBlur={(e) => commitActor(e.target.value)}
+              title={
+                selectedLineIds.length > 1
+                  ? t('lineEditor.actor.titleMulti', { count: selectedLineIds.length })
+                  : t('lineEditor.actor.title')
+              }
+              aria-label={t('lineEditor.actor.title')}
+            />
+            <button
+              type="button"
+              disabled={disabled || allSuggestableActors.length === 0}
+              onClick={() => setActorMenuOpen((v) => !v)}
+              title={t('lineEditor.actor.chooseExisting')}
+              style={{ padding: '0 4px' }}
+            >
+              ▾
+            </button>
+            {actorMenuOpen &&
+              actorMenuPos &&
+              createPortal(
+                <div
+                  ref={actorMenuRef}
+                  className="ms-actor-dropdown"
+                  style={{
+                    top: actorMenuPos.top,
+                    left: actorMenuPos.left,
+                    minWidth: actorMenuPos.minWidth,
+                  }}
+                >
+                  {allSuggestableActors.map((token) => (
+                    <label
+                      key={token}
+                      className="ms-menu-dropdown__item"
+                      style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedActorTokens.has(token)}
+                        onChange={() => toggleActorToken(token)}
+                      />
+                      {token}
+                    </label>
+                  ))}
+                </div>,
+                document.body,
+              )}
+          </span>
+          <input
+            key={`${line.id}-effect`}
+            defaultValue={line.effect ?? ''}
+            disabled={disabled}
+            placeholder={t('lineEditor.effect.placeholder')}
+            list="ms-line-effects"
+            style={{ width: 110 }}
+            onBlur={(e) => commitEffect(e.target.value)}
+            onKeyDown={blurOnEnter}
+            title={t('lineEditor.effect.title')}
+            aria-label={t('lineEditor.effect.title')}
+          />
+          <datalist id="ms-line-effects">
+            <option value="Karaoke" />
+            <option value="Banner;" />
+            <option value="Scroll up;" />
+            <option value="Scroll down;" />
+          </datalist>
+          <span
+            className={`ms-cps-${getCpsStatus(lineCps, cpsSettings)}`}
+            title={t('lineEditor.cps.title')}
+            style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+          >
+            {t('lineEditor.cps.value', { cps: lineCps.toFixed(1) })}
+          </span>
         </span>
       </div>
       <textarea

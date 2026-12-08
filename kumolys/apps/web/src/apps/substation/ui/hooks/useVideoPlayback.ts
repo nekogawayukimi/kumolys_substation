@@ -39,6 +39,20 @@ export function useVideoPlayback() {
   const [mode, setMode] = useState<PlaybackMode>('idle');
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
   const stopAtSecRef = useRef<number | null>(null);
+  /**
+   * Position demandée avant que la vidéo soit prête (Substation 1.1.3) : Vidstack ignorait le
+   * déplacement, et la lecture ou l'image affichée restait au début de la vidéo (ligne
+   * sélectionnée à l'ouverture, vidéo du cloud encore en chargement). Appliquée dès `can-play`.
+   */
+  const pendingSeekRef = useRef<number | null>(null);
+  const setTime = useCallback((player: MediaPlayerInstance, sec: number) => {
+    if (player.state.canPlay) {
+      pendingSeekRef.current = null;
+      player.currentTime = sec;
+    } else {
+      pendingSeekRef.current = sec;
+    }
+  }, []);
 
   // Compteur de (ré)attachements du lecteur (Corrigé 21/09/2026, sur demande — corrige un bug où
   // les boutons de lecture/pause et la barre espace devenaient inutilisables, parfois après un
@@ -211,10 +225,20 @@ export function useVideoPlayback() {
       if (stopAtSecRef.current === null) setMode('idle');
     }
 
+    function onCanPlay() {
+      const p = playerRef.current;
+      const sec = pendingSeekRef.current;
+      if (!p || sec === null) return;
+      pendingSeekRef.current = null;
+      p.currentTime = sec;
+    }
+
+    player.addEventListener('can-play', onCanPlay);
     player.addEventListener('time-update', onTimeUpdate);
     player.addEventListener('ended', onEnded);
     player.addEventListener('pause', onPauseEvt);
     return () => {
+      player.removeEventListener('can-play', onCanPlay);
       player.removeEventListener('time-update', onTimeUpdate);
       player.removeEventListener('ended', onEnded);
       player.removeEventListener('pause', onPauseEvt);
@@ -244,12 +268,12 @@ export function useVideoPlayback() {
       if (!player) return;
       const myOp = bumpOp();
       const startSec = Math.max(0, startMs / 1000);
-      player.currentTime = startSec;
+      setTime(player, startSec);
       stopAtSecRef.current = Math.max(startSec, endMs / 1000);
       setMode('selection');
       attemptPlay(player, myOp);
     },
-    [bumpOp, attemptPlay],
+    [bumpOp, attemptPlay, setTime],
   );
 
   /** Lecture du créneau de la ligne sélectionnée, avec marge de pré-roll (ms), s'arrête en fin de ligne. */
@@ -270,11 +294,14 @@ export function useVideoPlayback() {
   }, [bumpOp, attemptPlay]);
 
   /** Place la tête de lecture sans lancer la lecture (auto-placement à la sélection, §5.4). */
-  const seekTo = useCallback((ms: number) => {
-    const player = playerRef.current;
-    if (!player) return;
-    player.currentTime = Math.max(0, ms / 1000);
-  }, []);
+  const seekTo = useCallback(
+    (ms: number) => {
+      const player = playerRef.current;
+      if (!player) return;
+      setTime(player, Math.max(0, ms / 1000));
+    },
+    [setTime],
+  );
 
   return {
     playerRef,
