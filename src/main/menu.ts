@@ -17,7 +17,7 @@ export function setUpdateReady(version: string | undefined): void {
 /** Menus de l'éditeur publiés par chaque fenêtre (identifiant de ses webContents). */
 const editorMenus = new Map<number, EditorMenu[]>();
 
-const SLOTS = new Set(['file', 'edit', 'view', 'extra']);
+const SLOTS = new Set(['save', 'file', 'edit', 'view', 'extra']);
 const MAX_ITEMS = 2000;
 
 function cleanItems(raw: unknown, depth: number, budget: { left: number }): EditorMenuItem[] {
@@ -185,7 +185,11 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
           accelerator: 'CmdOrCtrl+Shift+S',
           click: send('save-as'),
         },
-        ...(editor ? [{ type: 'separator' } as const, ...fromEditor('file')] : []),
+        // Exporter juste sous « Enregistrer sous… », puis le reste du menu Fichier de l'éditeur.
+        ...fromEditor('save'),
+        ...(editor && slot('file').some((m) => m.items.length)
+          ? [{ type: 'separator' } as const, ...fromEditor('file')]
+          : []),
         { type: 'separator' },
         ...(isMac
           ? []

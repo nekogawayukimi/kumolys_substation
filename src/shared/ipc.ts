@@ -46,10 +46,11 @@ export interface EditorMenuItem {
 
 /**
  * Menus de l'éditeur (Fichier, Édition, Affichage, Vidéo/Audio, Boîte à outils) : `slot` dit
- * à quel menu du système ils se joignent, « extra » pour un menu ajouté avant Fenêtre.
+ * à quel menu du système ils se joignent, « save » juste sous « Enregistrer sous… » (Exporter),
+ * « extra » pour un menu ajouté avant Fenêtre.
  */
 export interface EditorMenu {
-  slot: 'file' | 'edit' | 'view' | 'extra';
+  slot: 'save' | 'file' | 'edit' | 'view' | 'extra';
   label: string;
   items: EditorMenuItem[];
 }

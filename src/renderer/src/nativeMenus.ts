@@ -10,9 +10,20 @@ import type { EditorMenu, EditorMenuItem } from '../../shared/ipc';
  * l'éditeur n'affiche plus ni sa barre de menus ni son en-tête.
  */
 
-/** Entrées que le système a déjà (Nouveau, Ouvrir, Accueil, Enregistrer, Annuler…). */
+/**
+ * Entrées retirées : celles que le système a déjà (Nouveau, Ouvrir, Accueil, Enregistrer,
+ * Annuler…), et, pour un fichier de l'app, l'import et le renommage (Idriss, 1.1.1 : on ouvre
+ * et on enregistre sous un autre nom avec les menus du système).
+ */
 const DUPLICATES: Record<'file' | 'edit', StringKey[]> = {
-  file: ['menu.file.newSubtitle', 'menu.file.openSubtitle', 'menu.file.home', 'menu.file.save'],
+  file: [
+    'menu.file.newSubtitle',
+    'menu.file.openSubtitle',
+    'menu.file.home',
+    'menu.file.save',
+    'menu.file.importSubtitles',
+    'menu.file.renameProject',
+  ],
   edit: ['menu.edit.undo', 'menu.edit.redo', 'menu.edit.selectAll'],
 };
 
@@ -43,12 +54,26 @@ function convert(items: WireItem[], drop: Set<string>): EditorMenuItem[] {
 }
 
 export function toEditorMenus(menus: WireMenu[]): EditorMenu[] {
-  return menus.map((m) => {
+  return menus.flatMap((m): EditorMenu[] => {
     const slot = slotOf(m.label);
     const drop = new Set(
       slot === 'file' || slot === 'edit' ? DUPLICATES[slot].map((k) => editorText(k)) : [],
     );
-    return { slot, label: m.label, items: convert(m.items, drop) };
+    const items = convert(m.items, drop);
+    if (slot !== 'file') return [{ slot, label: m.label, items }];
+    // « Exporter » rejoint « Enregistrer sous… » (Idriss, 1.1.1).
+    const exportLabel = editorText('menu.file.export');
+    const isExport = (i: EditorMenuItem) => i.label === exportLabel;
+    const rest = items.filter((i) => !isExport(i));
+    if (rest[0]) rest[0] = { ...rest[0], separator: false };
+    return [
+      {
+        slot: 'save',
+        label: m.label,
+        items: items.filter(isExport).map((i) => ({ ...i, separator: false })),
+      },
+      { slot, label: m.label, items: rest },
+    ];
   });
 }
 
