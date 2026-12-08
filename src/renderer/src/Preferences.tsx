@@ -26,7 +26,10 @@ const SECTIONS: { id: PreferencesSection; label: string }[] = [
   { id: 'ocr', label: N_('OCR des sous-titres') },
   { id: 'ai', label: N_('Traduction IA') },
   { id: 'updates', label: N_('Mises à jour') },
-];
+].filter((s) => s.id !== 'ocr' || bridge.ocrSupported) as {
+  id: PreferencesSection;
+  label: string;
+}[];
 
 /** Taille lisible (Mo, Go, unités décimales comme la fenêtre Whisper) dans la langue de l'interface. */
 export function formatSize(bytes: number, locale: string): string {

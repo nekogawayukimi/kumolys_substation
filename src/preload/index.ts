@@ -96,7 +96,8 @@ const tools: ToolsBridge = {
   whisperRemove: (id) => call(T.whisperRemove, id),
   whisperAddModel: () => call(T.whisperAdd),
   setWhisperAcceleration: (id) => call(T.whisperAccel, id),
-  ocrSupported: true,
+  // ONNX Runtime n'existe qu'en 64 bits (x64, arm64) : pas d'OCR sur Linux 32 bits.
+  ocrSupported: process.arch === 'x64' || process.arch === 'arm64',
   ocrStatus: () => call(T.ocrStatus),
   ocrProbe: (source) => call(T.ocrProbe, sourceOf(source)),
   ocrFrame: (source, timeMs) => call(T.ocrFrame, sourceOf(source), timeMs),
