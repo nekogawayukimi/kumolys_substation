@@ -31,6 +31,7 @@ import { loopbackLogin, normalizeInstance, probeInstance, UntrustedCertificateEr
 import {
   handleScheme,
   injectRealtimeAuth,
+  LOCAL_HOST,
   LOCAL_ORIGIN,
   registerScheme,
   SCHEME,
@@ -38,6 +39,9 @@ import {
 } from './protocol';
 import { Recents } from './recents';
 import { setMainLanguage, tr } from './texts';
+import type { PreferencesSection } from '../shared/tools';
+import type { Caller } from './tools/ipc';
+import { setupTools } from './tools/setup';
 
 /**
  * Processus principal de Kumolys Substation (cahier des charges, « Architecture technique » et
@@ -125,11 +129,12 @@ function createWindow(
   ctx: WindowContext,
   options: { queue?: Win['queue']; backupId?: string } = {},
 ): BrowserWindow {
+  const prefsWindow = ctx.kind === 'preferences';
   const win = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 960,
-    minHeight: 600,
+    width: prefsWindow ? 1100 : 1440,
+    height: prefsWindow ? 760 : 900,
+    minWidth: prefsWindow ? 760 : 960,
+    minHeight: prefsWindow ? 520 : 600,
     title: 'Kumolys Substation',
     backgroundColor: '#1b1b1b',
     show: false,
@@ -194,16 +199,32 @@ function createWindow(
   return win;
 }
 
+/** Fenêtre d'accueil ou de fichier de l'ordinateur (ni instance, ni préférences). */
+const isDocWindow = (w: Win) => w.ctx.kind === 'home' || w.ctx.kind === 'local';
+
+/** Préférences : une seule fenêtre, ramenée au premier plan et placée sur la section voulue. */
+function openPreferences(section?: PreferencesSection): void {
+  for (const w of windows.values())
+    if (w.ctx.kind === 'preferences') {
+      if (section) {
+        w.ctx = { ...w.ctx, section };
+        w.win.webContents.send(IPC.menu, `prefs-${section}`);
+      }
+      return bringToFront(w.win);
+    }
+  createWindow({ kind: 'preferences', section });
+}
+
 /** Fenêtre qui affiche déjà ce fichier de l'ordinateur. */
 function windowShowing(file: string): BrowserWindow | null {
-  for (const w of windows.values()) if (w.ctx.kind !== 'instance' && w.shown === file) return w.win;
+  for (const w of windows.values()) if (w.ctx.kind === 'local' && w.shown === file) return w.win;
   return null;
 }
 
 /** Fenêtre d'accueil libre (aucun fichier affiché), pour y ouvrir un fichier. */
 function homeWindow(): BrowserWindow | null {
   for (const w of windows.values())
-    if (w.ctx.kind !== 'instance' && w.shown === null && w.queue.length === 0) return w.win;
+    if (isDocWindow(w) && w.shown === null && w.queue.length === 0) return w.win;
   return null;
 }
 
@@ -221,8 +242,8 @@ function newFileWindow(open: () => Promise<OpenedFile>, backupId?: string): void
 function localWindow(): BrowserWindow | null {
   const focused = BrowserWindow.getFocusedWindow();
   const entry = focused ? windows.get(focused.webContents.id) : undefined;
-  if (entry && entry.ctx.kind !== 'instance') return focused;
-  for (const w of windows.values()) if (w.ctx.kind !== 'instance') return w.win;
+  if (entry && isDocWindow(entry)) return focused;
+  for (const w of windows.values()) if (isDocWindow(w)) return w.win;
   return null;
 }
 
@@ -593,6 +614,26 @@ function registerIpc(): void {
   });
 }
 
+/** Appelant des outils (FFmpeg, Whisper, IA) : n'importe laquelle de nos fenêtres. */
+function toolsCaller(e: IpcMainInvokeEvent | IpcMainEvent): Caller | undefined {
+  const w = sender(e);
+  if (!w) return undefined;
+  if (w.ctx.kind !== 'instance' || !w.ctx.origin) return { pageHost: LOCAL_HOST };
+  const inst = access(pageHost(w.ctx.origin));
+  return { pageHost: pageHost(w.ctx.origin), instance: inst };
+}
+
+/** Trousseau utilisé par safeStorage (affiché dans Préférences › Traduction IA). */
+function keychain(): string {
+  if (process.platform === 'darwin') return 'macos';
+  if (process.platform === 'win32') return 'windows';
+  const backend = safeStorage.getSelectedStorageBackend();
+  if (backend === 'basic_text' || backend === 'unknown') return 'none';
+  if (backend.startsWith('gnome')) return 'gnome';
+  if (backend.startsWith('kwallet')) return 'kwallet';
+  return 'other';
+}
+
 function parseInstanceFile(v: unknown): InstanceFile | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const { space, path: p, name } = v as Record<string, unknown>;
@@ -702,19 +743,15 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(async () => {
     const data = app.getPath('userData');
-    store = new InstanceStore(
-      path.join(data, 'instances.json'),
-      {
-        available: () =>
-          safeStorage.isEncryptionAvailable() &&
-          // Sous Linux sans trousseau, Electron chiffrerait avec une clé écrite en clair.
-          (process.platform !== 'linux' ||
-            safeStorage.getSelectedStorageBackend() !== 'basic_text'),
-        encrypt: (s) => safeStorage.encryptString(s),
-        decrypt: (b) => safeStorage.decryptString(b),
-      },
-      netFetch,
-    );
+    const crypt = {
+      available: () =>
+        safeStorage.isEncryptionAvailable() &&
+        // Sous Linux sans trousseau, Electron chiffrerait avec une clé écrite en clair.
+        (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
+      encrypt: (s: string) => safeStorage.encryptString(s),
+      decrypt: (b: Buffer) => safeStorage.decryptString(b),
+    };
+    store = new InstanceStore(path.join(data, 'instances.json'), crypt, netFetch);
     recents = new Recents(path.join(data, 'recents.json'));
     certs = new PinnedCerts(path.join(data, 'certificates.json'));
     backups = new Backups(path.join(data, 'backups'));
@@ -727,10 +764,24 @@ if (!app.requestSingleInstanceLock()) {
     // Aucune autorisation (caméra, micro, notifications…) n'est accordée à l'interface.
     ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
     installCertificateCheck();
-    handleScheme({ rendererDir: RENDERER_DIR, devUrl: RENDERER_URL, access, fetch: netFetch });
+    const tools = await setupTools({
+      caller: toolsCaller,
+      fetch: netFetch,
+      crypt,
+      keychain,
+      openPreferences,
+    });
+    app.on('before-quit', tools.stop);
+    handleScheme({
+      rendererDir: RENDERER_DIR,
+      devUrl: RENDERER_URL,
+      access,
+      fetch: netFetch,
+      media: (token, host) => tools.tokens.get(token, host),
+    });
     injectRealtimeAuth(ses, access);
     registerIpc();
-    buildMenu(focusedWindow, showHome);
+    buildMenu(focusedWindow, showHome, openPreferences);
     createWindow({ kind: 'home' });
     offerRecovery();
     app.on('activate', () => {

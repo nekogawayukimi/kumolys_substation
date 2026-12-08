@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import {
   IPC,
   type DesktopBridge,
@@ -7,6 +7,7 @@ import {
   type MenuCommand,
   type OpenedFile,
 } from '../shared/ipc';
+import { TOOLS_IPC as T, type ToolsBridge } from '../shared/tools';
 
 function listen<T>(channel: string, listener: (value: T) => void): () => void {
   const fn = (_e: unknown, value: T) => listener(value);
@@ -14,8 +15,104 @@ function listen<T>(channel: string, listener: (value: T) => void): () => void {
   return () => ipcRenderer.removeListener(channel, fn);
 }
 
+/** Message d'erreur sans le préfixe ajouté par Electron (« Error invoking remote method… »). */
+function clean(err: unknown): Error {
+  const message = err instanceof Error ? err.message : String(err);
+  return new Error(message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, ''));
+}
+
+async function call<R>(channel: string, ...args: unknown[]): Promise<R> {
+  try {
+    return (await ipcRenderer.invoke(channel, ...args)) as R;
+  } catch (err) {
+    throw clean(err);
+  }
+}
+
+let jobs = 0;
+
+/** Tâche longue : avancement reçu au fil de l'eau, arrêt par le signal. */
+async function job<R>(
+  channel: string,
+  onProgress: ((v: never) => void) | null,
+  signal: AbortSignal | null,
+  ...args: unknown[]
+): Promise<R> {
+  const id = `${Date.now().toString(36)}-${++jobs}`;
+  const listener = (_e: unknown, jobId: string, value: unknown) => {
+    if (jobId === id) onProgress?.(value as never);
+  };
+  ipcRenderer.on(T.progress, listener);
+  const stop = () => ipcRenderer.send(T.cancel, id);
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    if (signal?.aborted) throw new Error('Arrêté.');
+    return await call<R>(channel, id, ...args);
+  } finally {
+    ipcRenderer.removeListener(T.progress, listener);
+    signal?.removeEventListener('abort', stop);
+  }
+}
+
+/**
+ * Chemin d'un fichier choisi par la personne (sélecteur, glisser-déposer). Un `File` fabriqué
+ * par la page n'a pas de chemin : il est refusé.
+ */
+function pathOf(file: File): string {
+  const p = webUtils.getPathForFile(file);
+  if (!p) throw new Error('Ce fichier n’est pas sur l’ordinateur.');
+  return p;
+}
+
+const tools: ToolsBridge = {
+  mediaStatus: () => call(T.mediaStatus),
+  mediaPrepare: (file, caps, onProgress, signal) =>
+    job(T.mediaPrepare, onProgress, signal, pathOf(file), caps),
+  mediaPeaks: async (file, onProgress, signal) => {
+    const data = await job<Uint8Array>(T.mediaPeaks, onProgress, signal, pathOf(file));
+    return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+  },
+  setMediaPrefs: (prefs) => call(T.mediaPrefs, prefs),
+  clearCache: () => call(T.clearCache),
+  openCacheFolder: () => ipcRenderer.send(T.openCache),
+  whisperStatus: () => call(T.whisperStatus),
+  whisperTranscribe: (input, onEvent, signal) => {
+    const source =
+      input.source.kind === 'file'
+        ? { kind: 'file', path: pathOf(input.source.file) }
+        : { kind: 'kumolys', fileId: input.source.fileId };
+    return job(T.whisperTranscribe, onEvent, signal, { ...input, source });
+  },
+  whisperDownload: (id, onProgress, signal) => job(T.whisperDownload, onProgress, signal, id),
+  whisperRemove: (id) => call(T.whisperRemove, id),
+  whisperAddModel: () => call(T.whisperAdd),
+  setWhisperAcceleration: (id) => call(T.whisperAccel, id),
+  aiStatus: () => call(T.aiStatus),
+  setAiPrefs: (prefs) => call(T.aiPrefs, prefs),
+  setAiKey: (key) => call(T.aiKey, key),
+  clearAiKey: () => call(T.aiClear),
+  testAiKey: () => call(T.aiTest),
+  aiTranslate: async (input, signal) => {
+    const res = await job<{ text: string } | { code: string; message: string }>(
+      T.aiTranslate,
+      null,
+      signal,
+      input,
+    );
+    if ('text' in res) return res.text;
+    throw Object.assign(new Error(res.message), { code: res.code });
+  },
+  openPreferences: (section) => ipcRenderer.send(T.preferences, section),
+  onToolsChange: (listener) => {
+    const fn = () => listener();
+    ipcRenderer.on(T.changed, fn);
+    return () => ipcRenderer.removeListener(T.changed, fn);
+  },
+};
+
 /** Pont exposé à l'interface (`window.kumolysDesktop`) : liste fermée, sans accès à Node. */
 const bridge: DesktopBridge = {
+  ...tools,
   info: () => ipcRenderer.invoke(IPC.info),
   openFile: (newWindow) => ipcRenderer.invoke(IPC.open, newWindow),
   newWindow: (templateId) => ipcRenderer.send(IPC.newWindow, templateId),

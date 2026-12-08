@@ -1,0 +1,197 @@
+/**
+ * Outils de l'app (FFmpeg, Whisper, traduction IA) : types partagés entre le processus
+ * principal, le pont et l'interface. Un fichier de l'ordinateur n'est désigné que par un
+ * `File` choisi par la personne : le pont en tire le chemin, l'interface ne le voit jamais.
+ */
+
+export interface EncoderInfo {
+  name: string;
+  kind: 'gpu' | 'cpu';
+}
+
+export interface CopyProgressInfo {
+  progress: number;
+  remaining: number | null;
+  videoCodec: string | null;
+  audioCodec: string | null;
+  encoder: EncoderInfo | null;
+}
+
+export interface PlayerCaps {
+  video: string[];
+  audio: string[];
+  video10?: string[];
+}
+
+export interface WhisperModelInfo {
+  id: string;
+  label: string;
+  size: number;
+  downloaded: boolean;
+  recommended: boolean;
+  custom: boolean;
+  /** Mémoire conseillée (octets), absente pour un modèle du disque. */
+  memory?: number;
+}
+
+export interface WhisperStatus {
+  /** whisper.cpp livré avec l'app. */
+  available: boolean;
+  version: string | null;
+  models: WhisperModelInfo[];
+  /** Accélérations livrées (metal, cuda, vulkan, cpu). */
+  accelerations: string[];
+  /** Choix des préférences (« auto » ou une accélération). */
+  acceleration: string;
+  /** Accélération retenue pour « Automatique ». */
+  auto: string | null;
+  gpuName: string | null;
+  cores: number;
+  /** Octets utilisés par les modèles téléchargés. */
+  modelsSize: number;
+}
+
+export type WhisperSourceInput =
+  { kind: 'file'; file: File } | { kind: 'kumolys'; fileId: number; name: string };
+
+export interface WhisperInput {
+  source: WhisperSourceInput;
+  range?: { startMs: number; endMs: number };
+  model: string;
+  language: string | null;
+  translateToEnglish: boolean;
+  acceleration: string;
+}
+
+export interface WhisperSegmentInfo {
+  startMs: number;
+  endMs: number;
+  text: string;
+}
+
+export type WhisperEventInfo =
+  | { stage: 'download'; progress: number }
+  | { stage: 'extract'; progress: number; durationMs: number }
+  | {
+      stage: 'transcribe';
+      progress: number;
+      remaining: number | null;
+      acceleration: string;
+      language: string | null;
+      count: number;
+      last: WhisperSegmentInfo[];
+    };
+
+export interface MediaStatus {
+  available: boolean;
+  version: string | null;
+  encoders: EncoderInfo[];
+  /** Choix des préférences (« auto » ou un encodeur). */
+  encoder: string;
+  /** Encodeur retenu pour « Automatique ». */
+  auto: EncoderInfo | null;
+  cacheLimit: number;
+  cacheLimits: number[];
+  usage: { copies: number; peaks: number; models: number; total: number };
+}
+
+export const AI_PROVIDER_IDS = ['openai', 'claude', 'deepseek', 'openrouter', 'mistral'] as const;
+
+export interface AiStatus {
+  provider: string | null;
+  model: string | null;
+  keySet: boolean;
+  /** Quatre derniers caractères de la clé, pour la reconnaître. */
+  keyEnd: string | null;
+  /** Trousseau du système utilisable. */
+  keychain: boolean;
+  /** Nom du trousseau (Secret Service de GNOME, Trousseau macOS…). */
+  keychainName: string;
+  keySource: 'instance' | 'local';
+}
+
+export interface AiInput {
+  text: string;
+  targetLanguage: string;
+  context: string | null;
+  previousContext: string | null;
+}
+
+export type PreferencesSection = 'instances' | 'video' | 'whisper' | 'ai';
+
+export interface ToolsBridge {
+  mediaStatus(): Promise<MediaStatus>;
+  /** Copie lisible si besoin : adresse servie par l'app, ou null si l'original se lit. */
+  mediaPrepare(
+    file: File,
+    caps: PlayerCaps,
+    onProgress: (p: CopyProgressInfo) => void,
+    signal: AbortSignal,
+  ): Promise<{ src: string; type: string } | null>;
+  mediaPeaks(
+    file: File,
+    onProgress: (ratio: number) => void,
+    signal: AbortSignal,
+  ): Promise<ArrayBuffer>;
+  setMediaPrefs(prefs: { encoder?: string; cacheLimit?: number }): Promise<void>;
+  clearCache(): Promise<void>;
+  openCacheFolder(): void;
+
+  whisperStatus(): Promise<WhisperStatus>;
+  whisperTranscribe(
+    input: WhisperInput,
+    onEvent: (e: WhisperEventInfo) => void,
+    signal: AbortSignal,
+  ): Promise<WhisperSegmentInfo[]>;
+  whisperDownload(
+    id: string,
+    onProgress: (ratio: number) => void,
+    signal: AbortSignal,
+  ): Promise<void>;
+  whisperRemove(id: string): Promise<void>;
+  /** Boîte « Ouvrir » pour un modèle GGML du disque (non copié). */
+  whisperAddModel(): Promise<void>;
+  setWhisperAcceleration(id: string): Promise<void>;
+
+  aiStatus(): Promise<AiStatus>;
+  setAiPrefs(prefs: {
+    provider?: string | null;
+    model?: string | null;
+    keySource?: 'instance' | 'local';
+  }): Promise<void>;
+  setAiKey(key: string): Promise<void>;
+  clearAiKey(): Promise<void>;
+  /** Courte traduction d'essai ; rend le texte traduit. */
+  testAiKey(): Promise<string>;
+  aiTranslate(input: AiInput, signal: AbortSignal): Promise<string>;
+
+  openPreferences(section?: PreferencesSection): void;
+  onToolsChange(listener: () => void): () => void;
+}
+
+export const TOOLS_IPC = {
+  mediaStatus: 'tools:media-status',
+  mediaPrepare: 'tools:media-prepare',
+  mediaPeaks: 'tools:media-peaks',
+  mediaPrefs: 'tools:media-prefs',
+  clearCache: 'tools:clear-cache',
+  openCache: 'tools:open-cache',
+  whisperStatus: 'tools:whisper-status',
+  whisperTranscribe: 'tools:whisper-transcribe',
+  whisperDownload: 'tools:whisper-download',
+  whisperRemove: 'tools:whisper-remove',
+  whisperAdd: 'tools:whisper-add',
+  whisperAccel: 'tools:whisper-accel',
+  aiStatus: 'tools:ai-status',
+  aiPrefs: 'tools:ai-prefs',
+  aiKey: 'tools:ai-key',
+  aiClear: 'tools:ai-clear',
+  aiTest: 'tools:ai-test',
+  aiTranslate: 'tools:ai-translate',
+  preferences: 'tools:preferences',
+  /** Avancement d'une tâche : (identifiant, valeur). */
+  progress: 'tools:progress',
+  /** Arrêt d'une tâche : (identifiant). */
+  cancel: 'tools:cancel',
+  changed: 'tools:changed',
+} as const;
