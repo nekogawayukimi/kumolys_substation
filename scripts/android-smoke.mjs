@@ -108,3 +108,5 @@ if (errors.length) {
   console.error('Erreurs de la page :', errors);
   process.exit(1);
 }
+// La connexion DevTools garde Node en vie : on sort explicitement.
+process.exit(0);
