@@ -147,7 +147,7 @@ export class MediaEngine {
   private readonly jobs = new Map<string, CopyJob>();
   private encodersPromise: Promise<Set<string>> | null = null;
   private readonly tested = new Map<string, Promise<boolean>>();
-  private versionPromise: Promise<string | null> | null = null;
+  private versionPromise: Promise<{ version: string | null; gpl: boolean }> | null = null;
   /** Fichiers en cours d'écriture (jamais retirés par le nettoyage du cache). */
   readonly writing = new Set<string>();
 
@@ -168,14 +168,26 @@ export class MediaEngine {
     return t;
   }
 
-  version(): Promise<string | null> {
+  private versionInfo(): Promise<{ version: string | null; gpl: boolean }> {
     this.versionPromise ??= (async () => {
       const t = this.tools();
-      if (!t) return null;
+      if (!t) return { version: null, gpl: false };
       const out = await run(t.ffmpeg, ['-hide_banner', '-version'], { timeoutMs: 10_000 });
-      return /ffmpeg version (\S+)/.exec(out.stdout)?.[1] ?? null;
+      return {
+        version: /ffmpeg version (\S+)/.exec(out.stdout)?.[1] ?? null,
+        // FFmpeg du système (développement) : souvent compilé avec --enable-gpl.
+        gpl: /--enable-gpl/.test(out.stdout),
+      };
     })();
     return this.versionPromise;
+  }
+
+  async version(): Promise<string | null> {
+    return (await this.versionInfo()).version;
+  }
+
+  async gpl(): Promise<boolean> {
+    return (await this.versionInfo()).gpl;
   }
 
   /** Clé d'un fichier : chemin, taille et date (une modification donne une nouvelle copie). */

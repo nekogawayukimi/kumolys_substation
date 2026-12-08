@@ -35,6 +35,8 @@ export interface TranslateOptions {
   context?: string | null;
   /** Les répliques précédentes déjà traduites, pour la cohérence du dialogue. */
   previousContext?: string | null;
+  /** Appels réseau (app pour ordinateur : réseau de Chromium, avec le proxy du système). */
+  fetcher?: typeof fetch;
 }
 
 function systemPrompt(o: TranslateOptions): string {
@@ -70,7 +72,7 @@ const OPENAI_COMPATIBLE: Record<Exclude<AiProvider, 'claude'>, string> = {
 
 async function callOpenAiCompatible(o: TranslateOptions, system: string, user: string) {
   const provider = o.provider as Exclude<AiProvider, 'claude'>;
-  const res = await fetch(`${OPENAI_COMPATIBLE[provider]}/chat/completions`, {
+  const res = await (o.fetcher ?? fetch)(`${OPENAI_COMPATIBLE[provider]}/chat/completions`, {
     method: 'POST',
     signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: {
@@ -93,7 +95,7 @@ async function callOpenAiCompatible(o: TranslateOptions, system: string, user: s
 }
 
 async function callAnthropic(o: TranslateOptions, system: string, user: string) {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await (o.fetcher ?? fetch)('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: {

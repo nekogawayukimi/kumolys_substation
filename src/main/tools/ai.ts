@@ -86,23 +86,42 @@ export async function translateWith(
   provider: AiProvider | null,
   model: string | null,
   input: AiTranslateInput,
+  fetcher?: typeof fetch,
 ): Promise<string> {
   const apiKey = await keys.read();
   if (!provider || !model || !apiKey)
     throw new NotConfiguredError(
       'La traduction IA n’est pas réglée : choisissez un fournisseur, un modèle et une clé dans les préférences.',
     );
-  return translateLine({ provider, model, apiKey, ...input });
+  try {
+    return await translateLine({ provider, model, apiKey, ...input, fetcher });
+  } catch (err) {
+    // Erreur réseau (pas de connexion, proxy, nom inconnu) : message lisible, sans la clé.
+    if (
+      err instanceof TypeError ||
+      (err instanceof Error && /net::|fetch failed/.test(err.message))
+    )
+      throw new Error(
+        'Impossible de joindre le fournisseur d’IA : vérifiez la connexion à Internet.',
+      );
+    throw err;
+  }
 }
 
 /** « Tester la clé » : une courte traduction. */
-export async function testKey(keys: AiKeyStore, provider: AiProvider | null, model: string | null) {
-  const out = await translateWith(keys, provider, model, {
-    text: 'Bonjour.',
-    targetLanguage: 'English',
-    context: null,
-    previousContext: null,
-  });
+export async function testKey(
+  keys: AiKeyStore,
+  provider: AiProvider | null,
+  model: string | null,
+  fetcher?: typeof fetch,
+) {
+  const out = await translateWith(
+    keys,
+    provider,
+    model,
+    { text: 'Bonjour.', targetLanguage: 'English', context: null, previousContext: null },
+    fetcher,
+  );
   return out.slice(0, 200);
 }
 

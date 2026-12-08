@@ -85,6 +85,8 @@ export type WhisperEventInfo =
 export interface MediaStatus {
   available: boolean;
   version: string | null;
+  /** FFmpeg compilé sous GPL (celui du système en développement, jamais celui livré). */
+  gpl: boolean;
   encoders: EncoderInfo[];
   /** Choix des préférences (« auto » ou un encodeur). */
   encoder: string;
@@ -117,6 +119,12 @@ export interface AiInput {
   previousContext: string | null;
 }
 
+/**
+ * Arrêt d'une tâche : un `AbortSignal` ne traverse pas le pont (contextBridge), l'interface
+ * reçoit donc une fonction d'arrêt à appeler.
+ */
+export type OnAbort = (cancel: () => void) => void;
+
 export type PreferencesSection = 'instances' | 'video' | 'whisper' | 'ai';
 
 export interface ToolsBridge {
@@ -126,12 +134,12 @@ export interface ToolsBridge {
     file: File,
     caps: PlayerCaps,
     onProgress: (p: CopyProgressInfo) => void,
-    signal: AbortSignal,
+    onAbort: OnAbort,
   ): Promise<{ src: string; type: string } | null>;
   mediaPeaks(
     file: File,
     onProgress: (ratio: number) => void,
-    signal: AbortSignal,
+    onAbort: OnAbort,
   ): Promise<ArrayBuffer>;
   setMediaPrefs(prefs: { encoder?: string; cacheLimit?: number }): Promise<void>;
   clearCache(): Promise<void>;
@@ -141,13 +149,9 @@ export interface ToolsBridge {
   whisperTranscribe(
     input: WhisperInput,
     onEvent: (e: WhisperEventInfo) => void,
-    signal: AbortSignal,
+    onAbort: OnAbort,
   ): Promise<WhisperSegmentInfo[]>;
-  whisperDownload(
-    id: string,
-    onProgress: (ratio: number) => void,
-    signal: AbortSignal,
-  ): Promise<void>;
+  whisperDownload(id: string, onProgress: (ratio: number) => void, onAbort: OnAbort): Promise<void>;
   whisperRemove(id: string): Promise<void>;
   /** Boîte « Ouvrir » pour un modèle GGML du disque (non copié). */
   whisperAddModel(): Promise<void>;
@@ -163,7 +167,7 @@ export interface ToolsBridge {
   clearAiKey(): Promise<void>;
   /** Courte traduction d'essai ; rend le texte traduit. */
   testAiKey(): Promise<string>;
-  aiTranslate(input: AiInput, signal: AbortSignal): Promise<string>;
+  aiTranslate(input: AiInput, onAbort: OnAbort): Promise<string>;
 
   openPreferences(section?: PreferencesSection): void;
   onToolsChange(listener: () => void): () => void;

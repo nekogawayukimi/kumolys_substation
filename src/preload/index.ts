@@ -7,7 +7,7 @@ import {
   type MenuCommand,
   type OpenedFile,
 } from '../shared/ipc';
-import { TOOLS_IPC as T, type ToolsBridge } from '../shared/tools';
+import { TOOLS_IPC as T, type OnAbort, type ToolsBridge } from '../shared/tools';
 
 function listen<T>(channel: string, listener: (value: T) => void): () => void {
   const fn = (_e: unknown, value: T) => listener(value);
@@ -35,7 +35,7 @@ let jobs = 0;
 async function job<R>(
   channel: string,
   onProgress: ((v: never) => void) | null,
-  signal: AbortSignal | null,
+  onAbort: OnAbort | null,
   ...args: unknown[]
 ): Promise<R> {
   const id = `${Date.now().toString(36)}-${++jobs}`;
@@ -43,14 +43,15 @@ async function job<R>(
     if (jobId === id) onProgress?.(value as never);
   };
   ipcRenderer.on(T.progress, listener);
-  const stop = () => ipcRenderer.send(T.cancel, id);
-  signal?.addEventListener('abort', stop, { once: true });
+  let finished = false;
+  onAbort?.(() => {
+    if (!finished) ipcRenderer.send(T.cancel, id);
+  });
   try {
-    if (signal?.aborted) throw new Error('Arrêté.');
     return await call<R>(channel, id, ...args);
   } finally {
+    finished = true;
     ipcRenderer.removeListener(T.progress, listener);
-    signal?.removeEventListener('abort', stop);
   }
 }
 
@@ -66,24 +67,24 @@ function pathOf(file: File): string {
 
 const tools: ToolsBridge = {
   mediaStatus: () => call(T.mediaStatus),
-  mediaPrepare: (file, caps, onProgress, signal) =>
-    job(T.mediaPrepare, onProgress, signal, pathOf(file), caps),
-  mediaPeaks: async (file, onProgress, signal) => {
-    const data = await job<Uint8Array>(T.mediaPeaks, onProgress, signal, pathOf(file));
+  mediaPrepare: (file, caps, onProgress, onAbort) =>
+    job(T.mediaPrepare, onProgress, onAbort, pathOf(file), caps),
+  mediaPeaks: async (file, onProgress, onAbort) => {
+    const data = await job<Uint8Array>(T.mediaPeaks, onProgress, onAbort, pathOf(file));
     return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
   },
   setMediaPrefs: (prefs) => call(T.mediaPrefs, prefs),
   clearCache: () => call(T.clearCache),
   openCacheFolder: () => ipcRenderer.send(T.openCache),
   whisperStatus: () => call(T.whisperStatus),
-  whisperTranscribe: (input, onEvent, signal) => {
+  whisperTranscribe: (input, onEvent, onAbort) => {
     const source =
       input.source.kind === 'file'
         ? { kind: 'file', path: pathOf(input.source.file) }
         : { kind: 'kumolys', fileId: input.source.fileId };
-    return job(T.whisperTranscribe, onEvent, signal, { ...input, source });
+    return job(T.whisperTranscribe, onEvent, onAbort, { ...input, source });
   },
-  whisperDownload: (id, onProgress, signal) => job(T.whisperDownload, onProgress, signal, id),
+  whisperDownload: (id, onProgress, onAbort) => job(T.whisperDownload, onProgress, onAbort, id),
   whisperRemove: (id) => call(T.whisperRemove, id),
   whisperAddModel: () => call(T.whisperAdd),
   setWhisperAcceleration: (id) => call(T.whisperAccel, id),
@@ -92,11 +93,11 @@ const tools: ToolsBridge = {
   setAiKey: (key) => call(T.aiKey, key),
   clearAiKey: () => call(T.aiClear),
   testAiKey: () => call(T.aiTest),
-  aiTranslate: async (input, signal) => {
+  aiTranslate: async (input, onAbort) => {
     const res = await job<{ text: string } | { code: string; message: string }>(
       T.aiTranslate,
       null,
-      signal,
+      onAbort,
       input,
     );
     if ('text' in res) return res.text;

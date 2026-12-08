@@ -146,8 +146,9 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): void {
   handle(TOOLS_IPC.mediaStatus, async (): Promise<MediaStatus> => {
     const prefs = deps.prefs.get();
     const available = deps.media.available();
-    const [version, encoders, auto, usage] = await Promise.all([
+    const [version, gpl, encoders, auto, usage] = await Promise.all([
       deps.media.version(),
+      deps.media.gpl(),
       available ? deps.media.usableEncoders() : Promise.resolve([]),
       available ? deps.media.encoder() : Promise.resolve(null),
       deps.cache.usage(),
@@ -155,6 +156,7 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): void {
     return {
       available,
       version,
+      gpl,
       encoders,
       encoder: prefs.copyEncoder,
       auto: prefs.copyEncoder === 'auto' ? auto : (encoders[0] ?? null),
@@ -337,14 +339,14 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): void {
   });
   handle(TOOLS_IPC.aiTest, async () => {
     const prefs = deps.prefs.get();
-    return testKey(deps.keys, prefs.aiProvider, prefs.aiModel);
+    return testKey(deps.keys, prefs.aiProvider, prefs.aiModel, deps.fetch);
   });
   handle(TOOLS_IPC.aiTranslate, (_c, e, id, input) =>
     job(e, id, async (_progress, signal) => {
       const prefs = deps.prefs.get();
       const clean = cleanTranslateInput(input);
       const out = await Promise.race([
-        translateWith(deps.keys, prefs.aiProvider, prefs.aiModel, clean),
+        translateWith(deps.keys, prefs.aiProvider, prefs.aiModel, clean, deps.fetch),
         new Promise<never>((_r, reject) =>
           signal.addEventListener('abort', () => reject(new Error('Traduction arrêtée.')), {
             once: true,

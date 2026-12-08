@@ -46,7 +46,20 @@ async function instanceAi(): Promise<InstanceAi | null> {
   }
 }
 
+/** Fonction d'arrêt pour le pont, reliée au signal de l'éditeur. */
+function onAbort(signal: AbortSignal) {
+  return (cancel: () => void) => {
+    if (signal.aborted) cancel();
+    else signal.addEventListener('abort', cancel, { once: true });
+  };
+}
+
 export function installSubstationHost(options: { instance: boolean }): void {
+  // Sélecteur classique pour les vidéos et sons de l'ordinateur : ses fichiers gardent leur
+  // chemin, que FFmpeg et Whisper lisent (ceux de l'API File System Access n'en ont pas
+  // toujours).
+  Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true });
+
   /** Fenêtre d'instance : la clé du compte est-elle utilisée ? */
   const useInstance = async (): Promise<InstanceAi | null> => {
     if (!options.instance) return null;
@@ -63,9 +76,10 @@ export function installSubstationHost(options: { instance: boolean }): void {
           file,
           capabilities(),
           (p) => onProgress({ ...p, encoder: encoderLabel(p.encoder) }),
-          signal,
+          onAbort(signal),
         ),
-      peaksLocal: (file, onProgress, signal) => bridge.mediaPeaks(file, onProgress, signal),
+      peaksLocal: (file, onProgress, signal) =>
+        bridge.mediaPeaks(file, onProgress, onAbort(signal)),
     },
     whisper: {
       info: async () => {
@@ -95,7 +109,7 @@ export function installSubstationHost(options: { instance: boolean }): void {
                 ? { ...e, acceleration: accelerationLabel(e.acceleration, null) }
                 : e,
             ),
-          signal,
+          onAbort(signal),
         ),
     },
     ai: {
@@ -127,7 +141,7 @@ export function installSubstationHost(options: { instance: boolean }): void {
           const err = new Error(body?.error?.message ?? `HTTP ${res.status}`);
           throw res.status === 409 ? Object.assign(err, { code: 'not_configured' }) : err;
         }
-        return bridge.aiTranslate(request, signal);
+        return bridge.aiTranslate(request, onAbort(signal));
       },
       openSettings: () => bridge.openPreferences('ai'),
     },
