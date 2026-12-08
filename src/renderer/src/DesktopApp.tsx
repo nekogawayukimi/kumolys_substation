@@ -6,7 +6,9 @@ import {
 } from '@kumolys-web/apps/substation/SubstationContext';
 import { EditorPage } from '@kumolys-web/apps/substation/ui/routes/EditorPage';
 import { useUiStore } from '@kumolys-web/apps/substation/ui/state/uiStore';
+import { templateById } from '@kumolys-web/apps/substation/templates';
 import type { MenuCommand, OpenedFile } from '../../shared/ipc';
+import { errorText, HomeScreen, licenceUsable, LoginScreen, useConnection } from './Connection';
 import { LocalDocument } from './localSession';
 
 const bridge = window.kumolysDesktop;
@@ -21,12 +23,6 @@ interface OpenFile {
 }
 
 let nextId = 1;
-
-function errorText(err: unknown): string {
-  return err instanceof Error
-    ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-    : String(err);
-}
 
 /** Commandes des menus natifs → évènements déjà écoutés par l'éditeur. */
 const EDITOR_EVENTS: Partial<Record<MenuCommand, [string, unknown?]>> = {
@@ -45,6 +41,8 @@ export function DesktopApp() {
   const { t } = useT();
   const [file, setFile] = useState<OpenFile | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { licence, instances } = useConnection();
+  const usable = licenceUsable(licence);
   const fileRef = useRef(file);
   fileRef.current = file;
 
@@ -79,15 +77,37 @@ export function DesktopApp() {
     }
   }, [confirmDiscard, show]);
 
-  const create = useCallback(() => {
-    if (!confirmDiscard()) return;
-    fileRef.current?.doc.destroy();
-    setFile({
-      doc: new LocalDocument(t('Sans titre') + '.ass', '', LOCAL_AUTHOR, nextId++),
-      token: null,
-    });
-    setError(null);
-  }, [confirmDiscard, t]);
+  const create = useCallback(
+    (templateId = 'ass') => {
+      if (!confirmDiscard()) return;
+      const tpl = templateById(templateId);
+      const title = t('Sans titre');
+      fileRef.current?.doc.destroy();
+      setFile({
+        doc: new LocalDocument(
+          `${title}.${tpl.extension}`,
+          tpl.build(title),
+          LOCAL_AUTHOR,
+          nextId++,
+        ),
+        token: null,
+      });
+      setError(null);
+    },
+    [confirmDiscard, t],
+  );
+
+  const openRecent = useCallback(
+    async (id: string) => {
+      try {
+        const opened = await bridge.openRecent(id);
+        if (opened && confirmDiscard()) show(opened);
+      } catch (err) {
+        setError(errorText(err));
+      }
+    },
+    [confirmDiscard, show],
+  );
 
   const saveAs = useCallback(async () => {
     const current = fileRef.current;
@@ -118,14 +138,15 @@ export function DesktopApp() {
 
   // Fichier passé à l'app au lancement, puis ceux ouverts pendant qu'elle tourne.
   useEffect(() => {
-    void bridge.takePendingFile().then(
-      (f) => f && show(f),
-      (err: unknown) => setError(errorText(err)),
-    );
+    if (usable)
+      void bridge.takePendingFile().then(
+        (f) => f && show(f),
+        (err: unknown) => setError(errorText(err)),
+      );
     return bridge.onOpenFile((f) => {
       if (confirmDiscard()) show(f);
     });
-  }, [show, confirmDiscard]);
+  }, [show, confirmDiscard, usable]);
 
   useEffect(
     () =>
@@ -177,7 +198,19 @@ export function DesktopApp() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, []);
 
-  if (!file) return <Home onNew={create} onOpen={() => void open()} error={error} />;
+  if (licence === null) return null;
+  if (!usable) return <LoginScreen licence={licence} />;
+  if (!file)
+    return (
+      <HomeScreen
+        licence={licence}
+        instances={instances}
+        onNew={create}
+        onOpen={() => void open()}
+        onOpenRecent={(id) => void openRecent(id)}
+        error={error}
+      />
+    );
   return <Editor key={file.doc.fileId} file={file} save={save} error={error} dirty={dirty} />;
 }
 
@@ -216,33 +249,5 @@ function Editor({
         {error ?? (dirty ? t('Modifications non enregistrées') : t('Enregistré'))}
       </div>
     </SubstationContext.Provider>
-  );
-}
-
-function Home({
-  onNew,
-  onOpen,
-  error,
-}: {
-  onNew: () => void;
-  onOpen: () => void;
-  error: string | null;
-}) {
-  const { t } = useT();
-  return (
-    <main className="desktop-home">
-      <h1>Kumolys Substation</h1>
-      <p>{t('Ouvrez un fichier de sous-titres de cet ordinateur ou commencez-en un nouveau.')}</p>
-      <div className="desktop-home__actions">
-        <button type="button" onClick={onNew}>
-          {t('Nouveau sous-titre')}
-        </button>
-        <button type="button" onClick={onOpen}>
-          {t('Ouvrir…')}
-        </button>
-      </div>
-      <p className="desktop-home__formats">ASS · SSA · SRT · WebVTT · TTML</p>
-      {error && <p className="desktop-home__error">{error}</p>}
-    </main>
   );
 }

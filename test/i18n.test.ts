@@ -1,0 +1,33 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { catalogs } from '@kumolys-web/i18n';
+import { ROW_LANGUAGES } from '@kumolys-web/i18n/apps/table';
+import { DESKTOP_TABLE } from '../src/renderer/src/desktopTable';
+
+const DIR = path.join(import.meta.dirname, '../src/renderer/src');
+
+describe('traductions de l’app de bureau', () => {
+  it('chaque ligne a ses 14 langues', () => {
+    for (const [fr, row] of Object.entries(DESKTOP_TABLE)) {
+      expect(row, fr).toHaveLength(ROW_LANGUAGES.length);
+      // Les variables {x} restent dans chaque traduction.
+      const vars = fr.match(/\{\w+\}/g) ?? [];
+      for (const tr of row) for (const v of vars) expect(tr, `${fr} → ${tr}`).toContain(v);
+    }
+  });
+
+  it('chaque texte affiché est traduit dans les 15 langues', () => {
+    const missing: string[] = [];
+    for (const f of readdirSync(DIR).filter((x) => /\.tsx?$/.test(x))) {
+      const src = readFileSync(path.join(DIR, f), 'utf8');
+      for (const m of src.matchAll(/\bt\(\s*(['"`])((?:\\.|(?!\1).)*)\1/gs)) {
+        const text = m[2]!;
+        for (const lang of ROW_LANGUAGES)
+          if (!(text in catalogs[lang]) && !(text in DESKTOP_TABLE))
+            missing.push(`${lang}: ${text}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+});

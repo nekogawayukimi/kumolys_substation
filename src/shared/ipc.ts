@@ -45,6 +45,59 @@ export type MenuCommand =
   | 'layout-relecture'
   | 'panel-ass';
 
+export type LicenceStatus = 'none' | 'ok' | 'expired' | 'clock';
+
+/** Règle des 6 mois (cahier des charges, « Connexion à une instance »). */
+export interface LicenceInfo {
+  status: LicenceStatus;
+  /** Échéance, en millisecondes depuis 1970. */
+  deadline?: number;
+  daysLeft?: number;
+}
+
+export type ProbeResult =
+  | { kind: 'ok'; origin: string; version: string }
+  | { kind: 'untrusted'; origin: string; host: string; fingerprint: string };
+
+export interface InstanceSummary {
+  origin: string;
+  /** Nom affiché (km.oyu.li). */
+  host: string;
+  version: string;
+  userName?: string;
+  connected: boolean;
+  revoked: boolean;
+  attestedAt?: number;
+  lastContact?: number;
+  /** Dernière tentative de contact échouée (instance injoignable). */
+  unreachable?: boolean;
+}
+
+/** Fichier d'une instance, comme le bureau Kumolys le désigne. */
+export interface InstanceFile {
+  space: string;
+  path: string;
+  name: string;
+}
+
+export interface RecentEntry {
+  id: string;
+  name: string;
+  /** Dossier (ordinateur) ou instance › espace. */
+  where: string;
+  /** Instance d'origine ; absent pour un fichier de l'ordinateur. */
+  host?: string;
+  at: number;
+}
+
+/** Ce que la fenêtre affiche : accueil, fichier de l'ordinateur ou fichier d'une instance. */
+export interface WindowContext {
+  kind: 'home' | 'local' | 'instance';
+  origin?: string;
+  file?: InstanceFile;
+  userName?: string;
+}
+
 export interface DesktopBridge {
   info(): Promise<AppInfo>;
   /** Boîte « Ouvrir » du système ; `null` si la personne annule. */
@@ -59,6 +112,27 @@ export interface DesktopBridge {
   onMenu(listener: (command: MenuCommand) => void): () => void;
   /** Fichier ouvert pendant que l'app tourne (double-clic dans le système). */
   onOpenFile(listener: (file: OpenedFile) => void): () => void;
+
+  windowContext(): Promise<WindowContext>;
+  licence(): Promise<LicenceInfo>;
+  onLicenceChange(listener: (licence: LicenceInfo) => void): () => void;
+  instances(): Promise<InstanceSummary[]>;
+  onInstancesChange(listener: (list: InstanceSummary[]) => void): () => void;
+  /** Vérifie l'adresse saisie : instance Kumolys compatible avec cette version de l'app. */
+  probeInstance(address: string): Promise<ProbeResult>;
+  /** Accepte le certificat non reconnu de cette instance (empreinte montrée à la personne). */
+  trustCertificate(origin: string, fingerprint: string): Promise<void>;
+  /** Connexion dans le navigateur du système ; se termine au retour sur 127.0.0.1. */
+  login(origin: string): Promise<void>;
+  cancelLogin(): void;
+  logout(origin: string): Promise<void>;
+  /** Ouvre l'accueil d'une instance, ou un de ses fichiers, dans une fenêtre. */
+  openInstance(origin: string, file?: InstanceFile): Promise<void>;
+  /** Fenêtre d'instance : le fichier affiché a changé (titre, récents). */
+  instanceFileShown(file: InstanceFile | null): void;
+  recents(): Promise<RecentEntry[]>;
+  openRecent(id: string): Promise<OpenedFile | null>;
+  showHome(): void;
 }
 
 export const IPC = {
@@ -70,4 +144,19 @@ export const IPC = {
   documentState: 'window:document-state',
   menu: 'menu:command',
   openFile: 'file:opened',
+  context: 'window:context',
+  licence: 'licence:get',
+  licenceChanged: 'licence:changed',
+  instances: 'instances:list',
+  instancesChanged: 'instances:changed',
+  probe: 'instances:probe',
+  trust: 'instances:trust',
+  login: 'instances:login',
+  cancelLogin: 'instances:cancel-login',
+  logout: 'instances:logout',
+  openInstance: 'instances:open',
+  instanceFile: 'instances:file-shown',
+  recents: 'recents:list',
+  openRecent: 'recents:open',
+  home: 'window:home',
 } as const;

@@ -1,5 +1,18 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC, type DesktopBridge, type MenuCommand, type OpenedFile } from '../shared/ipc';
+import {
+  IPC,
+  type DesktopBridge,
+  type InstanceSummary,
+  type LicenceInfo,
+  type MenuCommand,
+  type OpenedFile,
+} from '../shared/ipc';
+
+function listen<T>(channel: string, listener: (value: T) => void): () => void {
+  const fn = (_e: unknown, value: T) => listener(value);
+  ipcRenderer.on(channel, fn);
+  return () => ipcRenderer.removeListener(channel, fn);
+}
 
 /** Pont exposé à l'interface (`window.kumolysDesktop`) : liste fermée, sans accès à Node. */
 const bridge: DesktopBridge = {
@@ -19,6 +32,21 @@ const bridge: DesktopBridge = {
     ipcRenderer.on(IPC.openFile, fn);
     return () => ipcRenderer.removeListener(IPC.openFile, fn);
   },
+  windowContext: () => ipcRenderer.invoke(IPC.context),
+  licence: () => ipcRenderer.invoke(IPC.licence),
+  onLicenceChange: (listener) => listen<LicenceInfo>(IPC.licenceChanged, listener),
+  instances: () => ipcRenderer.invoke(IPC.instances),
+  onInstancesChange: (listener) => listen<InstanceSummary[]>(IPC.instancesChanged, listener),
+  probeInstance: (address) => ipcRenderer.invoke(IPC.probe, address),
+  trustCertificate: (origin, fingerprint) => ipcRenderer.invoke(IPC.trust, origin, fingerprint),
+  login: (origin) => ipcRenderer.invoke(IPC.login, origin),
+  cancelLogin: () => ipcRenderer.send(IPC.cancelLogin),
+  logout: (origin) => ipcRenderer.invoke(IPC.logout, origin),
+  openInstance: (origin, file) => ipcRenderer.invoke(IPC.openInstance, origin, file),
+  instanceFileShown: (file) => ipcRenderer.send(IPC.instanceFile, file),
+  recents: () => ipcRenderer.invoke(IPC.recents),
+  openRecent: (id) => ipcRenderer.invoke(IPC.openRecent, id),
+  showHome: () => ipcRenderer.send(IPC.home),
 };
 
 contextBridge.exposeInMainWorld('kumolysDesktop', bridge);
