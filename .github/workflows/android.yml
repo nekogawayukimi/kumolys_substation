@@ -149,5 +149,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dl/apk/*.apk -R "$GITHUB_REPOSITORY" \
+          # Version publique : l'APK signée seulement (l'APK de débogage reste dans android-dev).
+          APK=$(ls dl/apk/*.apk | grep -v -- -debug.apk || true)
+          test -n "$APK" || { echo "APK signée absente : secrets KUMOLYS_ANDROID_KEY_*"; exit 1; }
+          gh release create "$GITHUB_REF_NAME" $APK -R "$GITHUB_REPOSITORY" \
             --title "Kumolys Substation pour Android ${GITHUB_REF_NAME#android-v}" --generate-notes
