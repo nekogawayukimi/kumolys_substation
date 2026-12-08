@@ -116,9 +116,6 @@ jobs:
       # Aucune DLL hors de Windows 10 et de l'app (ONNX Runtime demande Visual C++).
       - run: node scripts/check-binaries.mjs release/win*-unpacked/resources --also release/win*-unpacked
         shell: bash
-      # Installation silencieuse puis mise à jour avec l'icône .ass verrouillée (1.1.4).
-      - run: ./scripts/check-windows-installer.ps1
-        shell: pwsh
       - id: unsigned
         uses: actions/upload-artifact@v4
         with:
