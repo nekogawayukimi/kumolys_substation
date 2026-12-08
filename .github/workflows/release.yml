@@ -37,7 +37,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - { runner: macos-14, arch: arm64 }
+          - { runner: macos-15, arch: arm64 }
           # macos-13 a été retiré par GitHub (décembre 2025) : dernier runner Intel.
           - { runner: macos-15-intel, arch: x64 }
     runs-on: ${{ matrix.runner }}
