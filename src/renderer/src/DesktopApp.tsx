@@ -45,6 +45,7 @@ export function DesktopApp() {
   const [file, setFile] = useState<OpenFile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [kumolysOpen, setKumolysOpen] = useState(false);
+  const [kumolysSave, setKumolysSave] = useState(false);
   const { licence, instances } = useConnection();
   const usable = licenceUsable(licence);
   const fileRef = useRef(file);
@@ -172,6 +173,8 @@ export function DesktopApp() {
             return void saveAs();
           case 'open-kumolys':
             return setKumolysOpen(true);
+          case 'save-to-kumolys':
+            return fileRef.current && setKumolysSave(true);
           case 'save-and-close':
             // Dialogue de fermeture : « Enregistrer », puis fermeture si c'est fait.
             return void save().then(() => {
@@ -230,6 +233,21 @@ export function DesktopApp() {
       {appInfo && <UpdateDialog version={appInfo.version} />}
       {kumolysOpen && usable && (
         <KumolysOpenDialog instances={instances} onClose={() => setKumolysOpen(false)} />
+      )}
+      {kumolysSave && usable && file && (
+        <KumolysOpenDialog
+          instances={instances}
+          onClose={() => setKumolysSave(false)}
+          save={{
+            name: file.doc.name,
+            // Le fichier continue sur l'instance, en co-édition : cette fenêtre se ferme.
+            send: async (origin, folder) => {
+              await bridge.saveToInstance(origin, folder, file.doc.serialize());
+              file.doc.setDirty(false);
+              window.close();
+            },
+          }}
+        />
       )}
     </>
   );

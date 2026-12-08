@@ -304,6 +304,9 @@ export function createMobileBridge(tr: (text: string) => string): DesktopBridge 
     setEditorMenus: () => undefined,
     onEditorMenu: () => () => undefined,
     // Android : la langue se choisit dans le menu de l'éditeur (pas d'Affichage du système).
+    saveToInstance: async () => {
+      throw new Error('Indisponible sur Android.');
+    },
     language: async () => 'system',
     onLanguageChange: () => () => undefined,
   };

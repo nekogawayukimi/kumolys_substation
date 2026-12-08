@@ -173,6 +173,8 @@ const bridge: DesktopBridge = {
   showHome: () => ipcRenderer.send(IPC.home),
   setEditorMenus: (menus) => ipcRenderer.send(IPC.editorMenus, menus),
   onEditorMenu: (listener) => listen<string>(IPC.editorMenuSelect, listener),
+  saveToInstance: (origin, folder, text) =>
+    ipcRenderer.invoke(IPC.saveToInstance, origin, folder, text),
   language: () => ipcRenderer.invoke(IPC.language),
   onLanguageChange: (listener) => listen<string>(IPC.languageChanged, listener),
   updates: () => ipcRenderer.invoke(IPC.updates),

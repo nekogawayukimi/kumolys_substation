@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FileEntry, FileListResponse, SpaceInfo } from '@kumolys/shared';
 import { useT } from '@kumolys-web/i18n';
-import { SUBTITLE_EXTENSIONS, type InstanceSummary } from '../../shared/ipc';
+import { SUBTITLE_EXTENSIONS, type InstanceFile, type InstanceSummary } from '../../shared/ipc';
 import { INSTANCE_HEADER } from '../../shared/relay';
 
 const bridge = window.kumolysDesktop;
@@ -131,7 +131,9 @@ export function InstanceBrowser({
   onPlace,
   onError,
   onOpened,
+  mode = 'open',
 }: {
+  mode?: 'open' | 'save';
   place: Place;
   instance: InstanceSummary;
   onPlace: (place: Place) => void;
@@ -187,14 +189,14 @@ export function InstanceBrowser({
   const label = t(PLACE_LABELS[place.kind]);
   const trail = crumbs(place, instance.host, place.space && spaceNames.get(place.space), label);
   const title = trail[trail.length - 1]!.label;
-  const canCreate = !!place.space || place.kind === 'home';
+  const canCreate = mode === 'open' && (!!place.space || place.kind === 'home');
 
   const open = (e: FileEntry) => {
     if (e.isDir) {
       onPlace({ origin: place.origin, kind: place.kind, space: e.space, path: e.path });
       return;
     }
-    if (!isSubtitleName(e.name)) return;
+    if (mode === 'save' || !isSubtitleName(e.name)) return;
     onError(null);
     bridge.openInstance(place.origin, { space: e.space, path: e.path, name: e.name }).then(
       () => onOpened?.(),
@@ -306,7 +308,9 @@ export function InstanceBrowser({
           })}
         </div>
       )}
-      <p className="dk-muted dk-browse__hint">{t('Double-clic pour ouvrir')}</p>
+      {mode === 'open' && (
+        <p className="dk-muted dk-browse__hint">{t('Double-clic pour ouvrir')}</p>
+      )}
     </div>
   );
 }
@@ -315,9 +319,12 @@ export function InstanceBrowser({
 export function KumolysOpenDialog({
   instances,
   onClose,
+  save,
 }: {
   instances: InstanceSummary[];
   onClose: () => void;
+  /** Enregistrer sur Kumolys… : nom proposé et envoi dans le dossier choisi. */
+  save?: { name: string; send: (origin: string, folder: InstanceFile) => Promise<void> };
 }) {
   const { t } = useT();
   const connected = instances.filter((i) => i.connected);
@@ -325,6 +332,26 @@ export function KumolysOpenDialog({
     connected[0] ? { origin: connected[0].origin, kind: 'home' } : null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState(save?.name ?? '');
+  const [sending, setSending] = useState(false);
+  const title = save ? t('Enregistrer sur Kumolys') : t('Ouvrir depuis Kumolys');
+  const folder: InstanceFile | null =
+    place && (place.space || place.kind === 'home')
+      ? { space: place.space ?? 'home', path: place.path ?? '/', name: name.trim() }
+      : null;
+  const canSave = !!folder && isSubtitleName(name.trim()) && !/[/\\]/.test(name) && !sending;
+  const send = async () => {
+    if (!save || !place || !folder || !canSave) return;
+    setSending(true);
+    setError(null);
+    try {
+      await save.send(place.origin, folder);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setSending(false);
+    }
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -341,7 +368,7 @@ export function KumolysOpenDialog({
       aria-label={t('Ouvrir depuis Kumolys')}
     >
       <div className="dk-dlg dk-dlg--browse">
-        <div className="dk-dlg__title">{t('Ouvrir depuis Kumolys')}</div>
+        <div className="dk-dlg__title">{title}</div>
         <div className="dk-dlg__body">
           <div className="dk-dlg__side">
             {connected.map((i) => (
@@ -379,6 +406,7 @@ export function KumolysOpenDialog({
                 onPlace={setPlace}
                 onError={setError}
                 onOpened={onClose}
+                mode={save ? 'save' : 'open'}
               />
             ) : (
               <p className="dk-muted">{t('Aucune instance connectée.')}</p>
@@ -386,9 +414,30 @@ export function KumolysOpenDialog({
           </div>
         </div>
         <div className="dk-dlg__foot">
+          {save && (
+            <input
+              className="dk-input dk-dlg__name"
+              aria-label={t('Nom du fichier')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void send();
+              }}
+            />
+          )}
           <button type="button" className="dk-btn" onClick={onClose}>
             {t('Annuler')}
           </button>
+          {save && (
+            <button
+              type="button"
+              className="dk-btn dk-btn--primary"
+              disabled={!canSave}
+              onClick={() => void send()}
+            >
+              {t('Enregistrer ici')}
+            </button>
+          )}
         </div>
       </div>
     </div>

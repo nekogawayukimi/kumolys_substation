@@ -8,7 +8,12 @@ import {
 } from '../shared/ipc';
 import type { PreferencesSection } from '../shared/tools';
 import { APP_LANGUAGES, SYSTEM_LANGUAGE } from '../shared/languages';
+import { LOCAL_ORIGIN } from './protocol';
 import { tr } from './texts';
+
+/** Fenêtre d'un fichier d'instance (servie par l'adresse de son instance). */
+const isInstanceWindow = (w: BrowserWindow) =>
+  !w.webContents.getURL().startsWith(`${LOCAL_ORIGIN}/`);
 
 type MenuArgs = [
   getWindow: () => BrowserWindow | null,
@@ -243,6 +248,10 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
           accelerator: 'CmdOrCtrl+Shift+S',
           click: send('save-as'),
         },
+        // Fichier de l'ordinateur envoyé sur une instance, puis co-édité (maquette 1.1.2).
+        ...(editor && target && !isInstanceWindow(target)
+          ? [{ label: tr('Enregistrer sur Kumolys…'), click: send('save-to-kumolys') }]
+          : []),
         // Exporter juste sous « Enregistrer sous… », puis le reste du menu Fichier de l'éditeur.
         ...fromEditor('save'),
         ...(editor && slot('file').some((m) => m.items.length)

@@ -619,6 +619,19 @@ function registerIpc(): void {
       openInstanceWindow(origin, parseInstanceFile(file));
     }),
   );
+  ipcMain.handle(
+    IPC.saveToInstance,
+    guard('local', async (_w, origin: unknown, folder: unknown, text: unknown) => {
+      requireLicence();
+      const dir = parseInstanceFile(folder);
+      const inst = typeof origin === 'string' ? access(pageHost(origin)) : undefined;
+      if (!inst || !dir || typeof text !== 'string') throw new Error('Instance non connectée.');
+      if (!files.isSubtitle(dir.name) || /[/\\]/.test(dir.name)) throw new Error('Nom invalide.');
+      const saved = await uploadText(inst, dir, text);
+      openInstanceWindow(inst.origin, saved);
+      return saved;
+    }),
+  );
   ipcMain.on(IPC.instanceFile, (e, file: unknown) => {
     const w = sender(e);
     if (!w || w.ctx.kind !== 'instance' || !w.ctx.origin) return;
@@ -723,6 +736,43 @@ function showHome(): void {
   const w = homeWindow();
   if (w) bringToFront(w);
   else createWindow({ kind: 'home' });
+}
+
+/** Envoi d'un texte dans un dossier d'instance (envoi par morceaux de Kumolys, en un seul). */
+async function uploadText(
+  inst: InstanceAccess,
+  dir: InstanceFile,
+  text: string,
+): Promise<InstanceFile> {
+  const body = Buffer.from(text, 'utf8');
+  const call = async <T>(p: string, init: RequestInit): Promise<T> => {
+    const headers = new Headers(init.headers);
+    headers.set('Authorization', `Bearer ${inst.token}`);
+    headers.set('Accept', 'application/json');
+    const res = await netFetch(`${inst.origin}/api/v1${p}`, { ...init, headers });
+    const json = (await res.json().catch(() => null)) as
+      (T & { error?: { message?: string } }) | null;
+    if (!res.ok || !json)
+      throw new Error(json?.error?.message ?? `L’instance a répondu ${res.status}.`);
+    return json;
+  };
+  const target = `${dir.path.replace(/\/$/, '')}/${dir.name}`;
+  const { id } = await call<{ id: string }>('/files/uploads', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ space: dir.space, path: target, size: body.length, conflict: 'rename' }),
+  });
+  const up = encodeURIComponent(id);
+  await call(`/files/uploads/${up}`, {
+    method: 'PUT',
+    headers: { 'Upload-Offset': '0', 'Content-Type': 'application/offset+octet-stream' },
+    body,
+  });
+  const entry = await call<{ space: string; path: string; name: string }>(
+    `/files/uploads/${up}/complete`,
+    { method: 'POST' },
+  );
+  return { space: entry.space, path: entry.path, name: entry.name };
 }
 
 /** Fichier › Ouvrir depuis Kumolys… : le sélecteur des instances, dans une fenêtre de l'ordinateur. */

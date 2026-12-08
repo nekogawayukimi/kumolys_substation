@@ -68,6 +68,7 @@ export type MenuCommand =
   | 'save'
   | 'save-as'
   | 'open-kumolys'
+  | 'save-to-kumolys'
   | 'close'
   | 'undo'
   | 'redo'
@@ -223,6 +224,11 @@ export interface DesktopBridge extends ToolsBridge {
   setEditorMenus(menus: EditorMenu[] | null): void;
   /** Entrée d'un menu de l'éditeur choisie dans la barre du système. */
   onEditorMenu(listener: (id: string) => void): () => void;
+  /**
+   * Fichier › Enregistrer sur Kumolys… : envoie le texte dans un dossier de l'instance (nom
+   * libre si le fichier existe déjà), puis l'ouvre en co-édition dans une fenêtre de l'instance.
+   */
+  saveToInstance(origin: string, folder: InstanceFile, text: string): Promise<InstanceFile>;
   /** Langue choisie dans Affichage › Langue (« system » ou un code de APP_LANGUAGES). */
   language(): Promise<string>;
   onLanguageChange(listener: (choice: string) => void): () => void;
@@ -267,6 +273,7 @@ export const IPC = {
   home: 'window:home',
   editorMenus: 'menu:editor',
   editorMenuSelect: 'menu:editor-select',
+  saveToInstance: 'instances:save',
   language: 'language:get',
   languageChanged: 'language:changed',
   newWindow: 'window:new',

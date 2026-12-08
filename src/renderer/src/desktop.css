@@ -786,3 +786,8 @@ body,
   padding: 12px 18px;
   border-top: 1px solid #3a3a3c;
 }
+.dk-dlg__name {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 13px;
+}
