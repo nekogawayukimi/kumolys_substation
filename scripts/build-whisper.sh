@@ -31,7 +31,10 @@ for v in "${VARIANTS[@]}"; do
   # Autonome (1.1.1) : sans OpenMP (libgomp, vcomp140.dll ou libomp de Homebrew absents d'un
   # ordinateur ordinaire, ggml a ses propres fils), bibliothèques C++ liées statiquement.
   flags=(-DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF
-    -DCMAKE_BUILD_TYPE=Release -DGGML_OPENMP=OFF -DGGML_NATIVE=OFF)
+    -DCMAKE_BUILD_TYPE=Release -DGGML_OPENMP=OFF)
+  # x64 : pas d'instructions propres au processeur de la machine de construction (AVX-512…),
+  # qui feraient planter whisper sur un ordinateur plus ancien. MSVC sur ARM exige NATIVE.
+  [ "$ARCH" = x64 ] && flags+=(-DGGML_NATIVE=OFF)
   case "$OS" in
     darwin) flags+=(-DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}") ;;
     linux) flags+=(-DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc") ;;
