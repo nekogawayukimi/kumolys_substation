@@ -67,3 +67,13 @@ describe('copies de secours', () => {
     await expect(b.write({ id: '../x', name: 'x', text: '', savedAt: 0 })).rejects.toThrow();
   });
 });
+
+describe('vidéos relayées par morceaux', () => {
+  it('borne une demande ouverte « bytes=N- »', async () => {
+    const { boundedRange, MEDIA_CHUNK } = await import('../src/main/protocol');
+    expect(boundedRange('bytes=0-')).toBe(`bytes=0-${MEDIA_CHUNK - 1}`);
+    expect(boundedRange('bytes=100-')).toBe(`bytes=100-${100 + MEDIA_CHUNK - 1}`);
+    expect(boundedRange('bytes=0-99')).toBe('bytes=0-99');
+    expect(boundedRange(null)).toBeNull();
+  });
+});

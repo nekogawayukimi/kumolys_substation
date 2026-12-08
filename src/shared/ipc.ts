@@ -33,6 +33,12 @@ export interface AppInfo {
   userName?: string;
 }
 
+/**
+ * Fonction de la page appelée par le processus principal (executeJavaScript avec geste de
+ * l'utilisateur) quand on choisit une entrée d'un menu de l'éditeur.
+ */
+export const EDITOR_MENU_HOOK = '__kumolysEditorMenu';
+
 /** Entrée d'un menu de l'éditeur, rangée dans la barre de menus du système. */
 export interface EditorMenuItem {
   /** Identifiant renvoyé à l'éditeur quand on la choisit (chemin « 0.3.1 »). */
@@ -61,6 +67,8 @@ export type MenuCommand =
   | 'open'
   | 'save'
   | 'save-as'
+  | 'open-kumolys'
+  | 'save-to-kumolys'
   | 'close'
   | 'undo'
   | 'redo'
@@ -216,6 +224,14 @@ export interface DesktopBridge extends ToolsBridge {
   setEditorMenus(menus: EditorMenu[] | null): void;
   /** Entrée d'un menu de l'éditeur choisie dans la barre du système. */
   onEditorMenu(listener: (id: string) => void): () => void;
+  /**
+   * Fichier › Enregistrer sur Kumolys… : envoie le texte dans un dossier de l'instance (nom
+   * libre si le fichier existe déjà), puis l'ouvre en co-édition dans une fenêtre de l'instance.
+   */
+  saveToInstance(origin: string, folder: InstanceFile, text: string): Promise<InstanceFile>;
+  /** Langue choisie dans Affichage › Langue (« system » ou un code de APP_LANGUAGES). */
+  language(): Promise<string>;
+  onLanguageChange(listener: (choice: string) => void): () => void;
 
   updates(): Promise<UpdateInfo>;
   onUpdateChange(listener: (state: UpdateState) => void): () => void;
@@ -257,6 +273,9 @@ export const IPC = {
   home: 'window:home',
   editorMenus: 'menu:editor',
   editorMenuSelect: 'menu:editor-select',
+  saveToInstance: 'instances:save',
+  language: 'language:get',
+  languageChanged: 'language:changed',
   newWindow: 'window:new',
   backup: 'file:backup',
   updates: 'updates:get',

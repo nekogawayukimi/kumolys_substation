@@ -3,6 +3,15 @@ import { useT } from '@kumolys-web/i18n';
 import { PROJECT_TEMPLATES } from '@kumolys-web/apps/substation/templates';
 import type { InstanceSummary, LicenceInfo, ProbeResult, RecentEntry } from '../../shared/ipc';
 import logo from './logo.png';
+import {
+  InstanceBrowser,
+  PLACE_ICONS,
+  PLACE_LABELS,
+  type Place,
+  type PlaceKind,
+} from './InstanceBrowser';
+
+const PLACES: PlaceKind[] = ['home', 'shared', 'groups', 'servers', 'favorites'];
 
 const bridge = window.kumolysDesktop;
 
@@ -275,7 +284,7 @@ export function LoginScreen({ licence }: { licence: LicenceInfo | null }) {
   );
 }
 
-type View = 'home' | 'instances';
+type View = 'home' | 'instances' | Place;
 
 export function HomeScreen({
   licence,
@@ -303,8 +312,7 @@ export function HomeScreen({
     return () => window.removeEventListener('focus', refresh);
   }, []);
   const userName = instances.find((i) => i.connected && i.userName)?.userName;
-  const openInstance = (origin: string) =>
-    bridge.openInstance(origin).catch((err: unknown) => setActionError(errorText(err)));
+  const browsed = typeof view === 'object' ? instances.find((i) => i.origin === view.origin) : null;
 
   return (
     <div className="dk-home">
@@ -328,6 +336,13 @@ export function HomeScreen({
           className={`dk-it${view === 'home' ? ' dk-it--on' : ''}`}
           onClick={() => setView('home')}
         >
+          <span className="dk-it__icon">🕘</span>
+          <span>
+            {t('Accueil')}
+            <small>{t('Récents et modèles')}</small>
+          </span>
+        </button>
+        <button type="button" className="dk-it" onClick={onOpen}>
           <span className="dk-it__icon">🖥</span>
           <span>
             {t('Sur cet ordinateur')}
@@ -335,27 +350,42 @@ export function HomeScreen({
           </span>
         </button>
         {instances.map((i) => (
-          <button
-            type="button"
-            key={i.origin}
-            className="dk-it"
-            disabled={!i.connected}
-            onClick={() => void openInstance(i.origin)}
-            title={t('Ouvrir l’accueil de {host}', { host: i.host })}
-          >
-            <span className={`dk-dot${i.connected && !i.unreachable ? '' : ' dk-dot--off'}`} />
-            <span>
-              {i.host}
-              <small>
-                {[
-                  i.userName,
-                  !i.connected ? t('déconnecté') : i.unreachable ? t('injoignable') : t('connecté'),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </small>
-            </span>
-          </button>
+          <div key={i.origin} className="dk-group">
+            <div className="dk-it dk-it--group" title={i.origin}>
+              <span className={`dk-dot${i.connected && !i.unreachable ? '' : ' dk-dot--off'}`} />
+              <span>
+                {i.host}
+                <small>
+                  {[
+                    i.userName,
+                    !i.connected
+                      ? t('déconnecté')
+                      : i.unreachable
+                        ? t('injoignable')
+                        : t('connecté'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
+              </span>
+            </div>
+            {i.connected &&
+              PLACES.map((kind) => (
+                <button
+                  type="button"
+                  key={kind}
+                  className={`dk-it dk-it--sub${
+                    typeof view === 'object' && view.origin === i.origin && view.kind === kind
+                      ? ' dk-it--on'
+                      : ''
+                  }`}
+                  onClick={() => setView({ origin: i.origin, kind })}
+                >
+                  <span className="dk-it__icon">{PLACE_ICONS[kind]}</span>
+                  <span>{t(PLACE_LABELS[kind])}</span>
+                </button>
+              ))}
+          </div>
         ))}
         <button type="button" className="dk-it dk-muted" onClick={() => setView('instances')}>
           ＋ {t('Ajouter une instance')}
@@ -372,6 +402,20 @@ export function HomeScreen({
       <main className="dk-main">
         {view === 'instances' ? (
           <InstancesPanel instances={instances} />
+        ) : typeof view === 'object' && browsed ? (
+          <>
+            {(error ?? actionError) && (
+              <p className="dk-error" role="alert">
+                {error ?? actionError}
+              </p>
+            )}
+            <InstanceBrowser
+              place={view}
+              instance={browsed}
+              onPlace={setView}
+              onError={setActionError}
+            />
+          </>
         ) : (
           <>
             <h1>{userName ? t('Bonjour, {name}', { name: userName }) : t('Bonjour')}</h1>

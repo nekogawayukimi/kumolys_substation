@@ -25,7 +25,13 @@ import {
 import { Backups } from './backups';
 import { ChosenFiles } from './files';
 import { InstanceStore } from './instances';
-import { buildMenu, cleanEditorMenus, forgetWindowMenus, setEditorMenus } from './menu';
+import {
+  buildMenu,
+  cleanEditorMenus,
+  forgetWindowMenus,
+  setEditorMenus,
+  setLanguageMenu,
+} from './menu';
 import { fetchFingerprint, PinnedCerts, pemFingerprint } from './certs';
 import { loopbackLogin, normalizeInstance, probeInstance, UntrustedCertificateError } from './oidc';
 import {
@@ -39,6 +45,8 @@ import {
 } from './protocol';
 import { Recents } from './recents';
 import { setMainLanguage, tr } from './texts';
+import { AppSettings } from './settings';
+import { effectiveLanguage, languageOfTag } from '../shared/languages';
 import type { PreferencesSection } from '../shared/tools';
 import type { Caller } from './tools/ipc';
 import { setupTools } from './tools/setup';
@@ -68,6 +76,7 @@ let store: InstanceStore;
 let recents: Recents;
 let certs: PinnedCerts;
 let backups: Backups;
+let settings: AppSettings;
 /** Copies de secours de la session précédente, proposées une fois l'app utilisable. */
 let recoverable: Awaited<ReturnType<Backups['list']>> | null = null;
 let licence: LicenceInfo = { status: 'none' };
@@ -610,13 +619,30 @@ function registerIpc(): void {
       openInstanceWindow(origin, parseInstanceFile(file));
     }),
   );
+  ipcMain.handle(
+    IPC.saveToInstance,
+    guard('local', async (_w, origin: unknown, folder: unknown, text: unknown) => {
+      requireLicence();
+      const dir = parseInstanceFile(folder);
+      const inst = typeof origin === 'string' ? access(pageHost(origin)) : undefined;
+      if (!inst || !dir || typeof text !== 'string') throw new Error('Instance non connectée.');
+      if (!files.isSubtitle(dir.name) || /[/\\]/.test(dir.name)) throw new Error('Nom invalide.');
+      const saved = await uploadText(inst, dir, text);
+      openInstanceWindow(inst.origin, saved);
+      return saved;
+    }),
+  );
   ipcMain.on(IPC.instanceFile, (e, file: unknown) => {
     const w = sender(e);
     if (!w || w.ctx.kind !== 'instance' || !w.ctx.origin) return;
     const origin = w.ctx.origin;
     const f = parseInstanceFile(file);
     w.ctx = { ...w.ctx, file: f };
-    w.win.setTitle(`${f ? f.name : 'Kumolys Substation'} — ${hostOf(origin)}`);
+    // « Épisode 07.ass — km.oyu.li › Studio › Saison 1 » (maquette 1.1.2).
+    const folders = f ? f.path.split('/').filter(Boolean).slice(0, -1) : [];
+    w.win.setTitle(
+      `${f ? f.name : 'Kumolys Substation'} — ${[hostOf(origin), ...folders].join(' › ')}`,
+    );
     if (f) void recents.add({ kind: 'instance', origin, file: f }, f.name);
   });
   ipcMain.handle(
@@ -644,10 +670,23 @@ function registerIpc(): void {
   ipcMain.on(IPC.home, (e) => {
     if (sender(e)) showHome();
   });
+  ipcMain.handle(IPC.language, (e) => (sender(e) ? settings.language : 'system'));
   // Menus de l'éditeur joints à la barre de menus du système (une seule barre, 1.1.1).
   ipcMain.on(IPC.editorMenus, (e, menus: unknown) => {
     const w = sender(e);
     if (w) setEditorMenus(w.win, cleanEditorMenus(menus));
+  });
+}
+
+/** Langue de l'app : menus du système, puis toutes les fenêtres (accueil, éditeur, instances). */
+function applyLanguage(): void {
+  setMainLanguage(effectiveLanguage(settings.language, app.getLocale()));
+  setLanguageMenu(settings.language, languageOfTag(app.getLocale()), (choice) => {
+    void settings.setLanguage(choice).then(() => {
+      applyLanguage();
+      for (const { win } of windows.values())
+        if (!win.isDestroyed()) win.webContents.send(IPC.languageChanged, settings.language);
+    });
   });
 }
 
@@ -697,6 +736,53 @@ function showHome(): void {
   const w = homeWindow();
   if (w) bringToFront(w);
   else createWindow({ kind: 'home' });
+}
+
+/** Envoi d'un texte dans un dossier d'instance (envoi par morceaux de Kumolys, en un seul). */
+async function uploadText(
+  inst: InstanceAccess,
+  dir: InstanceFile,
+  text: string,
+): Promise<InstanceFile> {
+  const body = Buffer.from(text, 'utf8');
+  const call = async <T>(p: string, init: RequestInit): Promise<T> => {
+    const headers = new Headers(init.headers);
+    headers.set('Authorization', `Bearer ${inst.token}`);
+    headers.set('Accept', 'application/json');
+    const res = await netFetch(`${inst.origin}/api/v1${p}`, { ...init, headers });
+    const json = (await res.json().catch(() => null)) as
+      (T & { error?: { message?: string } }) | null;
+    if (!res.ok || !json)
+      throw new Error(json?.error?.message ?? `L’instance a répondu ${res.status}.`);
+    return json;
+  };
+  const target = `${dir.path.replace(/\/$/, '')}/${dir.name}`;
+  const { id } = await call<{ id: string }>('/files/uploads', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ space: dir.space, path: target, size: body.length, conflict: 'rename' }),
+  });
+  const up = encodeURIComponent(id);
+  await call(`/files/uploads/${up}`, {
+    method: 'PUT',
+    headers: { 'Upload-Offset': '0', 'Content-Type': 'application/offset+octet-stream' },
+    body,
+  });
+  const entry = await call<{ space: string; path: string; name: string }>(
+    `/files/uploads/${up}/complete`,
+    { method: 'POST' },
+  );
+  return { space: entry.space, path: entry.path, name: entry.name };
+}
+
+/** Fichier › Ouvrir depuis Kumolys… : le sélecteur des instances, dans une fenêtre de l'ordinateur. */
+function openFromKumolys(target: BrowserWindow | null): void {
+  const w = [...windows.values()].find((x) => x.win === target);
+  if (w && isDocWindow(w)) return w.win.webContents.send(IPC.menu, 'open-kumolys');
+  const home = homeWindow();
+  if (!home) return showHome();
+  bringToFront(home);
+  home.webContents.send(IPC.menu, 'open-kumolys');
 }
 
 /** Fichier ouvert depuis le système (double-clic, glisser sur l'icône) pendant que l'app tourne. */
@@ -793,8 +879,9 @@ if (!app.requestSingleInstanceLock()) {
     recents = new Recents(path.join(data, 'recents.json'));
     certs = new PinnedCerts(path.join(data, 'certificates.json'));
     backups = new Backups(path.join(data, 'backups'));
-    setMainLanguage(app.getLocale());
-    await Promise.all([store.load(), recents.load(), certs.load()]);
+    settings = new AppSettings(path.join(data, 'settings.json'));
+    await Promise.all([store.load(), recents.load(), certs.load(), settings.load()]);
+    applyLanguage();
     recoverable = await backups.list();
     licence = await store.licence();
 
@@ -815,6 +902,13 @@ if (!app.requestSingleInstanceLock()) {
       devUrl: RENDERER_URL,
       access,
       localAccess,
+      instanceAt: (origin) => {
+        try {
+          return access(pageHost(origin));
+        } catch {
+          return undefined;
+        }
+      },
       fetch: netFetch,
       media: (token, host) => tools.tokens.get(token, host),
     });
@@ -827,7 +921,7 @@ if (!app.requestSingleInstanceLock()) {
         return !!w && w.ctx.kind !== 'instance';
       },
     });
-    buildMenu(focusedWindow, showHome, openPreferences);
+    buildMenu(focusedWindow, showHome, openPreferences, openFromKumolys);
     createWindow({ kind: 'home' });
     offerRecovery();
     app.on('activate', () => {

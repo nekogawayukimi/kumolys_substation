@@ -1,8 +1,7 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LanguageProvider } from '@kumolys-web/i18n';
 import { configureRealtime } from '@kumolys-web/realtime';
-import { SubstationLauncher } from '@kumolys-web/apps/substation/SubstationHome';
 import { SubstationPage } from '@kumolys-web/apps/substation/SubstationPage';
 import '@kumolys-web/apps/substation/ui/styles/theme.css';
 import '@kumolys-web/apps/substation/kumolys.css';
@@ -10,12 +9,13 @@ import '@kumolys-web/desktop-dialogs.css';
 import './desktop.css';
 import type { InstanceFile, WindowContext } from '../../shared/ipc';
 import { installSubstationHost } from './host';
-import { installDesktopTexts, systemLanguage } from './language';
+import { installDesktopTexts, loadAppLanguage, useAppLanguage } from './language';
 import { installNativeMenus } from './nativeMenus';
 
 /**
- * Fenêtre d'une instance : l'accueil de Substation du cloud, puis le fichier choisi en
- * co-édition, avec le même code que dans le navigateur.
+ * Fenêtre d'un fichier d'une instance, en co-édition, avec le même éditeur que dans le
+ * navigateur. Les fichiers des instances se parcourent dans l'accueil de l'app (Idriss, 1.1.2) :
+ * plus d'accueil du cloud dans une fenêtre à part.
  */
 const bridge = window.kumolysDesktop;
 installDesktopTexts();
@@ -23,30 +23,34 @@ installNativeMenus();
 installSubstationHost({ instance: true });
 
 function InstanceApp({ ctx }: { ctx: WindowContext }) {
-  const [file, setFile] = useState<InstanceFile | undefined>(ctx.file);
+  const file: InstanceFile | undefined = ctx.file;
   useEffect(() => {
     bridge.instanceFileShown(file ?? null);
+    if (!file) {
+      // Sans fichier : l'accueil de l'app montre les dossiers de l'instance.
+      bridge.showHome();
+      window.close();
+    }
   }, [file]);
-  if (!file)
-    return (
-      <SubstationLauncher
-        mode="home"
-        userName={ctx.userName}
-        onOpen={(f) => setFile({ space: f.space, path: f.path, name: f.name })}
-      />
-    );
+  if (!file) return null;
   return <SubstationPage space={file.space} path={file.path} name={file.name} />;
+}
+
+function Root({ ctx, language }: { ctx: WindowContext; language: string }) {
+  return (
+    <LanguageProvider language={useAppLanguage(language)}>
+      <InstanceApp ctx={ctx} />
+    </LanguageProvider>
+  );
 }
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable.');
-void bridge.windowContext().then((ctx) => {
+void Promise.all([bridge.windowContext(), loadAppLanguage()]).then(([ctx, language]) => {
   if (ctx.origin) configureRealtime(ctx.origin);
   createRoot(root).render(
     <StrictMode>
-      <LanguageProvider language={systemLanguage()}>
-        <InstanceApp ctx={ctx} />
-      </LanguageProvider>
+      <Root ctx={ctx} language={language} />
     </StrictMode>,
   );
 });

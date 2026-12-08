@@ -1,3 +1,4 @@
+import { languageOfTag } from '../shared/languages';
 /**
  * Textes du processus principal (menus et boîtes de dialogue natives), dans l'ordre :
  * en, de, es, it, pt, nl, pl, ru, hu, cs, ja, ko, zh-Hans, zh-Hant. Le français sert de clé.
@@ -115,6 +116,70 @@ export const MAIN_TABLE: Record<string, string[]> = {
     '모두 선택',
     '全选',
     '全選',
+  ],
+  Langue: [
+    'Language',
+    'Sprache',
+    'Idioma',
+    'Lingua',
+    'Idioma',
+    'Taal',
+    'Język',
+    'Язык',
+    'Nyelv',
+    'Jazyk',
+    '言語',
+    '언어',
+    '语言',
+    '語言',
+  ],
+  'Détecter la langue du système ({language})': [
+    'Detect system language ({language})',
+    'Systemsprache erkennen ({language})',
+    'Detectar el idioma del sistema ({language})',
+    'Rileva lingua di sistema ({language})',
+    'Detetar o idioma do sistema ({language})',
+    'Systeemtaal detecteren ({language})',
+    'Wykryj język systemu ({language})',
+    'Определить язык системы ({language})',
+    'Rendszer nyelvének felismerése ({language})',
+    'Zjistit jazyk systému ({language})',
+    'システム言語を検出（{language}）',
+    '시스템 언어 감지 ({language})',
+    '检测系统语言（{language}）',
+    '偵測系統語言（{language}）',
+  ],
+  'Ouvrir depuis Kumolys…': [
+    'Open from Kumolys…',
+    'Aus Kumolys öffnen…',
+    'Abrir desde Kumolys…',
+    'Apri da Kumolys…',
+    'Abrir a partir do Kumolys…',
+    'Openen vanuit Kumolys…',
+    'Otwórz z Kumolys…',
+    'Открыть из Kumolys…',
+    'Megnyitás a Kumolysból…',
+    'Otevřít z Kumolys…',
+    'Kumolys から開く…',
+    'Kumolys에서 열기…',
+    '从 Kumolys 打开…',
+    '從 Kumolys 開啟…',
+  ],
+  'Enregistrer sur Kumolys…': [
+    'Save to Kumolys…',
+    'In Kumolys speichern…',
+    'Guardar en Kumolys…',
+    'Salva su Kumolys…',
+    'Guardar no Kumolys…',
+    'Opslaan in Kumolys…',
+    'Zapisz w Kumolys…',
+    'Сохранить в Kumolys…',
+    'Mentés a Kumolysba…',
+    'Uložit do Kumolys…',
+    'Kumolys に保存…',
+    'Kumolys에 저장…',
+    '保存到 Kumolys…',
+    '儲存到 Kumolys…',
   ],
   'Plein écran': [
     'Full Screen',
@@ -744,17 +809,18 @@ export const MAIN_TABLE: Record<string, string[]> = {
 
 let language = 'fr';
 
-/** Langue du système (`app.getLocale()`) : « zh-TW »/« zh-HK » → chinois traditionnel. */
+/** Langue choisie (`fr`, `zh-Hant`…) ou celle du système (`app.getLocale()`). */
 export function setMainLanguage(locale: string): void {
-  if (/^zh-(TW|HK|MO|Hant)/i.test(locale)) language = 'zh-Hant';
-  else if (/^zh/i.test(locale)) language = 'zh-Hans';
-  else language = locale.split('-')[0] ?? 'fr';
+  language = languageOfTag(locale);
 }
 
 /** Texte traduit (le français si la langue n'est pas prise en charge). */
 /** `fr` peut porter un contexte après « | » (« Annuler|édition ») : il n'est pas affiché. */
 export function tr(fr: string, vars: Record<string, string | number> = {}): string {
-  const i = (MAIN_LANGUAGES as readonly string[]).indexOf(language);
+  // Langue sans traduction des menus (latin, thaï…) : l'anglais plutôt que le français.
+  const i = (MAIN_LANGUAGES as readonly string[]).indexOf(
+    language === 'fr' || (MAIN_LANGUAGES as readonly string[]).includes(language) ? language : 'en',
+  );
   const text = (i >= 0 ? MAIN_TABLE[fr]?.[i] : undefined) ?? fr.split('|')[0]!;
   return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }

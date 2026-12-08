@@ -94,6 +94,15 @@ for (const rel of SERVER_FILES) {
   mkdirSync(path.dirname(dest), { recursive: true });
   cpSync(path.join(src, rel), dest);
 }
+// Fichiers publics de l'éditeur (polices du rendu ASS par JASSUB, logo) : servis à la racine
+// de l'interface (publicDir d'electron.vite.config.ts et vite.mobile.config.ts). Sans eux, les
+// sous-titres ne s'affichaient pas sur la vidéo (1.1.1).
+// Kozuka Gothic (police d'Adobe, propriétaire) reste hors de ce dépôt public : l'app prend
+// celle installée sur l'ordinateur, sinon la police de repli.
+cpSync(path.join(src, 'apps/web/public/substation'), path.join(out, 'apps/web/public/substation'), {
+  recursive: true,
+  filter: (f) => !/KozukaGothic/i.test(path.basename(f)),
+});
 for (const p of PACKAGES) {
   const dir = path.join(src, 'packages', p);
   cpSync(path.join(dir, 'src'), path.join(out, 'packages', p, 'src'), {

@@ -1,10 +1,27 @@
 import { app, BrowserWindow, Menu, shell, type MenuItemConstructorOptions } from 'electron';
-import { IPC, type EditorMenu, type EditorMenuItem, type MenuCommand } from '../shared/ipc';
+import {
+  EDITOR_MENU_HOOK,
+  IPC,
+  type EditorMenu,
+  type EditorMenuItem,
+  type MenuCommand,
+} from '../shared/ipc';
 import type { PreferencesSection } from '../shared/tools';
+import { APP_LANGUAGES, SYSTEM_LANGUAGE } from '../shared/languages';
+import { LOCAL_ORIGIN } from './protocol';
 import { tr } from './texts';
 
-let lastArgs:
-  [() => BrowserWindow | null, () => void, (section?: PreferencesSection) => void] | undefined;
+/** Fenêtre d'un fichier d'instance (servie par l'adresse de son instance). */
+const isInstanceWindow = (w: BrowserWindow) =>
+  !w.webContents.getURL().startsWith(`${LOCAL_ORIGIN}/`);
+
+type MenuArgs = [
+  getWindow: () => BrowserWindow | null,
+  showHome: () => void,
+  openPreferences: (section?: PreferencesSection) => void,
+  openFromKumolys: (target: BrowserWindow | null) => void,
+];
+let lastArgs: MenuArgs | undefined;
 let updateReady: string | undefined;
 
 /** Mise à jour prête : le menu le signale (« Installer la mise à jour X… »). */
@@ -12,6 +29,45 @@ export function setUpdateReady(version: string | undefined): void {
   if (version === updateReady) return;
   updateReady = version;
   if (lastArgs) buildMenu(...lastArgs);
+}
+
+/** Affichage › Langue : choix courant, langue détectée et ce qu'on fait d'un nouveau choix. */
+let languageMenu: { choice: string; system: string; pick: (choice: string) => void } | undefined;
+
+/** Langue choisie ou détectée : le menu Langue la coche (toutes les fenêtres, accueil compris). */
+export function setLanguageMenu(
+  choice: string,
+  system: string,
+  pick: (choice: string) => void,
+): void {
+  languageMenu = { choice, system, pick };
+  if (lastArgs) buildMenu(...lastArgs);
+}
+
+function languageItem(): MenuItemConstructorOptions[] {
+  if (!languageMenu) return [];
+  const { choice, system, pick } = languageMenu;
+  const systemLabel = APP_LANGUAGES.find((l) => l.code === system)?.label ?? system;
+  return [
+    {
+      label: tr('Langue'),
+      submenu: [
+        {
+          label: tr('Détecter la langue du système ({language})', { language: systemLabel }),
+          type: 'radio',
+          checked: choice === SYSTEM_LANGUAGE,
+          click: () => pick(SYSTEM_LANGUAGE),
+        },
+        { type: 'separator' },
+        ...APP_LANGUAGES.map((l): MenuItemConstructorOptions => ({
+          label: l.label,
+          type: 'radio',
+          checked: choice === l.code,
+          click: () => pick(l.code),
+        })),
+      ],
+    },
+  ];
 }
 
 /** Menus de l'éditeur publiés par chaque fenêtre (identifiant de ses webContents). */
@@ -78,8 +134,13 @@ function nativeItems(win: BrowserWindow, items: EditorMenuItem[]): MenuItemConst
       ...(item.submenu
         ? { submenu: nativeItems(win, item.submenu) }
         : {
+            // Avec un « geste de l'utilisateur » : sans lui, Chromium refuse d'ouvrir un
+            // sélecteur de fichiers (Import vidéo locale…) depuis un menu du système.
             click: () => {
-              if (!win.isDestroyed()) win.webContents.send(IPC.editorMenuSelect, item.id);
+              if (win.isDestroyed()) return;
+              void win.webContents
+                .executeJavaScript(`window.${EDITOR_MENU_HOOK}?.(${JSON.stringify(item.id)})`, true)
+                .catch(() => undefined);
             },
           }),
     });
@@ -119,12 +180,8 @@ function applyMenus(changed?: BrowserWindow): void {
 let focusHooked = false;
 
 /** Menus natifs. Les commandes de l'éditeur passent à l'interface, qui les exécute. */
-export function buildMenu(
-  getWindow: () => BrowserWindow | null,
-  showHome: () => void,
-  openPreferences: (section?: PreferencesSection) => void,
-): void {
-  lastArgs = [getWindow, showHome, openPreferences];
+export function buildMenu(...args: MenuArgs): void {
+  lastArgs = args;
   Menu.setApplicationMenu(Menu.buildFromTemplate(template(null)));
   if (process.platform === 'darwin' && !focusHooked) {
     focusHooked = true;
@@ -134,7 +191,7 @@ export function buildMenu(
 }
 
 function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
-  const [getWindow, showHome, openPreferences] = lastArgs!;
+  const [getWindow, showHome, openPreferences, openFromKumolys] = lastArgs!;
   const editor = target ? (editorMenus.get(target.webContents.id) ?? null) : null;
   const slot = (name: EditorMenu['slot']) =>
     target ? (editor ?? []).filter((m) => m.slot === name) : [];
@@ -176,6 +233,12 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
       submenu: [
         { label: tr('Nouveau'), accelerator: 'CmdOrCtrl+N', click: send('new') },
         { label: tr('Ouvrir…'), accelerator: 'CmdOrCtrl+O', click: send('open') },
+        // Fichiers des instances, ouverts dans l'éditeur de l'app (maquette 1.1.2).
+        {
+          label: tr('Ouvrir depuis Kumolys…'),
+          accelerator: 'CmdOrCtrl+Shift+O',
+          click: () => openFromKumolys(win()),
+        },
         { label: tr('Accueil'), accelerator: 'CmdOrCtrl+Shift+H', click: showHome },
         { type: 'separator' },
         // Ctrl+S et F2 enregistrent vraiment (demande d'Idriss).
@@ -185,6 +248,10 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
           accelerator: 'CmdOrCtrl+Shift+S',
           click: send('save-as'),
         },
+        // Fichier de l'ordinateur envoyé sur une instance, puis co-édité (maquette 1.1.2).
+        ...(editor && target && !isInstanceWindow(target)
+          ? [{ label: tr('Enregistrer sur Kumolys…'), click: send('save-to-kumolys') }]
+          : []),
         // Exporter juste sous « Enregistrer sous… », puis le reste du menu Fichier de l'éditeur.
         ...fromEditor('save'),
         ...(editor && slot('file').some((m) => m.items.length)
@@ -226,6 +293,8 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
       submenu: editor
         ? // Le zoom est celui de l'éditeur (Zoomer, Dézoomer, Réinitialiser le zoom).
           join(fromEditor('view'), [
+            ...languageItem(),
+            { type: 'separator' },
             { role: 'togglefullscreen', label: tr('Plein écran') },
             ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' } as const]),
           ])
@@ -253,6 +322,7 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
             },
             { type: 'separator' },
             { label: tr('Raccourcis clavier…'), click: send('shortcuts') },
+            ...languageItem(),
             { type: 'separator' },
             { role: 'resetZoom', label: tr('Taille réelle') },
             { role: 'zoomIn', label: tr('Zoom avant') },

@@ -44,6 +44,8 @@ export default defineConfig({
   },
   renderer: {
     root: 'src/renderer',
+    // Polices du rendu ASS et logo de l'éditeur, repris de Kumolys (/substation/…).
+    publicDir: resolve('kumolys/apps/web/public'),
     plugins: [react()],
     define: { __KUMOLYS_VERSION__: JSON.stringify(version) },
     resolve: {

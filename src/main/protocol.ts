@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import path from 'node:path';
 import { net, protocol, type Session } from 'electron';
-import { LOCAL_PROXIED } from '../shared/relay';
+import { INSTANCE_HEADER, LOCAL_POST, LOCAL_PROXIED } from '../shared/relay';
 
 /**
  * Toutes les fenêtres sont servies par ce protocole : `kumolys-app://substation.invalid/`
@@ -37,7 +37,24 @@ export interface InstanceAccess {
 }
 
 const PROXIED = /^\/(api|dav)\//;
-const DROP_REQUEST = ['cookie', 'origin', 'referer', 'authorization', 'host'];
+
+/**
+ * Vidéos relayées : le lecteur demande « bytes=N- » (tout le reste du fichier) et ouvre
+ * plusieurs demandes à la fois. Sur une connexion lente, chacune gardait une connexion vers
+ * l'instance jusqu'à la fin du fichier : Chromium n'en ouvre que 6 par serveur, et la vidéo
+ * comme la forme d'onde restaient bloquées (vidéo noire, 0 %). On demande donc des morceaux
+ * bornés ; le lecteur redemande la suite tout seul.
+ */
+const MEDIA = /^\/api\/v1\/(files\/\d+\/content|substation\/readable-copy\/\d+\/file)$/;
+export const MEDIA_CHUNK = 4 * 1024 * 1024;
+
+export function boundedRange(range: string | null): string | null {
+  const m = range ? /^bytes=(\d+)-$/.exec(range.trim()) : null;
+  if (!m) return range;
+  const start = Number(m[1]);
+  return `bytes=${start}-${start + MEDIA_CHUNK - 1}`;
+}
+const DROP_REQUEST = ['cookie', 'origin', 'referer', 'authorization', 'host', INSTANCE_HEADER];
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -61,6 +78,8 @@ export function handleScheme(opts: {
   access: (host: string) => InstanceAccess | undefined;
   /** Instance parcourue depuis une fenêtre de l'ordinateur (voir LOCAL_PROXIED). */
   localAccess?: () => InstanceAccess | undefined;
+  /** Instance connectée à cette adresse (en-tête INSTANCE_HEADER de l'accueil). */
+  instanceAt?: (origin: string) => InstanceAccess | undefined;
   /** Appels vers les instances (session réseau de l'app). */
   fetch: typeof fetch;
   /** Copies lisibles préparées par FFmpeg (`/__media/<jeton>`), propres à chaque hôte. */
@@ -75,9 +94,15 @@ export function handleScheme(opts: {
     }
     if (PROXIED.test(url.pathname)) {
       const local = url.host === LOCAL_HOST;
+      const wanted = req.headers.get(INSTANCE_HEADER);
+      const allowed =
+        (LOCAL_PROXIED.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) ||
+        (LOCAL_POST.test(url.pathname) && req.method === 'POST');
       const inst = local
-        ? LOCAL_PROXIED.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')
-          ? opts.localAccess?.()
+        ? allowed
+          ? wanted
+            ? opts.instanceAt?.(wanted)
+            : opts.localAccess?.()
           : undefined
         : opts.access(url.host);
       if (!inst)
@@ -93,6 +118,10 @@ export function handleScheme(opts: {
       const headers = new Headers(req.headers);
       for (const h of DROP_REQUEST) headers.delete(h);
       headers.set('Authorization', `Bearer ${inst.token}`);
+      if (req.method === 'GET' && MEDIA.test(url.pathname)) {
+        const range = boundedRange(headers.get('range'));
+        if (range) headers.set('range', range);
+      }
       const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
       const res = await opts.fetch(inst.origin + url.pathname + url.search, {
         method: req.method,
@@ -100,6 +129,8 @@ export function handleScheme(opts: {
         body: hasBody ? req.body : undefined,
         redirect: 'manual',
         bypassCustomProtocolHandlers: true,
+        // Demande abandonnée par la page (lecteur qui saute ailleurs) : on lâche l'instance.
+        signal: req.signal,
         // Corps envoyé au fil de l'eau (envoi de fichiers).
         ...(hasBody ? { duplex: 'half' } : {}),
       } as RequestInit);

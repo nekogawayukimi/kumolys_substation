@@ -2,7 +2,7 @@ import { setNativeMenuHost } from '@kumolys-web/desktop/appMenus';
 import type { WireItem, WireMenu } from '@kumolys-web/desktop/menus';
 import { t as editorText } from '@kumolys-web/apps/substation/ui/lib/i18n';
 import type { StringKey } from '@kumolys-web/apps/substation/ui/lib/i18n';
-import type { EditorMenu, EditorMenuItem } from '../../shared/ipc';
+import { EDITOR_MENU_HOOK, type EditorMenu, type EditorMenuItem } from '../../shared/ipc';
 
 /**
  * Une seule barre de menus (Idriss, 1.1.1) : les menus de l'éditeur rejoignent ceux du
@@ -56,8 +56,13 @@ function convert(items: WireItem[], drop: Set<string>): EditorMenuItem[] {
 export function toEditorMenus(menus: WireMenu[]): EditorMenu[] {
   return menus.flatMap((m): EditorMenu[] => {
     const slot = slotOf(m.label);
+    // Affichage › Langue : celle du système, commune à toutes les fenêtres (Idriss, 1.1.2).
     const drop = new Set(
-      slot === 'file' || slot === 'edit' ? DUPLICATES[slot].map((k) => editorText(k)) : [],
+      slot === 'file' || slot === 'edit'
+        ? DUPLICATES[slot].map((k) => editorText(k))
+        : slot === 'view'
+          ? [editorText('menu.language.label')]
+          : [],
     );
     const items = convert(m.items, drop);
     if (slot !== 'file') return [{ slot, label: m.label, items }];
@@ -81,6 +86,18 @@ export function installNativeMenus(): void {
   const bridge = window.kumolysDesktop;
   setNativeMenuHost({
     publish: (menus) => bridge.setEditorMenus(menus ? toEditorMenus(menus) : null),
-    onSelect: (listener) => bridge.onEditorMenu(listener),
+    onSelect: (listener) => {
+      // Appelée par le processus principal avec un geste de l'utilisateur (sélecteurs de
+      // fichiers) ; l'ancien canal reste écouté.
+      const hook = window as unknown as Record<string, unknown>;
+      hook[EDITOR_MENU_HOOK] = (id: unknown) => {
+        if (typeof id === 'string') listener(id);
+      };
+      const off = bridge.onEditorMenu(listener);
+      return () => {
+        off();
+        delete hook[EDITOR_MENU_HOOK];
+      };
+    },
   });
 }

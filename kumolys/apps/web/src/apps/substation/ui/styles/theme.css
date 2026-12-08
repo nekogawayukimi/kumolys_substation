@@ -962,6 +962,9 @@ body {
   position: absolute;
   inset: 0;
   padding: 4px;
+  /* Les panneaux d'un onglet caché restent dans le document (rendu « always ») et
+     dépassaient sous la fenêtre : la page entière défilait et cachait les panneaux du haut. */
+  overflow: hidden;
   /* Les séparateurs et panneaux flottants de dockview ont leurs propres z-index : ils restent
      sous les fenêtres de l'éditeur (modales, menus). */
   isolation: isolate;
