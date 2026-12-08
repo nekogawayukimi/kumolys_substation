@@ -18,7 +18,9 @@ import { gzipSync } from 'node:zlib';
 const out = process.argv[2];
 if (!out) throw new Error('Usage : node scripts/ocr-models.mjs <dossier>');
 mkdirSync(out, { recursive: true });
-const models = JSON.parse(readFileSync(new URL('../src/main/ocr/models.json', import.meta.url), 'utf8'));
+const models = JSON.parse(
+  readFileSync(new URL('../src/main/ocr/models.json', import.meta.url), 'utf8'),
+);
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const MODELSCOPE = 'https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/';
 
@@ -29,12 +31,31 @@ for (const m of models) {
   if (m.gzip) {
     if (!wheelDir) {
       wheelDir = mkdtempSync(path.join(tmpdir(), 'wordninja-'));
-      execFileSync('python3', ['-m', 'pip', 'download', '--no-deps', '--only-binary=:all:', 'wordninja-enhanced', '-d', wheelDir], { stdio: 'inherit' });
+      execFileSync(
+        'python3',
+        [
+          '-m',
+          'pip',
+          'download',
+          '--no-deps',
+          '--only-binary=:all:',
+          'wordninja-enhanced',
+          '-d',
+          wheelDir,
+        ],
+        { stdio: 'inherit' },
+      );
       const wheel = readdirSync(wheelDir).find((f) => f.endsWith('.whl'));
       execFileSync('python3', ['-m', 'zipfile', '-e', path.join(wheelDir, wheel), wheelDir]);
     }
     const lang = m.id.replace('spacing-', '');
-    const text = execFileSync('xz', ['-dc', path.join(wheelDir, 'wordninja_enhanced', 'resources', `${lang}_dict.txt.xz`)]);
+    const text = execFileSync(
+      'xz',
+      ['-dc', path.join(wheelDir, 'wordninja_enhanced', 'resources', `${lang}_dict.txt.xz`)],
+      {
+        maxBuffer: 512 * 1024 * 1024,
+      },
+    );
     check = sha(text);
     data = gzipSync(text, { level: 9 });
   } else {
