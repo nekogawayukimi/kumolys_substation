@@ -131,7 +131,10 @@ for (const p of PACKAGES) {
     }
   }
   const dest = path.join(out, 'apps/web/src/desktop-dialogs.css');
-  writeFileSync(dest, `/* Extrait de apps/web/src/styles.css par scripts/sync-kumolys.mjs : ne pas modifier. */\n${rules.join('\n')}\n`);
+  writeFileSync(
+    dest,
+    `/* Extrait de apps/web/src/styles.css par scripts/sync-kumolys.mjs : ne pas modifier. */\n${rules.join('\n')}\n`,
+  );
   console.log(`${rules.length} règles de styles.css reprises pour les boîtes de dialogue.`);
 }
 const commit = execFileSync('git', ['-C', src, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();

@@ -14,7 +14,15 @@
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -54,8 +62,11 @@ for (const target of targets) {
     continue;
   }
   const file = `ffmpeg-n${FFMPEG_BRANCH}-latest-${t.name}-lgpl-${FFMPEG_BRANCH}.${t.ext}`;
-  const line = sums.split('\n').find((l) => l.trim().endsWith(` ${file}`) || l.trim().endsWith(`*${file}`));
-  if (!line) throw new Error(`${file} absent de checksums.sha256 (FFMPEG_BRANCH=${FFMPEG_BRANCH} ?)`);
+  const line = sums
+    .split('\n')
+    .find((l) => l.trim().endsWith(` ${file}`) || l.trim().endsWith(`*${file}`));
+  if (!line)
+    throw new Error(`${file} absent de checksums.sha256 (FFMPEG_BRANCH=${FFMPEG_BRANCH} ?)`);
   const expected = line.trim().split(/\s+/)[0];
   console.log(`Téléchargement de ${file}…`);
   const data = await download(`${RELEASE}/${file}`);

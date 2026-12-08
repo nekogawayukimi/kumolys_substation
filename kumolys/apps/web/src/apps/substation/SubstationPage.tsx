@@ -29,10 +29,12 @@ interface Props {
   path: string;
   /** Nom du fichier (un fichier partagé seul a pour chemin « / »). */
   name: string;
+  /** Retour à l'accueil (Kumolys Substation pour Android et ordinateur). */
+  onClose?: () => void;
 }
 
 /** Page Substation : compte du bureau, puis fichier ouvert en co-édition. */
-export function SubstationPage({ space, path, name }: Props) {
+export function SubstationPage({ space, path, name, onClose }: Props) {
   const { t } = useT();
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
   useEffect(() => {
@@ -65,6 +67,7 @@ export function SubstationPage({ space, path, name }: Props) {
       path={path}
       name={name || baseName(path)}
       user={user}
+      onClose={onClose}
     />
   );
 }
@@ -92,7 +95,7 @@ function statusText(state: CollabState, canWrite: boolean, saving: boolean): str
   return state.dirty ? N_('Modifications non enregistrées') : N_('Enregistré');
 }
 
-function SubstationFile({ space, path, name, user }: Props & { user: SessionUser }) {
+function SubstationFile({ space, path, name, user, onClose }: Props & { user: SessionUser }) {
   const { t } = useT();
   const { session, state, canWrite, others } = useCollabDoc(space, path);
   const [saving, setSaving] = useState(false);
@@ -208,9 +211,10 @@ function SubstationFile({ space, path, name, user }: Props & { user: SessionUser
               avatarVersion: user.avatarVersion ?? null,
             },
             save: () => save(session, reader),
+            onClose,
           }
         : null,
-    [session, reader, canWrite, space, path, name, user, save],
+    [session, reader, canWrite, space, path, name, user, save, onClose],
   );
 
   const toolbarSlot = useToolbarSlot();

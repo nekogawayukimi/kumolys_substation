@@ -15,6 +15,8 @@ export interface SubstationEnv {
   user: { id: number; displayName: string; isAdmin: boolean; avatarVersion?: string | null };
   /** Écrit le projet dans le fichier (Ctrl+S, enregistrement automatique). */
   save: () => Promise<void>;
+  /** Retour à l'accueil (app Android et de bureau) ; absent dans le cloud. */
+  onClose?: () => void;
 }
 
 export const SubstationContext = createContext<SubstationEnv | null>(null);
