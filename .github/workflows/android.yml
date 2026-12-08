@@ -18,6 +18,11 @@ on:
       - 'scripts/android-smoke.mjs'
       - '.github/workflows/android.yml'
   workflow_dispatch:
+    inputs:
+      publier:
+        description: Publier la version de package.json (crée l'étiquette android-vX.Y.Z)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -120,6 +125,7 @@ jobs:
     if: always() && needs.apk.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4 # version de package.json
       - uses: actions/download-artifact@v4
         with:
           path: dl
@@ -144,13 +150,16 @@ jobs:
           gh release create android-dev dl/apk/*.apk -R "$GITHUB_REPOSITORY" --prerelease \
             --target "$GITHUB_SHA" --title "Kumolys Substation pour Android (essai)" \
             --notes "APK construite depuis main (${GITHUB_SHA::7}). À installer à la main : Paramètres › Sécurité › Installer des applis inconnues."
-      - name: Version (étiquette android-v*)
-        if: startsWith(github.ref, 'refs/tags/android-v')
+      - name: Version (étiquette android-v*, ou « publier » coché)
+        if: startsWith(github.ref, 'refs/tags/android-v') || inputs.publier
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            GITHUB_REF_NAME="android-v$(jq -r .version package.json)"
+          fi
           # Version publique : l'APK signée seulement (l'APK de débogage reste dans android-dev).
           APK=$(ls dl/apk/*.apk | grep -v -- -debug.apk || true)
           test -n "$APK" || { echo "APK signée absente : secrets KUMOLYS_ANDROID_KEY_*"; exit 1; }
-          gh release create "$GITHUB_REF_NAME" $APK -R "$GITHUB_REPOSITORY" \
+          gh release create "$GITHUB_REF_NAME" $APK -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Kumolys Substation pour Android ${GITHUB_REF_NAME#android-v}" --generate-notes

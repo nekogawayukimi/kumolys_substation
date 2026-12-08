@@ -4,7 +4,8 @@
 # et publie le tout sur GitHub Releases.
 #
 # Lancement : pousser une étiquette vX.Y.Z (la même version que package.json), avec les notes
-# de version dans release-notes/X.Y.Z.md (et X.Y.Z.en.md facultatif).
+# de version dans release-notes/X.Y.Z.md (et X.Y.Z.en.md facultatif). Ou bien, depuis l'onglet
+# Actions : « Run workflow » sur main avec « publier » coché, qui crée l'étiquette vX.Y.Z.
 #
 # Secrets du dépôt : KUMOLYS_UPDATE_KEY (clé privée Ed25519, PEM), SIGNPATH_API_TOKEN.
 # Variables du dépôt : SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG,
@@ -15,6 +16,11 @@ on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      publier:
+        description: Publier la version de package.json (crée l'étiquette vX.Y.Z sur ce commit)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -114,6 +120,7 @@ jobs:
 
   publish:
     needs: [mac, linux, windows]
+    if: github.event_name == 'push' || inputs.publier
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -129,7 +136,9 @@ jobs:
           KUMOLYS_UPDATE_KEY: ${{ secrets.KUMOLYS_UPDATE_KEY }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          test "v$VERSION" = "${GITHUB_REF_NAME}" || { echo "Étiquette ${GITHUB_REF_NAME} ≠ v$VERSION"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            test "v$VERSION" = "${GITHUB_REF_NAME}" || { echo "Étiquette ${GITHUB_REF_NAME} ≠ v$VERSION"; exit 1; }
+          fi
           EN=release-notes/$VERSION.en.md; [ -f "$EN" ] || EN=
           node scripts/update-manifest.mjs dist-release "release-notes/$VERSION.md" $EN
       - name: Publier sur GitHub Releases
@@ -137,6 +146,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          gh release create "v$VERSION" dist-release/* \
+          gh release create "v$VERSION" dist-release/* --target "$GITHUB_SHA" \
             --title "Kumolys Substation $VERSION" \
             --notes-file "release-notes/$VERSION.md"
