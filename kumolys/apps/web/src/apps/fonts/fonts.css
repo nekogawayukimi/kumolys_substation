@@ -496,16 +496,21 @@
 }
 
 /* Import depuis l'Administration : par-dessus toute la fenêtre. */
+/*
+ * Import depuis l'Administration (Kumolys 1.0.8) : la fenêtre de confirmation reste DANS la
+ * fenêtre de l'Administration (calque sur toute la fenêtre), au lieu d'être centrée sur l'écran
+ * et de passer sous la fenêtre ou à côté d'elle.
+ */
 .kfont-admin-import {
   --kfont-accent: #8f72e6;
   --kfont-accent-soft: rgb(143 114 230 / 20%);
 
-  position: fixed;
+  position: absolute;
   z-index: 50;
   inset: 0;
   background: transparent;
 }
 
 .kfont-admin-import > .kfont-modal {
-  position: fixed;
+  position: absolute;
 }
