@@ -1,7 +1,14 @@
 import { capabilities } from '@kumolys-web/apps/media/caps';
-import { setSubstationHost, type HostAiSettings } from '@kumolys-web/apps/substation/hostServices';
+import {
+  setSubstationHost,
+  type HostAiSettings,
+  type HostOcr,
+  type HostOcrSource,
+} from '@kumolys-web/apps/substation/hostServices';
 import { apiFetch } from '@kumolys-web/apps/substation/ui/lib/http';
 import { tNow } from '@kumolys-web/i18n';
+import { OCR_LANGUAGES, SPACING_LANGUAGES } from '../../shared/ocr';
+import { MODELS, requiredModels } from '../../shared/ocrModels';
 import type { EncoderInfo } from '../../shared/tools';
 
 /**
@@ -112,6 +119,7 @@ export function installSubstationHost(options: { instance: boolean }): void {
           onAbort(signal),
         ),
     },
+    ...(bridge.ocrSupported ? { ocr: ocrHost() } : {}),
     ai: {
       settings: async (): Promise<HostAiSettings> => {
         const remote = await useInstance();
@@ -162,4 +170,153 @@ export function accelerationLabel(id: string, gpuName: string | null): string {
     default:
       return id;
   }
+}
+
+/** Nom lisible d'une accélération de l'OCR (ONNX Runtime). */
+export function ocrAccelerationLabel(id: string, gpuName: string | null): string {
+  switch (id) {
+    case 'dml':
+      return gpuName ? `DirectML (${gpuName})` : 'DirectML';
+    case 'coreml':
+      return 'Core ML';
+    case 'cpu':
+      return tNow('Processeur');
+    default:
+      return id;
+  }
+}
+
+/** Requêtes vers l'instance de la fenêtre (relayées avec le jeton de l'appareil). */
+async function instanceJson<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.method && init.method !== 'GET') headers.set('X-Kumolys-Request', '1');
+  const res = await fetch(url, { ...init, headers });
+  const body = (await res.json().catch(() => null)) as
+    (T & { error?: { message?: string } }) | null;
+  if (!res.ok) throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
+  return body as T;
+}
+
+/**
+ * Nouveau sous-titre à côté d'une vidéo de l'instance : dossier de la vidéo (pour qui la
+ * voit), fichier créé sans écraser (« Épisode 12 (2).ass »), puis son contenu.
+ */
+async function saveBesideOnInstance(
+  fileId: number,
+  extension: 'ass' | 'srt',
+  text: string,
+): Promise<string> {
+  const place = await instanceJson<{ space: string; folder: string; name: string }>(
+    `/api/v1/files/${fileId}/place`,
+  );
+  const base = place.name.replace(/\.[^.]+$/, '');
+  const folder = place.folder.endsWith('/') ? place.folder : `${place.folder}/`;
+  const entry = await instanceJson<{ id: number; name: string }>('/api/v1/files/new', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      space: place.space,
+      path: `${folder}${base}.${extension}`,
+      kind: extension,
+    }),
+  });
+  await instanceJson(`/api/v1/files/${entry.id}/content`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    body: text,
+  });
+  return entry.name;
+}
+
+function ocrHost(): HostOcr {
+  const languages: Record<string, string> = { ...OCR_LANGUAGES };
+  const sizes = new Map(MODELS.map((m) => [m.id, m.size]));
+  const toInput = (source: HostOcrSource) => source;
+  return {
+    info: async () => {
+      const s = await bridge.ocrStatus();
+      if (!s.available) throw new Error(tNow('FFmpeg est introuvable.'));
+      const installed = s.models.filter((m) => m.installed).map((m) => m.id);
+      return {
+        languages,
+        accelerations: [
+          {
+            id: 'auto',
+            label: tNow('Automatique : {name}', {
+              name: ocrAccelerationLabel(s.auto, s.gpuName),
+            }),
+          },
+          ...s.accelerations.map((id) => ({ id, label: ocrAccelerationLabel(id, s.gpuName) })),
+        ],
+        acceleration: s.acceleration,
+        installed,
+        modelsFor: (lang, o) => {
+          try {
+            return requiredModels(lang, o.server, o.angle, o.spacing).map((id) => ({
+              id,
+              size: sizes.get(id) ?? 0,
+            }));
+          } catch {
+            return [];
+          }
+        },
+        spacingLanguages: Object.keys(SPACING_LANGUAGES),
+      };
+    },
+    probe: (source) => bridge.ocrProbe(toInput(source)),
+    frame: (source, timeMs) => bridge.ocrFrame(toInput(source), timeMs),
+    run: async (request, onProgress, signal) => {
+      const lines = await bridge.ocrRun(
+        {
+          source: toInput(request.source),
+          lang: request.lang,
+          mode: request.mode,
+          zones: request.zones.map((z) => ({
+            x: z.x,
+            y: z.y,
+            width: z.width,
+            height: z.height,
+            position: z.position,
+            ...(z.alignment ? { alignment: z.alignment as never } : {}),
+          })),
+          startMs: request.startMs,
+          ...(request.endMs !== undefined ? { endMs: request.endMs } : {}),
+          postProcessing: request.postProcessing,
+          acceleration: request.acceleration,
+          advanced: request.advanced,
+        },
+        (p) =>
+          onProgress({
+            stage: p.stage,
+            ratio: p.ratio,
+            positionMs: p.position,
+            durationMs: p.duration,
+            framesRead: p.framesRead,
+            framesKept: p.framesKept,
+            lines: p.lines,
+            backend: p.backend ? ocrAccelerationLabel(p.backend, null) : undefined,
+            etaSeconds: p.etaSeconds,
+            preview: p.preview?.map((x) => ({
+              startMs: x.line.start,
+              text: x.line.text,
+              zone: x.line.zone,
+              thumbnail: x.thumbnail ? `data:image/png;base64,${x.thumbnail}` : undefined,
+            })),
+          }),
+        onAbort(signal),
+      );
+      return lines.map((l) => ({ startMs: l.start, endMs: l.end, text: l.text, zone: l.zone }));
+    },
+    saveBeside: (source, extension, text) =>
+      source.kind === 'file'
+        ? bridge.ocrSaveBeside(source.file, extension, text)
+        : saveBesideOnInstance(source.fileId, extension, text),
+    chooseFolder: () => bridge.ocrChooseFolder(),
+    keepAwake: () => {
+      const id = bridge.ocrKeepAwake();
+      return () => void id.then((n) => bridge.ocrRelease(n));
+    },
+    sleep: () => bridge.ocrSleep(),
+    openSettings: () => bridge.openPreferences('ocr'),
+  };
 }

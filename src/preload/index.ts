@@ -8,7 +8,12 @@ import {
   type OpenedFile,
   type UpdateState,
 } from '../shared/ipc';
-import { TOOLS_IPC as T, type OnAbort, type ToolsBridge } from '../shared/tools';
+import {
+  TOOLS_IPC as T,
+  type OnAbort,
+  type ToolsBridge,
+  type WhisperSourceInput,
+} from '../shared/tools';
 
 function listen<T>(channel: string, listener: (value: T) => void): () => void {
   const fn = (_e: unknown, value: T) => listener(value);
@@ -66,6 +71,13 @@ function pathOf(file: File): string {
   return p;
 }
 
+/** Vidéo ou son à lire : chemin d'un fichier choisi, ou numéro d'un fichier d'instance. */
+function sourceOf(source: WhisperSourceInput) {
+  return source.kind === 'file'
+    ? { kind: 'file', path: pathOf(source.file) }
+    : { kind: 'kumolys', fileId: source.fileId };
+}
+
 const tools: ToolsBridge = {
   mediaStatus: () => call(T.mediaStatus),
   mediaPrepare: (file, caps, onProgress, onAbort) =>
@@ -78,17 +90,26 @@ const tools: ToolsBridge = {
   clearCache: () => call(T.clearCache),
   openCacheFolder: () => ipcRenderer.send(T.openCache),
   whisperStatus: () => call(T.whisperStatus),
-  whisperTranscribe: (input, onEvent, onAbort) => {
-    const source =
-      input.source.kind === 'file'
-        ? { kind: 'file', path: pathOf(input.source.file) }
-        : { kind: 'kumolys', fileId: input.source.fileId };
-    return job(T.whisperTranscribe, onEvent, onAbort, { ...input, source });
-  },
+  whisperTranscribe: (input, onEvent, onAbort) =>
+    job(T.whisperTranscribe, onEvent, onAbort, { ...input, source: sourceOf(input.source) }),
   whisperDownload: (id, onProgress, onAbort) => job(T.whisperDownload, onProgress, onAbort, id),
   whisperRemove: (id) => call(T.whisperRemove, id),
   whisperAddModel: () => call(T.whisperAdd),
   setWhisperAcceleration: (id) => call(T.whisperAccel, id),
+  ocrSupported: true,
+  ocrStatus: () => call(T.ocrStatus),
+  ocrProbe: (source) => call(T.ocrProbe, sourceOf(source)),
+  ocrFrame: (source, timeMs) => call(T.ocrFrame, sourceOf(source), timeMs),
+  ocrRun: (input, onProgress, onAbort) =>
+    job(T.ocrRun, onProgress, onAbort, { ...input, source: sourceOf(input.source) }),
+  ocrDownload: (id, onProgress, onAbort) => job(T.ocrDownload, onProgress, onAbort, id),
+  ocrRemove: (id) => call(T.ocrRemove, id),
+  setOcrAcceleration: (id) => call(T.ocrAccel, id),
+  ocrSaveBeside: (video, extension, text) => call(T.ocrSave, pathOf(video), extension, text),
+  ocrChooseFolder: () => call(T.ocrFolder),
+  ocrKeepAwake: () => call(T.ocrAwake),
+  ocrRelease: (id) => ipcRenderer.send(T.ocrRelease, id),
+  ocrSleep: () => ipcRenderer.send(T.ocrSleep),
   aiStatus: () => call(T.aiStatus),
   setAiPrefs: (prefs) => call(T.aiPrefs, prefs),
   setAiKey: (key) => call(T.aiKey, key),

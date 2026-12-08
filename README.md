@@ -10,6 +10,7 @@
 - Se connecte à une **instance Kumolys** : ouverture et **co-édition en temps réel** des fichiers personnels, de groupe, partagés et des dossiers serveur. Une connexion à une instance au moins tous les 6 mois est nécessaire pour utiliser l'application.
 - Lecteur vidéo avec **FFmpeg embarqué** (H.264, H.265, AV1, VP9, AC-3, DTS, Opus, AAC, PCM, MP4) et forme d'onde.
 - **Whisper en local**, avec la puissance de l'ordinateur, pour la transcription.
+- **OCR des sous-titres incrustés** (reprise de [VideOCR](https://github.com/timminator/VideOCR)) : une ou deux zones, réglages de VideOCR, file d'attente ; PaddleOCR tourne sur l'ordinateur.
 - **Traduction par IA**, la clé d'API étant gardée dans le trousseau du système.
 - **Panneaux déplaçables** (dispositions Classique, Calage, Positionnement, Relecture) et **panneau ASS** de positionnement interactif sur la vidéo.
 - Raccourcis de Moetomo et d'Aegisub, personnalisables (profils, import de `hotkey.json`).
@@ -52,6 +53,22 @@ Ces programmes sont des exécutables séparés, lancés par l'app ; ils gardent 
 | [FFmpeg](https://ffmpeg.org) (ffmpeg, ffprobe)                       | lecture de tous les formats vidéo et audio, copies lisibles, forme d'onde, son pour Whisper | **LGPL 2.1 ou ultérieure** : build sans `--enable-gpl` ni `--enable-nonfree`, donc sans libx264/libx265 | Windows et Linux : [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) (build `lgpl`, somme SHA-256 vérifiée) ; macOS : compilé depuis [ffmpeg.org](https://ffmpeg.org/download.html) par `scripts/build-ffmpeg-macos.sh` |
 | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (whisper-cli) | transcription locale                                                                        | **MIT**                                                                                                 | compilé par `scripts/build-whisper.sh` (variantes processeur, Metal, CUDA, Vulkan)                                                                                                                                                |
 | Modèles Whisper (ggml)                                               | téléchargés à la demande, jamais inclus dans l'installateur                                 | **MIT** (OpenAI Whisper)                                                                                | [huggingface.co/ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp), empreinte SHA-1 publiée par whisper.cpp vérifiée                                                                                            |
+
+### OCR des sous-titres incrustés
+
+L'OCR reprend l'algorithme de [VideOCR](https://github.com/timminator/VideOCR) (**MIT**, © timminator),
+réécrit en TypeScript ; son interface (PySimpleGUI) et le mode Google Lens ne sont pas repris.
+
+| Composant                                                                                                                                           | Rôle                                                           | Licence                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------- |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) (`onnxruntime-node`, DirectML sous Windows)                                                | exécute les modèles PaddleOCR                                  | **MIT**                                                        |
+| Modèles [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv6 / PP-OCRv5, conversion ONNX [RapidOCR](https://github.com/RapidAI/RapidOCR) | détection et reconnaissance du texte, téléchargés à la demande | **Apache-2.0**                                                 |
+| Dictionnaires de [wordninja-enhanced](https://github.com/timminator/wordninja-enhanced)                                                             | espaces manquants (anglais, français, allemand…)               | **MIT** ; listes de mots du Leipzig Corpora Collection (CC BY) |
+| [opencc-js](https://github.com/nk2028/opencc-js)                                                                                                    | chinois traditionnel → simplifié                               | **MIT** et **Apache-2.0** (dictionnaires OpenCC)               |
+
+Les modèles sont copiés dans la version publiée `ocr-models-1` du dépôt (action « Publier les
+modèles OCR », `.github/workflows/ocr-models.yml`) ; l'app vérifie leur empreinte SHA-256 et
+prend l'original sur ModelScope si la copie manque.
 
 Les textes de licence sont copiés à côté des programmes (`FFMPEG-LICENSE.txt`, `WHISPER-LICENSE.txt`)
 et l'adresse exacte des sources utilisées dans `FFMPEG-SOURCE.txt`. Les copies vidéo H.264 passent

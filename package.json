@@ -36,6 +36,8 @@
     "hls.js": "^1.7.4",
     "jassub": "^2.5.38",
     "mediabunny": "^1.66.5",
+    "onnxruntime-node": "^1.31.1",
+    "opencc-js": "^1.4.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "socket.io-client": "^4.8.4",

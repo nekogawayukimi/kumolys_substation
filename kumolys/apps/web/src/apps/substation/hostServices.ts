@@ -125,10 +125,127 @@ export interface HostAi {
   openSettings(): void;
 }
 
+/** Vidéo dont on lit le texte incrusté (mêmes sources que Whisper). */
+export type HostOcrSource = HostWhisperSource;
+
+export interface HostOcrInfo {
+  /** Langues de PaddleOCR (codes de VideOCR) → code BCP 47 pour afficher leur nom. */
+  languages: Record<string, string>;
+  /** Accélérations possibles sur cet ordinateur (« auto » en premier). */
+  accelerations: { id: string; label: string }[];
+  acceleration: string;
+  /** Modèles déjà téléchargés (identifiants). */
+  installed: string[];
+  /** Modèles nécessaires pour une langue et des options, avec leur taille en octets. */
+  modelsFor(
+    lang: string,
+    options: { server: boolean; angle: boolean; spacing: boolean },
+  ): { id: string; size: number }[];
+  /** Langues où l'option « espaces manquants » existe. */
+  spacingLanguages: string[];
+}
+
+export interface HostOcrVideo {
+  /** Taille de l'image affichée (pixels carrés). */
+  width: number;
+  height: number;
+  durationMs: number;
+  fps: number;
+}
+
+export type HostOcrPosition = 'center' | 'left' | 'right' | 'any';
+
+export interface HostOcrZone {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  position: HostOcrPosition;
+  /** \an1 à \an9, absent : aucune balise. */
+  alignment?: number;
+}
+
+/** Réglages avancés : ceux de VideOCR, mêmes valeurs par défaut. */
+export interface HostOcrAdvanced {
+  framesToSkip: number;
+  ssimThreshold: number;
+  brightnessThreshold: number | null;
+  ocrImageMaxWidth: number;
+  disableStitching: boolean;
+  confThreshold: number;
+  useAngleCls: boolean;
+  useServerModel: boolean;
+  normalizeToSimplifiedChinese: boolean;
+  simThreshold: number;
+  maxMergeGap: number;
+  minSubtitleDuration: number;
+  snapToFrames: boolean;
+  saveOcrImages: boolean;
+  /** Dossier choisi pour les images de contrôle (jeton de l'hôte). */
+  ocrImagesDir?: string;
+}
+
+export interface HostOcrRequest {
+  source: HostOcrSource;
+  lang: string;
+  mode: 'one' | 'two' | 'full';
+  zones: HostOcrZone[];
+  startMs: number;
+  endMs?: number;
+  postProcessing: boolean;
+  acceleration: string;
+  advanced: HostOcrAdvanced;
+}
+
+export interface HostOcrLine {
+  startMs: number;
+  endMs: number;
+  text: string;
+  zone: number;
+}
+
+export interface HostOcrProgress {
+  stage: 'models' | 'frames' | 'text' | 'done';
+  ratio: number;
+  positionMs?: number;
+  durationMs?: number;
+  framesRead?: number;
+  framesKept?: number;
+  /** Lignes trouvées jusqu'ici. */
+  lines?: number;
+  /** Accélération réellement utilisée. */
+  backend?: string;
+  etaSeconds?: number;
+  preview?: { startMs: number; text: string; zone: number; thumbnail?: string }[];
+}
+
+export interface HostOcr {
+  info(): Promise<HostOcrInfo>;
+  probe(source: HostOcrSource): Promise<HostOcrVideo>;
+  /** Image de la vidéo à cet instant (adresse affichable). */
+  frame(source: HostOcrSource, timeMs: number): Promise<string>;
+  run(
+    request: HostOcrRequest,
+    onProgress: (p: HostOcrProgress) => void,
+    signal: AbortSignal,
+  ): Promise<HostOcrLine[]>;
+  /** Écrit un nouveau fichier à côté de la vidéo (sans en écraser un) ; rend son nom. */
+  saveBeside(source: HostOcrSource, extension: 'ass' | 'srt', text: string): Promise<string>;
+  /** Boîte « Choisir un dossier » ; rend un jeton et un nom affichable, ou null. */
+  chooseFolder(): Promise<{ token: string; label: string } | null>;
+  /** Empêche la mise en veille pendant un travail (renvoie de quoi la rétablir). */
+  keepAwake(): () => void;
+  /** Met l'ordinateur en veille (fin de la file d'attente). */
+  sleep(): void;
+  openSettings(): void;
+}
+
 export interface SubstationHostServices {
   media?: HostMedia;
   whisper?: HostWhisper;
   ai?: HostAi;
+  /** OCR des sous-titres incrustés (reprise de VideOCR), app pour ordinateur seulement. */
+  ocr?: HostOcr;
 }
 
 let services: SubstationHostServices = {};

@@ -11,7 +11,16 @@ files:
   - out/**
   - package.json
   - '!**/*.map'
+  # OCR des sous-titres : ONNX Runtime seulement pour ce système et ce processeur (release.yml
+  # construit chaque architecture sur sa machine), sans les modules CUDA/TensorRT (300 Mo,
+  # inutilisés : l'OCR tourne sur le processeur sous Linux).
+  - '!node_modules/onnxruntime-node/bin/napi-v6/**'
+  - node_modules/onnxruntime-node/bin/napi-v6/${platform}/${arch}/**
+  - '!node_modules/onnxruntime-node/bin/napi-v6/**/libonnxruntime_providers_{cuda,tensorrt}.so'
 asar: true
+# Bibliothèques natives d'ONNX Runtime : chargées hors de l'archive asar.
+asarUnpack:
+  - node_modules/onnxruntime-node/**
 # FFmpeg et whisper.cpp de ce système (scripts/fetch-binaries.mjs, build-*.sh), lus par
 # src/main/tools/setup.ts dans process.resourcesPath/bin.
 extraResources:
