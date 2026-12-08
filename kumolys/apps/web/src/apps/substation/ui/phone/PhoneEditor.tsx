@@ -295,8 +295,7 @@ function TagBar({ disabled }: { disabled: boolean }) {
     const { selectionStart: a, selectionEnd: b, value } = area;
     const next = value.slice(0, a) + open + value.slice(a, b) + close + value.slice(b);
     // Même chemin qu'une frappe au clavier : l'éditeur prévisualise puis enregistre à la sortie.
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-    setter?.call(area, next);
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(area, next);
     area.dispatchEvent(new Event('input', { bubbles: true }));
     area.focus();
     const caret = b + open.length + (close ? close.length : 0);

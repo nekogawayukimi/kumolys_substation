@@ -16,6 +16,8 @@ const bridge = window.kumolysDesktop;
 const LOCAL_AUTHOR = 'Kumolys Substation';
 /** Fichiers de l'appareil : enregistrement automatique, comme dans le cloud. */
 const AUTOSAVE_MS = 10_000;
+/** Copie de secours, comme sur ordinateur (Android peut fermer l'app à tout moment). */
+const BACKUP_INTERVAL_MS = 10_000;
 
 interface OpenFile {
   doc: LocalDocument;
@@ -41,8 +43,12 @@ export function MobileApp() {
   const show = useCallback((opened: OpenedFile) => {
     try {
       const doc = new LocalDocument(opened.name, opened.text, LOCAL_AUTHOR, nextId++);
+      if (opened.recovered) {
+        doc.revision++;
+        doc.setDirty(true);
+      }
       fileRef.current?.doc.destroy();
-      setFile({ doc, token: opened.token });
+      setFile({ doc, token: opened.token || null });
       setError(null);
     } catch (err) {
       setError(errorText(err));
@@ -51,7 +57,7 @@ export function MobileApp() {
 
   const open = useCallback(async () => {
     try {
-      const opened = await bridge.openFile();
+      const opened = await bridge.openFile(false);
       if (opened) show(opened);
     } catch (err) {
       setError(errorText(err));
@@ -116,6 +122,16 @@ export function MobileApp() {
     setFile(null);
   }, [save, t]);
 
+  const usable = licenceUsable(licence);
+  // Fichier rouvert depuis une copie de secours (app fermée avant l'enregistrement).
+  useEffect(() => {
+    if (!usable) return;
+    void bridge.takePendingFile().then(
+      (f) => f && show(f),
+      (err: unknown) => setError(errorText(err)),
+    );
+  }, [usable, show]);
+
   // Enregistrement automatique des fichiers de l'appareil déjà enregistrés une fois.
   useEffect(() => {
     if (!file?.token) return;
@@ -154,7 +170,7 @@ export function MobileApp() {
   }, [save]);
 
   if (licence === null) return null;
-  if (!licenceUsable(licence)) return <LoginScreen licence={licence} />;
+  if (!usable) return <LoginScreen licence={licence} />;
   if (file)
     return (
       <MobileEditor key={file.doc.fileId} file={file} save={save} close={close} error={error} />
@@ -194,7 +210,7 @@ export function MobileApp() {
       onOpen={() => void open()}
       onSettings={() => setScreen('settings')}
       onOpenRecent={(id) =>
-        void bridge.openRecent(id).then(
+        void bridge.openRecent(id, false).then(
           (f) => f && show(f),
           (err: unknown) => setError(errorText(err)),
         )
@@ -370,7 +386,23 @@ function MobileEditor({
     [file, save, close],
   );
   useEffect(() => {
-    bridge.setDocumentState(`${dirty ? '• ' : ''}${file.doc.name}`, dirty);
+    bridge.setDocumentState(file.doc.name, dirty, file.token ?? 'new');
+  }, [file, dirty]);
+  // Copie de secours toutes les 10 s pendant des modifications, effacée une fois enregistré.
+  useEffect(() => {
+    const { doc } = file;
+    if (!dirty) {
+      bridge.backup(doc.name, null);
+      return;
+    }
+    let saved = -1;
+    const write = () => {
+      if (doc.revision === saved || !doc.isDirty()) return;
+      saved = doc.revision;
+      bridge.backup(doc.name, doc.serialize());
+    };
+    const timer = window.setInterval(write, BACKUP_INTERVAL_MS);
+    return () => window.clearInterval(timer);
   }, [file, dirty]);
   return (
     <SubstationContext.Provider value={env}>

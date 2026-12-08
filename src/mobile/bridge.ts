@@ -40,6 +40,7 @@ const LOGIN_PAGE = (title: string, body: string, back: string) => `<!DOCTYPE htm
 </body></html>`;
 
 let loginAbort: (() => void) | null = null;
+const BACKUP_KEY = 'kumolys-substation.backup';
 const licenceListeners = new Set<(l: LicenceInfo) => void>();
 const instanceListeners = new Set<(l: InstanceSummary[]) => void>();
 instances.subscribe(() => {
@@ -84,8 +85,24 @@ export function createMobileBridge(tr: (text: string) => string): DesktopBridge 
       const { document: doc } = await KumolysNative.pickDocument();
       return doc ? remember(doc.uri, doc.name, doc.data) : null;
     },
+    /** Copie de secours laissée par un lancement interrompu (app fermée par Android…). */
     async takePendingFile() {
-      return null;
+      const raw = localStorage.getItem(BACKUP_KEY);
+      if (!raw) return null;
+      localStorage.removeItem(BACKUP_KEY);
+      try {
+        const b = JSON.parse(raw) as { name: string; text: string };
+        return { token: '', name: b.name, text: b.text, encoding: 'utf-8', recovered: true };
+      } catch {
+        return null;
+      }
+    },
+    newWindow() {
+      // Une seule fenêtre sur Android : l'accueil crée le fichier lui-même.
+    },
+    backup(name, text) {
+      if (text === null) localStorage.removeItem(BACKUP_KEY);
+      else localStorage.setItem(BACKUP_KEY, JSON.stringify({ name, text, at: Date.now() }));
     },
     async saveFile(token, text) {
       const f = opened.get(token);

@@ -10,7 +10,6 @@ const config: CapacitorConfig = {
     // Kumolys avec un jeton d'appareil (jamais un cookie).
     allowMixedContent: false,
     captureInput: true,
-    webContentsDebuggingEnabled: false,
   },
   server: { androidScheme: 'https', hostname: 'localhost' },
 };
