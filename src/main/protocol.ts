@@ -37,6 +37,23 @@ export interface InstanceAccess {
 }
 
 const PROXIED = /^\/(api|dav)\//;
+
+/**
+ * Vidéos relayées : le lecteur demande « bytes=N- » (tout le reste du fichier) et ouvre
+ * plusieurs demandes à la fois. Sur une connexion lente, chacune gardait une connexion vers
+ * l'instance jusqu'à la fin du fichier : Chromium n'en ouvre que 6 par serveur, et la vidéo
+ * comme la forme d'onde restaient bloquées (vidéo noire, 0 %). On demande donc des morceaux
+ * bornés ; le lecteur redemande la suite tout seul.
+ */
+const MEDIA = /^\/api\/v1\/(files\/\d+\/content|substation\/readable-copy\/\d+\/file)$/;
+export const MEDIA_CHUNK = 4 * 1024 * 1024;
+
+export function boundedRange(range: string | null): string | null {
+  const m = range ? /^bytes=(\d+)-$/.exec(range.trim()) : null;
+  if (!m) return range;
+  const start = Number(m[1]);
+  return `bytes=${start}-${start + MEDIA_CHUNK - 1}`;
+}
 const DROP_REQUEST = ['cookie', 'origin', 'referer', 'authorization', 'host', INSTANCE_HEADER];
 
 const TYPES: Record<string, string> = {
@@ -101,6 +118,10 @@ export function handleScheme(opts: {
       const headers = new Headers(req.headers);
       for (const h of DROP_REQUEST) headers.delete(h);
       headers.set('Authorization', `Bearer ${inst.token}`);
+      if (req.method === 'GET' && MEDIA.test(url.pathname)) {
+        const range = boundedRange(headers.get('range'));
+        if (range) headers.set('range', range);
+      }
       const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
       const res = await opts.fetch(inst.origin + url.pathname + url.search, {
         method: req.method,
@@ -108,6 +129,8 @@ export function handleScheme(opts: {
         body: hasBody ? req.body : undefined,
         redirect: 'manual',
         bypassCustomProtocolHandlers: true,
+        // Demande abandonnée par la page (lecteur qui saute ailleurs) : on lâche l'instance.
+        signal: req.signal,
         // Corps envoyé au fil de l'eau (envoi de fichiers).
         ...(hasBody ? { duplex: 'half' } : {}),
       } as RequestInit);
