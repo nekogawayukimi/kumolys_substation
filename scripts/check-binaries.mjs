@@ -85,7 +85,8 @@ const WINDOWS_SYSTEM = new Set(
   dxva2 evr ntdll setupapi cfgmgr32 comdlg32 comctl32 userenv iphlpapi ncrypt rpcrt4 dwmapi
   avrt ksuser propsys uxtheme combase normaliz wldap32 msvcrt ucrtbase vulkan-1 opengl32
   powrprof wintrust imm32 netapi32 mswsock dnsapi winhttp wininet urlmon ntdsapi mpr
-  d3dcompiler_47 dwrite usp10 hid wtsapi32 sspicli kernelbase`
+  d3dcompiler_47 dwrite usp10 hid wtsapi32 sspicli kernelbase d2d1 msimg32 avicap32 msacm32
+  dsound strmiids mfplay winspool d3d9 glu32 shcore`
     .split(/\s+/)
     .filter(Boolean),
 );
