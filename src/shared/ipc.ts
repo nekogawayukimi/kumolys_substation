@@ -1,3 +1,5 @@
+import type { PreferencesSection, ToolsBridge } from './tools';
+
 /**
  * Pont entre l'interface et le processus principal : une liste fermée de fonctions
  * (cahier des charges, « Sécurité »). Un fichier n'est lu ou écrit que s'il a été choisi par
@@ -47,7 +49,9 @@ export type MenuCommand =
   | 'layout-relecture'
   | 'panel-ass'
   /** Enregistrer puis fermer la fenêtre (dialogue de fermeture). */
-  | 'save-and-close';
+  | 'save-and-close'
+  /** Fenêtre des préférences : afficher cette section. */
+  | `prefs-${PreferencesSection}`;
 
 export type LicenceStatus = 'none' | 'ok' | 'expired' | 'clock';
 
@@ -96,7 +100,9 @@ export interface RecentEntry {
 
 /** Ce que la fenêtre affiche : accueil, fichier de l'ordinateur ou fichier d'une instance. */
 export interface WindowContext {
-  kind: 'home' | 'local' | 'instance';
+  kind: 'home' | 'local' | 'instance' | 'preferences';
+  /** Fenêtre des préférences : section à afficher. */
+  section?: PreferencesSection;
   /** Fenêtre ouverte pour un nouveau fichier d'après ce modèle. */
   template?: string;
   origin?: string;
@@ -104,7 +110,40 @@ export interface WindowContext {
   userName?: string;
 }
 
-export interface DesktopBridge {
+/** Préférences › Mises à jour. */
+export interface UpdatePrefs {
+  /** Rechercher au démarrage puis toutes les 24 h. */
+  auto: boolean;
+  /** Télécharger en arrière-plan dès qu'une version est trouvée. */
+  background: boolean;
+  /** Installer à la fermeture de l'app sans demander (décoché par défaut). */
+  installOnQuit: boolean;
+  /** Versions ignorées (« Ignorer cette version »). */
+  skipped: string[];
+  lastCheck?: number;
+}
+
+/** État des mises à jour (maquettes « installateurs », écrans 1 à 3). */
+export type UpdateState =
+  | { status: 'idle' }
+  | { status: 'checking' }
+  | { status: 'current'; checkedAt: number }
+  | { status: 'available'; version: string; notes: Record<string, string>; size: number }
+  | { status: 'downloading'; version: string; received: number; total: number }
+  | { status: 'ready'; version: string; kind: string; scheduled?: boolean }
+  | { status: 'rejected'; step: 'manifest' | 'file'; version?: string; url: string }
+  | { status: 'error'; message: string };
+
+export interface UpdateInfo {
+  state: UpdateState;
+  prefs: UpdatePrefs;
+  /** Empreinte de la clé publique Ed25519 de Kumolys. */
+  keyFingerprint: string;
+  /** Format d'installation (dmg, nsis, appimage, deb, rpm). */
+  installKind: string;
+}
+
+export interface DesktopBridge extends ToolsBridge {
   info(): Promise<AppInfo>;
   /**
    * Boîte « Ouvrir » du système ; `null` si la personne annule, ou si le fichier s'ouvre dans
@@ -149,6 +188,19 @@ export interface DesktopBridge {
   recents(): Promise<RecentEntry[]>;
   openRecent(id: string, newWindow: boolean): Promise<OpenedFile | null>;
   showHome(): void;
+
+  updates(): Promise<UpdateInfo>;
+  onUpdateChange(listener: (state: UpdateState) => void): () => void;
+  checkForUpdates(): Promise<UpdateState>;
+  setUpdatePrefs(patch: Partial<UpdatePrefs>): Promise<UpdatePrefs>;
+  downloadUpdate(): Promise<UpdateState>;
+  cancelUpdate(): void;
+  /** « Plus tard » ou « Ignorer cette version ». */
+  dismissUpdate(skip: boolean): Promise<void>;
+  /** Installe maintenant (`now`) ou à la fermeture de l'app. */
+  installUpdate(now: boolean): Promise<void>;
+  /** Ouvre une issue GitHub préremplie (signature refusée). */
+  reportUpdateProblem(): void;
 }
 
 export const IPC = {
@@ -177,4 +229,13 @@ export const IPC = {
   home: 'window:home',
   newWindow: 'window:new',
   backup: 'file:backup',
+  updates: 'updates:get',
+  updateChanged: 'updates:changed',
+  updateCheck: 'updates:check',
+  updatePrefs: 'updates:prefs',
+  updateDownload: 'updates:download',
+  updateCancel: 'updates:cancel',
+  updateDismiss: 'updates:dismiss',
+  updateInstall: 'updates:install',
+  updateReport: 'updates:report',
 } as const;

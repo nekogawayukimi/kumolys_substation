@@ -44,6 +44,12 @@ export interface AppManifest {
   defaultSize: { width: number; height: number };
   /** Extensions de fichiers ouvertes par l'application (minuscules, sans point). */
   fileExtensions: string[];
+  /**
+   * Autres extensions que l'application sait ouvrir quand on le lui demande (son « Ouvrir… », ses
+   * fichiers récents), sans en être l'application par défaut : le double-clic reste à celle qui les
+   * revendique dans `fileExtensions` (ex. les PNG à Kumolys Images, modifiables dans Photosheep).
+   */
+  alsoOpens?: string[];
   /** Menus affichés dans la barre de menu quand l'application est active. */
   menus: string[];
   /** Phrase de description (fenêtre « À propos », administration). */
@@ -65,7 +71,7 @@ export interface AppsResponse {
   apps: AppManifest[];
 }
 
-import { IMAGE_EXTENSIONS } from './images.js';
+import { IMAGE_EDITABLE_EXTENSIONS, IMAGE_EXTENSIONS } from './images.js';
 import { MEDIA_EXTENSIONS } from './media.js';
 import { OCTOZIP_EXTENSIONS } from './octozip.js';
 
@@ -134,6 +140,7 @@ function craft(
   fileExtensions: string[],
   description: string,
   coedit = false,
+  alsoOpens?: string[],
 ): AppManifest {
   return {
     id,
@@ -151,7 +158,15 @@ function craft(
     menus: STANDARD_MENUS,
     description,
     ...(coedit ? { coedit } : {}),
+    ...(alsoOpens ? { alsoOpens } : {}),
   };
+}
+
+/** Extensions qu'une application ouvre : les siennes, puis celles qu'elle sait aussi ouvrir. */
+export function openableExtensions(
+  app: Pick<AppManifest, 'fileExtensions' | 'alsoOpens'>,
+): string[] {
+  return [...app.fileExtensions, ...(app.alsoOpens ?? [])];
 }
 
 /** Applications livrées avec Kumolys, dans l'ordre du dock par défaut. */
@@ -347,6 +362,7 @@ export const BUILTIN_APPS: readonly AppManifest[] = [
     ['psd', 'psb', 'tif', 'tiff', 'xcf', 'kra', 'ora'],
     'Retouche d’images et documents Photoshop, co-édités en temps réel.',
     true,
+    IMAGE_EDITABLE_EXTENSIONS,
   ),
   craft(
     'vectorcraft',

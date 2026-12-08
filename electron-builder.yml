@@ -1,0 +1,115 @@
+# Installateurs de Kumolys Substation (cahier des charges, « Installateurs et mises à jour »).
+# Construits par .github/workflows/release.yml ; localement : npm run dist -- --linux AppImage
+appId: org.kumolys.substation
+productName: Kumolys Substation
+copyright: Copyright © 2026 Kumolys
+artifactName: Kumolys-Substation-${version}-${os}-${arch}.${ext}
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+asar: true
+# FFmpeg et whisper.cpp de ce système (scripts/fetch-binaries.mjs, build-*.sh), lus par
+# src/main/tools/setup.ts dans process.resourcesPath/bin.
+extraResources:
+  - from: vendor/bin/${platform}-${arch}
+    to: bin
+# Les mises à jour passent par l'updater de l'app (latest.json signé Ed25519), pas electron-updater.
+publish: null
+fileAssociations:
+  - ext: [ass, ssa]
+    name: Sous-titres ASS
+    role: Editor
+  - ext: srt
+    name: Sous-titres SRT
+    role: Editor
+  - ext: vtt
+    name: Sous-titres WebVTT
+    role: Editor
+  - ext: [ttml, ttml2]
+    name: Sous-titres TTML
+    role: Editor
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip # sert aux mises à jour
+      arch: [arm64, x64]
+  category: public.app-category.video
+  icon: build/icon.png
+  # Signature ad hoc : pas de compte développeur Apple payant (décision d'Idriss).
+  # Premier lancement : Réglages Système › Confidentialité et sécurité › « Ouvrir quand même ».
+  identity: '-'
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  notarize: false
+  extendInfo:
+    NSHumanReadableCopyright: Copyright © 2026 Kumolys, AGPL-3.0
+dmg:
+  title: Kumolys Substation ${version}
+  background: build/dmg-background.png
+  window:
+    width: 660
+    height: 420
+  contents:
+    - { x: 170, y: 170, type: file }
+    - { x: 490, y: 170, type: link, path: /Applications }
+
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+  icon: build/icon.png
+  # Signé ensuite par SignPath (offre libre), dans GitHub Actions.
+  signAndEditExecutable: true
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Kumolys Substation
+  installerLanguages:
+    [
+      fr_FR,
+      en_US,
+      de_DE,
+      es_ES,
+      it_IT,
+      pt_PT,
+      nl_NL,
+      pl_PL,
+      ru_RU,
+      hu_HU,
+      cs_CZ,
+      ja_JP,
+      ko_KR,
+      zh_CN,
+      zh_TW,
+    ]
+  multiLanguageInstaller: true
+  license: LICENSE
+
+linux:
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
+    - target: rpm
+      arch: [x64, arm64]
+  icon: build/icon.png
+  category: AudioVideo
+  synopsis: Éditeur de sous-titres, compagnon de Kumolys
+  maintainer: Kumolys <noreply@kumolys.invalid>
+  executableName: kumolys-substation
+  mimeTypes: [text/x-ssa, application/x-subrip, text/vtt, application/ttml+xml]
+deb:
+  packageName: kumolys-substation
+rpm:
+  packageName: kumolys-substation

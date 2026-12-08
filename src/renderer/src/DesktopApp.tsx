@@ -7,9 +7,10 @@ import {
 import { EditorPage } from '@kumolys-web/apps/substation/ui/routes/EditorPage';
 import { useUiStore } from '@kumolys-web/apps/substation/ui/state/uiStore';
 import { templateById } from '@kumolys-web/apps/substation/templates';
-import type { MenuCommand, OpenedFile } from '../../shared/ipc';
+import type { AppInfo, MenuCommand, OpenedFile } from '../../shared/ipc';
 import { errorText, HomeScreen, licenceUsable, LoginScreen, useConnection } from './Connection';
 import { LocalDocument } from './localSession';
+import { UpdateDialog } from './Updates';
 
 const bridge = window.kumolysDesktop;
 
@@ -48,6 +49,10 @@ export function DesktopApp() {
   const usable = licenceUsable(licence);
   const fileRef = useRef(file);
   fileRef.current = file;
+  const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+  useEffect(() => {
+    void bridge.info().then(setAppInfo);
+  }, []);
 
   // Une fenêtre par fichier : cette fenêtre n'affiche jamais qu'un fichier, les suivants
   // s'ouvrent dans de nouvelles fenêtres (cahier des charges, « Fenêtres et fichiers »).
@@ -211,19 +216,34 @@ export function DesktopApp() {
   }, []);
 
   if (licence === null) return null;
-  if (!usable) return <LoginScreen licence={licence} />;
+  const updates = appInfo && <UpdateDialog version={appInfo.version} />;
+  if (!usable)
+    return (
+      <>
+        <LoginScreen licence={licence} />
+        {updates}
+      </>
+    );
   if (!file)
     return (
-      <HomeScreen
-        licence={licence}
-        instances={instances}
-        onNew={create}
-        onOpen={() => void open()}
-        onOpenRecent={(id) => void openRecent(id)}
-        error={error}
-      />
+      <>
+        <HomeScreen
+          licence={licence}
+          instances={instances}
+          onNew={create}
+          onOpen={() => void open()}
+          onOpenRecent={(id) => void openRecent(id)}
+          error={error}
+        />
+        {updates}
+      </>
     );
-  return <Editor key={file.doc.fileId} file={file} save={save} error={error} dirty={dirty} />;
+  return (
+    <>
+      <Editor key={file.doc.fileId} file={file} save={save} error={error} dirty={dirty} />
+      {updates}
+    </>
+  );
 }
 
 function Editor({

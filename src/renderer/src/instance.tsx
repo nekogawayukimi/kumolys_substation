@@ -9,6 +9,7 @@ import '@kumolys-web/apps/substation/kumolys.css';
 import '@kumolys-web/desktop-dialogs.css';
 import './desktop.css';
 import type { InstanceFile, WindowContext } from '../../shared/ipc';
+import { installSubstationHost } from './host';
 import { installDesktopTexts, systemLanguage } from './language';
 
 /**
@@ -17,6 +18,7 @@ import { installDesktopTexts, systemLanguage } from './language';
  */
 const bridge = window.kumolysDesktop;
 installDesktopTexts();
+installSubstationHost({ instance: true });
 
 function InstanceApp({ ctx }: { ctx: WindowContext }) {
   const [file, setFile] = useState<InstanceFile | undefined>(ctx.file);

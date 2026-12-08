@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { AiSettings, SubtitleLine, SubtitleProject } from '@kumolys/subtitle-core';
 import type { LineHistoryChange } from '../../hooks/useRealtimeProject';
 import { useT } from '../../lib/i18n';
+import { substationHost, type HostAiSettings } from '../../../hostServices';
+import { AI_PROVIDER_LABELS } from '../../lib/aiProviders';
 
 interface Props {
   open: boolean;
@@ -75,6 +77,9 @@ export function AiTranslateModal({
   const [targetLanguage, setTargetLanguage] = useState('');
   const [context, setContext] = useState('');
   const [settings, setSettings] = useState<AiSettings | null>(null);
+  // App pour ordinateur : réglages et traduction par l'app (clé du trousseau ou du compte).
+  const hostAi = substationHost().ai;
+  const [hostSettings, setHostSettings] = useState<HostAiSettings | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -99,6 +104,25 @@ export function AiTranslateModal({
     setFinished(null);
     setStartError(null);
     setSettingsLoading(true);
+    if (hostAi) {
+      const refresh = () =>
+        hostAi
+          .settings()
+          .then((h) => {
+            setHostSettings(h);
+            setSettings({
+              provider: h.provider,
+              model: h.model,
+              apiKeySet: h.apiKeySet,
+            } as AiSettings);
+          })
+          .catch(() => setSettings(null))
+          .finally(() => setSettingsLoading(false));
+      void refresh();
+      // Réglages changés dans les préférences de l'app pendant que la fenêtre est ouverte.
+      window.addEventListener('focus', refresh);
+      return () => window.removeEventListener('focus', refresh);
+    }
     apiFetch('/api/me/ai-settings')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: AiSettings | null) => setSettings(data))
@@ -151,6 +175,44 @@ export function AiTranslateModal({
       done += 1;
       const plain = line?.text.replace(/\{[^}]*\}/g, '').trim();
       if (!line || !plain) {
+        setProgress({ done, total: lineIds.length });
+        continue;
+      }
+      if (hostAi) {
+        try {
+          const text = await hostAi.translate(
+            {
+              text: line.text,
+              targetLanguage: language,
+              context: synopsis,
+              previousContext: previous.length > 0 ? previous.join('\n') : null,
+            },
+            controller.signal,
+          );
+          const current = projectRef.current?.lines.find((l) => l.id === id);
+          if (current) {
+            updateLine(
+              id,
+              { text },
+              {
+                field: 'text',
+                before: current.text,
+                after: text,
+                note: t('aiTranslate.historyNote', { language }),
+              },
+            );
+          }
+          previous.push(text.replace(/\{[^}]*\}/g, '').trim());
+          if (previous.length > 5) previous.shift();
+        } catch (err) {
+          if (controller.signal.aborted) break;
+          const message = err instanceof Error ? err.message : String(err);
+          if ((err as { code?: string }).code === 'not_configured') {
+            setStartError(message);
+            break;
+          }
+          setErrors((prev) => (prev.length >= 8 ? prev : [...prev, message]));
+        }
         setProgress({ done, total: lineIds.length });
         continue;
       }
@@ -230,6 +292,35 @@ export function AiTranslateModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h3 style={{ marginTop: 0 }}>{t('aiTranslate.title')}</h3>
+
+        {hostAi && hostSettings && (
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 8,
+              fontSize: 12,
+              padding: '6px 10px',
+              margin: '0 0 10px',
+              background: 'var(--ms-bg-panel-raised)',
+              border: '1px solid var(--ms-border)',
+              borderRadius: 6,
+            }}
+          >
+            <span>
+              {hostSettings.provider && hostSettings.model
+                ? `${AI_PROVIDER_LABELS[hostSettings.provider as keyof typeof AI_PROVIDER_LABELS] ?? hostSettings.provider} · ${hostSettings.model} · `
+                : ''}
+              {hostSettings.source === 'local'
+                ? t('aiTranslate.keyLocal')
+                : t('aiTranslate.keyInstance')}
+            </span>
+            <button type="button" onClick={() => hostAi.openSettings()} disabled={running}>
+              {t('aiTranslate.settings')}
+            </button>
+          </div>
+        )}
 
         {!settingsLoading && !isConfigured && (
           <p style={{ fontSize: 12, color: 'var(--ms-danger, #e05252)' }}>

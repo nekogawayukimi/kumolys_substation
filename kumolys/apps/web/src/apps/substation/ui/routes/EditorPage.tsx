@@ -15,11 +15,14 @@ import { ExportOptionsModal } from '../components/ExportOptionsModal/ExportOptio
 import { FrenchCorrectionsModal } from '../components/FrenchCorrectionsModal/FrenchCorrectionsModal';
 import { SpellcheckModal } from '../components/SpellcheckModal/SpellcheckModal';
 import { AiTranslateModal } from '../components/AiTranslateModal/AiTranslateModal';
+import { WhisperModal } from '../components/WhisperModal/WhisperModal';
 import { Toast } from '../components/Toast/Toast';
 import { HistoryPanel } from '../components/HistoryPanel/HistoryPanel';
 import { LayoutsModal } from '../components/LayoutsModal/LayoutsModal';
 import { ShortcutsModal } from '../components/ShortcutsModal/ShortcutsModal';
 import { EditorLayout, togglePanel } from '../layout/EditorLayout';
+import { PhoneEditor } from '../phone/PhoneEditor';
+import { usePhoneLayout } from '../phone/usePhoneLayout';
 import { AssPanel } from '../components/AssPanel/AssPanel';
 import { AssVideoOverlay } from '../components/AssVideoOverlay/AssVideoOverlay';
 import { useAssEditor } from '../ass/useAssEditor';
@@ -123,6 +126,8 @@ export function EditorPage() {
   // l'ouverture pour pouvoir taper tout de suite, comme dans Aegisub. Une seule fois, et
   // seulement si rien n'est déjà sélectionné.
   const firstLineSelectedRef = useRef(false);
+  // Boîte à outils › Transcription (Whisper) : seulement dans l'app pour ordinateur.
+  const [whisperOpen, setWhisperOpen] = useState(false);
   useEffect(() => {
     if (firstLineSelectedRef.current || !project || project.lines.length === 0) return;
     firstLineSelectedRef.current = true;
@@ -697,6 +702,8 @@ export function EditorPage() {
     const onOpenFrenchCorrections = () => setFrenchCorrectionsModalOpen(true);
     const onOpenSpellcheck = () => setSpellcheckModalOpen(true);
     const onOpenAiTranslate = () => setAiTranslateModalOpen(true);
+    const onOpenWhisper = () => setWhisperOpen(true);
+    document.addEventListener('ms:open-whisper', onOpenWhisper);
 
     document.addEventListener('ms:select-all-lines', onSelectAll);
     document.addEventListener('ms:open-retime', onOpenRetime);
@@ -730,6 +737,7 @@ export function EditorPage() {
     return () => {
       document.removeEventListener('ms:select-all-lines', onSelectAll);
       document.removeEventListener('ms:open-retime', onOpenRetime);
+      document.removeEventListener('ms:open-whisper', onOpenWhisper);
       document.removeEventListener('ms:open-find', onOpenFind);
       document.removeEventListener('ms:open-replace', onOpenReplace);
       document.removeEventListener('ms:open-style-manager', onOpenStyleManager);
@@ -1262,177 +1270,228 @@ export function EditorPage() {
     note: t('ass.history'),
   });
 
+  // Téléphone : même lecteur, forme d'onde et Ligne en cours, disposés en une colonne
+  // (ui/phone/PhoneEditor.tsx) ; tablette et ordinateur : panneaux déplaçables.
+  const phone = usePhoneLayout();
+  function addLineAtPlayhead() {
+    if (!project) return;
+    const blank = createBlankLine(null, project.styles[0]?.id ?? '', author, 'after');
+    const startMs = Math.max(0, Math.round(currentTimeMs));
+    const line = { ...blank, startMs, endMs: startMs + 2000 };
+    updateLines(renumberLines([...project.lines, line]));
+    setSelectedLineIds([line.id]);
+  }
+  const appHeader = (
+    <AppHeader
+      projectName={project?.name}
+      project={project}
+      onImportFile={handleImportFile}
+      onExport={handleExport}
+      onSetVideoUrl={setVideoUrl}
+      onRenameProject={renameProject}
+      onLocalVideoFileSelected={handleLocalVideoFileSelected}
+      onClearLocalVideo={handleClearLocalVideo}
+      hasLocalVideo={Boolean(localVideo)}
+      onLocalAudioFileSelected={handleLocalAudioFileSelected}
+      onClearLocalAudio={handleClearLocalAudio}
+      hasLocalAudio={Boolean(localAudio)}
+      collaborators={collaborators}
+      ownSocketId={String(env.session.doc.clientID)}
+      onSave={env.canWrite ? () => void env.save() : undefined}
+      isManager={isManager}
+    />
+  );
+  const panels = {
+    video: (
+      <div className="ms-dock-fill">
+        <VideoPreview
+          ref={videoPreviewRef}
+          project={project}
+          overlay={
+            <AssVideoOverlay
+              editor={assEditor}
+              project={project}
+              active={assVisible}
+              currentTimeMs={currentTimeMs}
+              editingByOthers={editingByOthers}
+              onToggle={() => togglePanel('ass')}
+              setEditingLine={setEditingLine}
+            />
+          }
+          transport={{
+            mode: playbackMode,
+            hasMedia: Boolean(project?.videoUrl) || Boolean(localVideo) || Boolean(localAudio),
+            canPlaySelection:
+              (Boolean(project?.videoUrl) || Boolean(localVideo) || Boolean(localAudio)) &&
+              selectedLineIds.length > 0,
+            onPlaySelection: handlePlaySelection,
+            onPlayContinuous: playContinuous,
+            onPause: pause,
+          }}
+          livePreviewText={livePreviewText}
+          playerRef={playerRef}
+          onPlayerAttach={onPlayerAttach}
+          currentTimeMs={currentTimeMs}
+          onSetVideoUrl={setVideoUrl}
+          localVideoUrl={localVideo?.url ?? null}
+          localVideoType={localVideo?.type ?? null}
+          localVideoFile={localVideo?.file ?? null}
+          localAudioUrl={localAudio?.url ?? null}
+          localAudioType={localAudio?.type ?? null}
+          rememberedLocalMediaName={rememberedLocalMedia?.name ?? null}
+          onReloadLocalMedia={handleReloadLocalMediaClick}
+          onDismissRememberedLocalMedia={handleDismissRememberedLocalMedia}
+        />
+        {/* Sélecteur dédié au bouton "Recharger" du bandeau ci-dessus (Ajouté 21/09/2026) —
+            cache, jamais affiché directement : voir handleReloadLocalMediaClick/
+            handleLocalMediaReloadFileChosen plus haut. `accept` orienté par le type mémorisé
+            (vidéo ou audio) pour ne proposer que les fichiers pertinents dans le sélecteur du
+            système d'exploitation. */}
+        <input
+          ref={localMediaReloadInputRef}
+          type="file"
+          accept={rememberedLocalMedia?.kind === 'audio' ? 'audio/*' : 'video/*'}
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) handleLocalMediaReloadFileChosen(file);
+          }}
+        />
+      </div>
+    ),
+    waveform: (
+      <div className="ms-dock-fill ms-dock-fill--column">
+        <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+          <WaveformTimeline
+            project={project}
+            shareToken={shareToken}
+            selectedLineIds={selectedLineIds}
+            onSelectionChange={setSelectedLineIds}
+            updateLine={updateLine}
+            pendingTiming={pendingTiming}
+            lockedByOthers={lockedByOthers}
+            editingByOthers={editingByOthers}
+            currentTimeMs={currentTimeMs}
+            seekTo={seekTo}
+            localMediaFile={localAudio?.file ?? localVideo?.file ?? null}
+            followPlayhead={playbackMode !== 'idle' && waveformAutoFollow}
+          />
+        </div>
+        <TransportControls
+          mode={playbackMode}
+          hasVideo={Boolean(project?.videoUrl) || Boolean(localVideo) || Boolean(localAudio)}
+          canPlaySelection={
+            (Boolean(project?.videoUrl) || Boolean(localVideo) || Boolean(localAudio)) &&
+            selectedLineIds.length > 0
+          }
+          onPlaySelection={handlePlaySelection}
+          onPlayContinuous={playContinuous}
+          onPause={pause}
+          preRollMs={preRollMs}
+          onPreRollChange={setPreRollMs}
+          leadInMs={leadInMs}
+          onLeadInChange={setLeadInMs}
+          leadOutMs={leadOutMs}
+          onLeadOutChange={setLeadOutMs}
+          autoSeek={autoSeek}
+          onToggleAutoSeek={setAutoSeek}
+          waveformAutoFollow={waveformAutoFollow}
+          onToggleWaveformAutoFollow={setWaveformAutoFollow}
+        />
+      </div>
+    ),
+    line: (
+      <div className="ms-dock-fill ms-dock-fill--scroll">
+        <LineEditor
+          project={project}
+          selectedLineIds={selectedLineIds}
+          onSelectionChange={setSelectedLineIds}
+          updateLine={updateLine}
+          updateLines={updateLines}
+          previewLineText={previewLineText}
+          clearLivePreviewText={clearLivePreviewText}
+          setEditingLine={setEditingLine}
+          lockedByOthers={lockedByOthers}
+          timeUnit={timeUnit}
+          author={author}
+        />
+      </div>
+    ),
+    grid: (
+      <div className="ms-dock-fill">
+        <SubtitleGrid
+          project={project}
+          selectedLineIds={selectedLineIds}
+          onSelectionChange={setSelectedLineIds}
+          updateLines={updateLines}
+          livePreviewText={livePreviewText}
+          lockedByOthers={lockedByOthers}
+          editingByOthers={editingByOthers}
+          timeUnit={timeUnit}
+          author={author}
+        />
+      </div>
+    ),
+    history: (
+      <div className="ms-dock-fill ms-dock-fill--scroll">
+        <HistoryPanel line={currentLine} />
+      </div>
+    ),
+    ass: (
+      <div className="ms-dock-fill ms-dock-fill--scroll">
+        <AssPanel editor={assEditor} />
+      </div>
+    ),
+  };
+  const phoneWaveform = (
+    <div className="ms-dock-fill ms-dock-fill--column">
+      <WaveformTimeline
+        project={project}
+        shareToken={shareToken}
+        selectedLineIds={selectedLineIds}
+        onSelectionChange={setSelectedLineIds}
+        updateLine={updateLine}
+        pendingTiming={pendingTiming}
+        lockedByOthers={lockedByOthers}
+        editingByOthers={editingByOthers}
+        currentTimeMs={currentTimeMs}
+        seekTo={seekTo}
+        localMediaFile={localAudio?.file ?? localVideo?.file ?? null}
+        followPlayhead={playbackMode !== 'idle' && waveformAutoFollow}
+      />
+    </div>
+  );
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <AppHeader
-        projectName={project?.name}
-        project={project}
-        onImportFile={handleImportFile}
-        onExport={handleExport}
-        onSetVideoUrl={setVideoUrl}
-        onRenameProject={renameProject}
-        onLocalVideoFileSelected={handleLocalVideoFileSelected}
-        onClearLocalVideo={handleClearLocalVideo}
-        hasLocalVideo={Boolean(localVideo)}
-        onLocalAudioFileSelected={handleLocalAudioFileSelected}
-        onClearLocalAudio={handleClearLocalAudio}
-        hasLocalAudio={Boolean(localAudio)}
-        collaborators={collaborators}
-        ownSocketId={String(env.session.doc.clientID)}
-        onSave={env.canWrite ? () => void env.save() : undefined}
-        isManager={isManager}
-      />
+      {!phone && appHeader}
       <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: 'relative' }}>
         {/* Panneaux déplaçables (Kumolys 1.1) : voir layout/EditorLayout.tsx. Disposition par
             défaut « Classique » : vidéo à gauche sur deux rangées, forme d'onde puis ligne en
             cours à droite, lignes en bas sur toute la largeur. */}
-        <EditorLayout
-          panels={{
-            video: (
-              <div className="ms-dock-fill">
-                <VideoPreview
-                  ref={videoPreviewRef}
-                  project={project}
-                  overlay={
-                    <AssVideoOverlay
-                      editor={assEditor}
-                      project={project}
-                      active={assVisible}
-                      currentTimeMs={currentTimeMs}
-                      editingByOthers={editingByOthers}
-                      onToggle={() => togglePanel('ass')}
-                      setEditingLine={setEditingLine}
-                    />
-                  }
-                  transport={{
-                    mode: playbackMode,
-                    hasMedia:
-                      Boolean(project?.videoUrl) || Boolean(localVideo) || Boolean(localAudio),
-                    canPlaySelection:
-                      (Boolean(project?.videoUrl) || Boolean(localVideo) || Boolean(localAudio)) &&
-                      selectedLineIds.length > 0,
-                    onPlaySelection: handlePlaySelection,
-                    onPlayContinuous: playContinuous,
-                    onPause: pause,
-                  }}
-                  livePreviewText={livePreviewText}
-                  playerRef={playerRef}
-                  onPlayerAttach={onPlayerAttach}
-                  currentTimeMs={currentTimeMs}
-                  onSetVideoUrl={setVideoUrl}
-                  localVideoUrl={localVideo?.url ?? null}
-                  localVideoType={localVideo?.type ?? null}
-                  localAudioUrl={localAudio?.url ?? null}
-                  localAudioType={localAudio?.type ?? null}
-                  rememberedLocalMediaName={rememberedLocalMedia?.name ?? null}
-                  onReloadLocalMedia={handleReloadLocalMediaClick}
-                  onDismissRememberedLocalMedia={handleDismissRememberedLocalMedia}
-                />
-                {/* Sélecteur dédié au bouton "Recharger" du bandeau ci-dessus (Ajouté 21/09/2026) —
-                cache, jamais affiché directement : voir handleReloadLocalMediaClick/
-                handleLocalMediaReloadFileChosen plus haut. `accept` orienté par le type mémorisé
-                (vidéo ou audio) pour ne proposer que les fichiers pertinents dans le sélecteur du
-                système d'exploitation. */}
-                <input
-                  ref={localMediaReloadInputRef}
-                  type="file"
-                  accept={rememberedLocalMedia?.kind === 'audio' ? 'audio/*' : 'video/*'}
-                  style={{ display: 'none' }}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (file) handleLocalMediaReloadFileChosen(file);
-                  }}
-                />
-              </div>
-            ),
-            waveform: (
-              <div className="ms-dock-fill ms-dock-fill--column">
-                <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
-                  <WaveformTimeline
-                    project={project}
-                    shareToken={shareToken}
-                    selectedLineIds={selectedLineIds}
-                    onSelectionChange={setSelectedLineIds}
-                    updateLine={updateLine}
-                    pendingTiming={pendingTiming}
-                    lockedByOthers={lockedByOthers}
-                    editingByOthers={editingByOthers}
-                    currentTimeMs={currentTimeMs}
-                    seekTo={seekTo}
-                    localMediaFile={localAudio?.file ?? localVideo?.file ?? null}
-                    followPlayhead={playbackMode !== 'idle' && waveformAutoFollow}
-                  />
-                </div>
-                <TransportControls
-                  mode={playbackMode}
-                  hasVideo={
-                    Boolean(project?.videoUrl) || Boolean(localVideo) || Boolean(localAudio)
-                  }
-                  canPlaySelection={
-                    (Boolean(project?.videoUrl) || Boolean(localVideo) || Boolean(localAudio)) &&
-                    selectedLineIds.length > 0
-                  }
-                  onPlaySelection={handlePlaySelection}
-                  onPlayContinuous={playContinuous}
-                  onPause={pause}
-                  preRollMs={preRollMs}
-                  onPreRollChange={setPreRollMs}
-                  leadInMs={leadInMs}
-                  onLeadInChange={setLeadInMs}
-                  leadOutMs={leadOutMs}
-                  onLeadOutChange={setLeadOutMs}
-                  autoSeek={autoSeek}
-                  onToggleAutoSeek={setAutoSeek}
-                  waveformAutoFollow={waveformAutoFollow}
-                  onToggleWaveformAutoFollow={setWaveformAutoFollow}
-                />
-              </div>
-            ),
-            line: (
-              <div className="ms-dock-fill ms-dock-fill--scroll">
-                <LineEditor
-                  project={project}
-                  selectedLineIds={selectedLineIds}
-                  onSelectionChange={setSelectedLineIds}
-                  updateLine={updateLine}
-                  updateLines={updateLines}
-                  previewLineText={previewLineText}
-                  clearLivePreviewText={clearLivePreviewText}
-                  setEditingLine={setEditingLine}
-                  lockedByOthers={lockedByOthers}
-                  timeUnit={timeUnit}
-                  author={author}
-                />
-              </div>
-            ),
-            grid: (
-              <div className="ms-dock-fill">
-                <SubtitleGrid
-                  project={project}
-                  selectedLineIds={selectedLineIds}
-                  onSelectionChange={setSelectedLineIds}
-                  updateLines={updateLines}
-                  livePreviewText={livePreviewText}
-                  lockedByOthers={lockedByOthers}
-                  editingByOthers={editingByOthers}
-                  timeUnit={timeUnit}
-                  author={author}
-                />
-              </div>
-            ),
-            history: (
-              <div className="ms-dock-fill ms-dock-fill--scroll">
-                <HistoryPanel line={currentLine} />
-              </div>
-            ),
-            ass: (
-              <div className="ms-dock-fill ms-dock-fill--scroll">
-                <AssPanel editor={assEditor} />
-              </div>
-            ),
-          }}
-        />
+        {phone ? (
+          <PhoneEditor
+            project={project}
+            video={panels.video}
+            waveform={phoneWaveform}
+            lineEditor={panels.line}
+            menuBar={appHeader}
+            selectedLineIds={selectedLineIds}
+            onSelectionChange={setSelectedLineIds}
+            updateLines={updateLines}
+            timeUnit={timeUnit}
+            author={author}
+            canWrite={env.canWrite}
+            onAddLineAtPlayhead={addLineAtPlayhead}
+            collaborators={collaborators}
+            ownSocketId={String(env.session.doc.clientID)}
+            editingByOthers={editingByOthers}
+            onClose={env.onClose}
+          />
+        ) : (
+          <EditorLayout panels={panels} />
+        )}
         <RetimeModal
           open={retimeModalOpen}
           project={project}
@@ -1491,6 +1550,17 @@ export function EditorPage() {
           updateLine={updateLine}
           onPushUndoSnapshot={pushUndoSnapshot}
           onClose={() => setAiTranslateModalOpen(false)}
+        />
+        <WhisperModal
+          open={whisperOpen}
+          project={project}
+          localMediaFile={localAudio?.file ?? localVideo?.file ?? null}
+          localIsAudio={Boolean(localAudio)}
+          selectedLineIds={selectedLineIds}
+          pendingTiming={pendingTiming}
+          author={author}
+          importIntoProject={importIntoProject}
+          onClose={() => setWhisperOpen(false)}
         />
         <LayoutsModal />
         <ShortcutsModal />

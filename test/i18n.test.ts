@@ -22,7 +22,7 @@ describe('traductions de l’app de bureau', () => {
     const missing: string[] = [];
     for (const f of readdirSync(DIR).filter((x) => /\.tsx?$/.test(x))) {
       const src = readFileSync(path.join(DIR, f), 'utf8');
-      for (const m of src.matchAll(/\bt\(\s*(['"`])((?:\\.|(?!\1).)*)\1/gs)) {
+      for (const m of src.matchAll(/\b(?:t|tNow|N_)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/gs)) {
         const text = m[2]!;
         for (const lang of ROW_LANGUAGES)
           if (!(text in catalogs[lang]) && !(text in DESKTOP_TABLE))
@@ -41,7 +41,8 @@ describe('traductions de l’app de bureau', () => {
     }
     const main = path.join(import.meta.dirname, '../src/main');
     const missing: string[] = [];
-    for (const f of readdirSync(main).filter((x) => x.endsWith('.ts'))) {
+    const files = readdirSync(main, { recursive: true }) as string[];
+    for (const f of files.filter((x) => x.endsWith('.ts'))) {
       const src = readFileSync(path.join(main, f), 'utf8');
       for (const m of src.matchAll(/\btr\(\s*'((?:\\.|[^'])*)'/g))
         if (!(m[1]! in MAIN_TABLE)) missing.push(m[1]!);

@@ -3,6 +3,8 @@ import { useUiStore } from '../state/uiStore';
 
 /** Marge sous laquelle on considère que le panneau occupe toute la largeur de la fenêtre. */
 const FULL_WIDTH_TOLERANCE_PX = 48;
+/** Largeur d'un téléphone en portrait (voir ui/phone/usePhoneLayout.ts). */
+const PHONE_MAX_WIDTH_PX = 640;
 
 /**
  * Disposition empilée de « Ligne en cours », façon Aegisub (Kumolys 1.1, demande d'Idriss du
@@ -19,7 +21,11 @@ export function useStackedLayout<T extends HTMLElement>() {
     if (!el || mode !== 'auto') return;
     const measure = () => {
       const full = document.documentElement.clientWidth;
-      setNarrow(el.getBoundingClientRect().width < full - FULL_WIDTH_TOLERANCE_PX);
+      // Téléphone (portrait) : toujours empilée, la place manque pour les champs en ligne.
+      setNarrow(
+        full <= PHONE_MAX_WIDTH_PX ||
+          el.getBoundingClientRect().width < full - FULL_WIDTH_TOLERANCE_PX,
+      );
     };
     measure();
     const ro = new ResizeObserver(measure);
