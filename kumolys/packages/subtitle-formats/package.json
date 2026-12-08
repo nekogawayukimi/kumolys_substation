@@ -1,0 +1,25 @@
+{
+  "name": "@kumolys/subtitle-formats",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lecture et écriture ASS, SRT, VTT, XML (USF), TTML2 et TXT pour Substation (repris de Moetomo Substation).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "kumolys-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@kumolys/subtitle-core": "1.0.0"
+  }
+}

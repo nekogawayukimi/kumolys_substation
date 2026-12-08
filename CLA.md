@@ -9,7 +9,7 @@ En soumettant une contribution (code, documentation, traduction, image ou tout a
 5. **Sans garantie.** La contribution est fournie « en l'état », sans garantie.
 6. **Marques.** Cet accord ne donne aucun droit sur les marques Kumolys (voir TRADEMARK.md).
 
-Pour signer, ajoutez dans la description de votre *pull request* : « J'ai lu et j'accepte l'accord de contribution de Kumolys Substation (CLA.md). »
+Pour signer, ajoutez dans la description de votre _pull request_ : « J'ai lu et j'accepte l'accord de contribution de Kumolys Substation (CLA.md). »
 
 ---
 

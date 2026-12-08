@@ -1,0 +1,68 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #1b1b1b;
+  color: #e4e4e4;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+}
+.kumolys-substation {
+  flex: 1;
+  min-height: 0;
+}
+.desktop-status {
+  position: fixed;
+  right: 10px;
+  bottom: 6px;
+  z-index: 5;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(32, 32, 32, 0.9);
+  color: #9a9a9a;
+  font-size: 11px;
+  pointer-events: none;
+}
+.desktop-status--warn {
+  color: #e0a72c;
+}
+.desktop-home {
+  margin: auto;
+  max-width: 520px;
+  text-align: center;
+}
+.desktop-home h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+.desktop-home__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 24px 0 12px;
+}
+.desktop-home__actions button {
+  padding: 8px 18px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: #262626;
+  color: #e4e4e4;
+  font-size: 14px;
+  cursor: pointer;
+}
+.desktop-home__actions button:first-child {
+  background: #3d8bfd;
+  border-color: #3d8bfd;
+  color: #fff;
+}
+.desktop-home__formats {
+  color: #9a9a9a;
+  font-size: 12px;
+}
+.desktop-home__error {
+  color: #e0503c;
+}

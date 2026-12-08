@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "customConditions": ["kumolys-source"],
+    "noUncheckedIndexedAccess": false,
+    "paths": {
+      "@kumolys-web/*": ["./kumolys/apps/web/src/*"]
+    }
+  },
+  "include": ["src/renderer", "src/shared", "kumolys/apps/web/src/apps/substation/ui/types"]
+}

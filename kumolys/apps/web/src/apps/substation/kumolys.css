@@ -1,0 +1,140 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.kumolys-substation {
+  height: 100%;
+}
+
+.kumolys-substation__message {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--ms-text-muted, #a7a7b3);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+.kumolys-substation__status {
+  position: fixed;
+  right: 10px;
+  top: 6px;
+  z-index: 50;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #e6e6ee;
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+
+.kumolys-substation__status--warn {
+  background: rgb(160 70 20 / 85%);
+}
+
+/* Choix d'une vidéo dans Kumolys */
+.kumolys-picker__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.kumolys-picker {
+  display: flex;
+  flex-direction: column;
+  width: 520px;
+  max-height: 80vh;
+  padding: 16px;
+  font-size: 13px;
+}
+
+.kumolys-picker h3 {
+  margin: 0 0 10px;
+}
+
+.kumolys-picker__bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.kumolys-picker__path {
+  overflow: hidden;
+  color: var(--ms-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kumolys-picker__list {
+  flex: 1;
+  min-height: 160px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  list-style: none;
+}
+
+.kumolys-picker__list li {
+  padding: 2px;
+}
+
+.kumolys-picker__list button {
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ms-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.kumolys-picker__list button:hover {
+  background: rgba(93, 156, 255, 0.18);
+}
+
+.kumolys-picker__error {
+  color: var(--ms-error, #ff6b6b);
+}
+
+.kumolys-picker__hint {
+  margin: 8px 0;
+  color: var(--ms-text-muted);
+  font-size: 12px;
+}
+
+.kumolys-picker__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Dans la barre de la grille (voir toolbarSlot.ts) : plus de pastille flottante. */
+.ms-grid-toolbar__slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ms-grid-toolbar__slot:empty {
+  display: none;
+}
+
+.ms-grid-toolbar__slot .kumolys-substation__status {
+  position: static;
+  padding: 1px 8px;
+  font-size: 11px;
+}

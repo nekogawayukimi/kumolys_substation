@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+/**
+ * Reprend de Kumolys l'éditeur Substation et ses paquets (cahier des charges, « Partage de code
+ * avec Kumolys ») : seuls les fichiers atteints depuis les points d'entrée ci-dessous sont
+ * copiés dans kumolys/, avec le commit d'origine dans kumolys/SYNC.json.
+ *
+ *   node scripts/sync-kumolys.mjs <dossier du dépôt kumolys>
+ */
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+const src = path.resolve(process.argv[2] ?? '../kumolys');
+const out = path.resolve(import.meta.dirname, '..', 'kumolys');
+const WEB = path.join(src, 'apps/web/src');
+
+/** Points d'entrée de l'éditeur (relatifs à apps/web/src). */
+const ENTRIES = [
+  'apps/substation/SubstationContext.ts',
+  'apps/substation/projectDoc.ts',
+  'apps/substation/fileFormat.ts',
+  'apps/substation/ui/routes/EditorPage.tsx',
+  'apps/substation/ui/styles/theme.css',
+  'apps/substation/kumolys.css',
+  'apps/substation/ui/state/authStore.ts',
+  'apps/substation/ui/state/settingsStore.ts',
+  'apps/substation/ui/state/cpsSettingsStore.ts',
+  'apps/substation/ui/types/file-system-access.d.ts',
+];
+/** Paquets repris en entier (sources TypeScript). */
+const PACKAGES = ['shared', 'subtitle-core', 'subtitle-formats'];
+
+const EXT = ['', '.ts', '.tsx', '.js', '/index.ts', '/index.tsx'];
+const IMPORT =
+  /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]|@import\s+['"]([^'"]+)['"]/g;
+
+function resolveFile(from, spec) {
+  const base = path.resolve(path.dirname(from), spec);
+  for (const e of EXT) {
+    const f = base + e;
+    if (existsSync(f) && !f.endsWith('/')) {
+      try {
+        readFileSync(f);
+        return f;
+      } catch {
+        /* dossier */
+      }
+    }
+  }
+  return undefined;
+}
+
+const seen = new Set();
+const missing = new Set();
+const stack = ENTRIES.map((e) => path.join(WEB, e));
+while (stack.length) {
+  const file = stack.pop();
+  if (seen.has(file)) continue;
+  seen.add(file);
+  if (!/\.(tsx?|css)$/.test(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  for (const m of text.matchAll(IMPORT)) {
+    const spec = m[1] ?? m[2] ?? m[3] ?? m[4];
+    if (!spec || !spec.startsWith('.')) continue;
+    const clean = spec.replace(/\?.*$/, '');
+    const target = resolveFile(file, clean);
+    if (target) stack.push(target);
+    else missing.add(`${path.relative(WEB, file)} → ${spec}`);
+  }
+}
+
+rmSync(out, { recursive: true, force: true });
+for (const file of seen) {
+  if (/\.test\.tsx?$/.test(file)) continue;
+  const rel = path.relative(src, file);
+  const dest = path.join(out, rel);
+  mkdirSync(path.dirname(dest), { recursive: true });
+  cpSync(file, dest);
+}
+for (const p of PACKAGES) {
+  const dir = path.join(src, 'packages', p);
+  cpSync(path.join(dir, 'src'), path.join(out, 'packages', p, 'src'), {
+    recursive: true,
+    filter: (f) => !/\.test\.tsx?$/.test(f),
+  });
+  cpSync(path.join(dir, 'package.json'), path.join(out, 'packages', p, 'package.json'));
+}
+const commit = execFileSync('git', ['-C', src, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+writeFileSync(
+  path.join(out, 'SYNC.json'),
+  `${JSON.stringify({ repository: 'nekogawayukimi/kumolys', commit, files: seen.size }, null, 2)}\n`,
+);
+console.log(`${seen.size} fichiers repris de ${commit.slice(0, 7)}.`);
+if (missing.size) console.log(`Introuvables :\n  ${[...missing].join('\n  ')}`);

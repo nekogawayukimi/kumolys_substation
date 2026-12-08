@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'electron-vite';
+
+const version = (
+  JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as {
+    version: string;
+  }
+).version;
+
+/** Sources de l'éditeur reprises de Kumolys (scripts/sync-kumolys.mjs). */
+const KUMOLYS_WEB = resolve(import.meta.dirname, 'kumolys/apps/web/src');
+
+export default defineConfig({
+  main: {
+    build: { outDir: 'out/main', rollupOptions: { input: resolve('src/main/index.ts') } },
+  },
+  preload: {
+    // Fenêtre isolée (sandbox) : le pont doit être en CommonJS.
+    build: {
+      outDir: 'out/preload',
+      rollupOptions: {
+        input: resolve('src/preload/index.ts'),
+        output: { format: 'cjs', entryFileNames: '[name].cjs' },
+      },
+    },
+  },
+  renderer: {
+    root: 'src/renderer',
+    plugins: [react()],
+    define: { __KUMOLYS_VERSION__: JSON.stringify(version) },
+    resolve: {
+      conditions: ['kumolys-source'],
+      alias: { '@kumolys-web': KUMOLYS_WEB },
+    },
+    build: {
+      outDir: 'out/renderer',
+      target: 'chrome140',
+      rollupOptions: { input: resolve('src/renderer/index.html') },
+    },
+  },
+});

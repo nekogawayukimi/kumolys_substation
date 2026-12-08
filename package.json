@@ -1,0 +1,53 @@
+{
+  "name": "kumolys-substation",
+  "productName": "Kumolys Substation",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Éditeur de sous-titres pour ordinateur, compagnon de Kumolys.",
+  "license": "AGPL-3.0-only",
+  "author": "Kumolys",
+  "homepage": "https://github.com/nekogawayukimi/kumolys_substation",
+  "type": "module",
+  "main": "out/main/index.js",
+  "workspaces": [
+    "kumolys/packages/*"
+  ],
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "sync": "node scripts/sync-kumolys.mjs",
+    "dist": "electron-vite build && electron-builder"
+  },
+  "dependencies": {
+    "@vidstack/react": "^1.15.7",
+    "dockview-react": "^8.11.1",
+    "hls.js": "^1.7.4",
+    "jassub": "^2.5.38",
+    "mediabunny": "^1.66.5",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "socket.io-client": "^4.8.4",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
