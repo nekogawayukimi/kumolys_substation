@@ -16,6 +16,7 @@ import {
   parseWireMenus,
   toWire,
   type AppMenu,
+  type WireMenu,
 } from './menus';
 
 /**
@@ -129,13 +130,44 @@ export function useFrameMenus(frame: RefObject<HTMLIFrameElement | null>): boole
  * choisies dans la barre du haut. Rend vrai quand le bureau les affiche : l'app cache alors sa
  * propre barre de menus. Hors bureau (page ouverte seule), rend toujours faux.
  */
+/**
+ * Barre de menus native d'une app hôte (Kumolys Substation pour ordinateur) : les menus de
+ * l'éditeur rejoignent ceux du système, et l'éditeur n'affiche plus sa propre barre.
+ */
+export interface NativeMenuHost {
+  publish: (menus: WireMenu[] | null) => void;
+  /** Entrée choisie dans un menu du système ; rend la fonction de désabonnement. */
+  onSelect: (listener: (id: string) => void) => () => void;
+}
+
+let nativeHost: NativeMenuHost | null = null;
+
+/** À appeler avant le premier rendu de l'éditeur. */
+export function setNativeMenuHost(host: NativeMenuHost | null): void {
+  nativeHost = host;
+}
+
 export function useHostMenuBar(menus: AppMenu[]): boolean {
-  const [global, setGlobal] = useState(false);
+  const native = nativeHost;
+  const [global, setGlobal] = useState(native !== null);
   const latest = useRef(menus);
   useLayoutEffect(() => {
     latest.current = menus;
   });
-  const hosted = typeof window !== 'undefined' && window.parent !== window;
+  const hosted = !native && typeof window !== 'undefined' && window.parent !== window;
+  const signature = menusSignature(menus);
+
+  useEffect(() => {
+    if (!native) return;
+    const off = native.onSelect((id) => findAction(latest.current, id)?.());
+    return () => {
+      off();
+      native.publish(null);
+    };
+  }, [native]);
+  useEffect(() => {
+    native?.publish(toWire(latest.current));
+  }, [native, signature]);
 
   useEffect(() => {
     if (!hosted) return;
@@ -151,7 +183,6 @@ export function useHostMenuBar(menus: AppMenu[]): boolean {
     return () => window.removeEventListener('message', onMessage);
   }, [hosted]);
 
-  const signature = menusSignature(menus);
   useEffect(() => {
     if (!hosted || !global) return;
     window.parent.postMessage(

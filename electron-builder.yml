@@ -73,6 +73,13 @@ win:
   target:
     - target: nsis
   icon: build/icon.png
+  # Bibliothèques d'exécution de Visual C++ (msvcp140, vcruntime140…) demandées par ONNX
+  # Runtime (OCR) : absentes d'un Windows neuf, copiées à côté de l'app par release.yml
+  # (scripts/copy-vcrt.sh, déploiement local autorisé par la licence de Visual Studio).
+  extraFiles:
+    - from: vendor/vcrt/${arch}
+      to: .
+      filter: ['*.dll']
   # Signé ensuite par SignPath (offre libre), dans GitHub Actions.
   signAndEditExecutable: true
 nsis:

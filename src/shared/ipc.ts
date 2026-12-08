@@ -29,6 +29,29 @@ export interface AppInfo {
   version: string;
   platform: 'darwin' | 'win32' | 'linux' | string;
   arch: string;
+  /** Nom de la session de l'ordinateur (repli du nom affiché, sans instance connectée). */
+  userName?: string;
+}
+
+/** Entrée d'un menu de l'éditeur, rangée dans la barre de menus du système. */
+export interface EditorMenuItem {
+  /** Identifiant renvoyé à l'éditeur quand on la choisit (chemin « 0.3.1 »). */
+  id: string;
+  label: string;
+  disabled?: boolean;
+  checked?: boolean;
+  separator?: boolean;
+  submenu?: EditorMenuItem[];
+}
+
+/**
+ * Menus de l'éditeur (Fichier, Édition, Affichage, Vidéo/Audio, Boîte à outils) : `slot` dit
+ * à quel menu du système ils se joignent, « extra » pour un menu ajouté avant Fenêtre.
+ */
+export interface EditorMenu {
+  slot: 'file' | 'edit' | 'view' | 'extra';
+  label: string;
+  items: EditorMenuItem[];
 }
 
 /** Commandes des menus natifs transmises à l'interface. */
@@ -188,6 +211,10 @@ export interface DesktopBridge extends ToolsBridge {
   recents(): Promise<RecentEntry[]>;
   openRecent(id: string, newWindow: boolean): Promise<OpenedFile | null>;
   showHome(): void;
+  /** Menus de l'éditeur de cette fenêtre (`null` : aucun), joints à ceux du système. */
+  setEditorMenus(menus: EditorMenu[] | null): void;
+  /** Entrée d'un menu de l'éditeur choisie dans la barre du système. */
+  onEditorMenu(listener: (id: string) => void): () => void;
 
   updates(): Promise<UpdateInfo>;
   onUpdateChange(listener: (state: UpdateState) => void): () => void;
@@ -227,6 +254,8 @@ export const IPC = {
   recents: 'recents:list',
   openRecent: 'recents:open',
   home: 'window:home',
+  editorMenus: 'menu:editor',
+  editorMenuSelect: 'menu:editor-select',
   newWindow: 'window:new',
   backup: 'file:backup',
   updates: 'updates:get',

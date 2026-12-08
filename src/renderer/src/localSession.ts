@@ -3,6 +3,7 @@ import { Awareness } from 'y-protocols/awareness';
 import type { CollabSession } from '@kumolys-web/collab';
 import { parseFile, serializeFile } from '@kumolys-web/apps/substation/fileFormat';
 import { LOCAL, ProjectReader, writeProject } from '@kumolys-web/apps/substation/projectDoc';
+import type { AppInfo, InstanceSummary } from '../../shared/ipc';
 
 /**
  * Fichier de l'ordinateur (cahier des charges, « Données du projet ») : un document Yjs créé
@@ -68,4 +69,20 @@ export class LocalDocument {
     this.awareness.destroy();
     this.doc.destroy();
   }
+}
+
+/** Auteur des entrées d'historique tant qu'aucun nom n'est connu. */
+const LOCAL_AUTHOR = 'Kumolys Substation';
+
+/**
+ * Nom affiché pour un fichier de l'ordinateur (présence, historique des lignes) : celui du
+ * compte de la dernière instance jointe, sinon la session de l'ordinateur (et plus jamais
+ * « Anonyme »).
+ */
+export function localAuthor(instances: InstanceSummary[], info: AppInfo | null): string {
+  const recent = (i: InstanceSummary) => i.lastContact ?? (i.attestedAt ?? 0) * 1000;
+  const named = instances
+    .filter((i) => i.userName && !i.revoked)
+    .sort((a, b) => Number(b.connected) - Number(a.connected) || recent(b) - recent(a));
+  return named[0]?.userName || info?.userName || LOCAL_AUTHOR;
 }

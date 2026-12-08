@@ -9,11 +9,11 @@ import { EditorPage } from '@kumolys-web/apps/substation/ui/routes/EditorPage';
 import { PROJECT_TEMPLATES, templateById } from '@kumolys-web/apps/substation/templates';
 import type { InstanceSummary, OpenedFile, RecentEntry } from '../../shared/ipc';
 import { errorText, InstancesPanel, licenceUsable, LoginScreen, useConnection } from './Connection';
-import { LocalDocument } from './localSession';
+import { LocalDocument, localAuthor } from './localSession';
+import { setKumolysUser } from '@kumolys-web/apps/substation/ui/state/authStore';
 import logo from './logo.png';
 
 const bridge = window.kumolysDesktop;
-const LOCAL_AUTHOR = 'Kumolys Substation';
 /** Fichiers de l'appareil : enregistrement automatique, comme dans le cloud. */
 const AUTOSAVE_MS = 10_000;
 /** Copie de secours, comme sur ordinateur (Android peut fermer l'app à tout moment). */
@@ -34,6 +34,12 @@ let nextId = 1;
 export function MobileApp() {
   const { t } = useT();
   const { licence, instances } = useConnection();
+  const author = localAuthor(instances, null);
+  const authorRef = useRef(author);
+  authorRef.current = author;
+  useEffect(() => {
+    setKumolysUser({ id: 0, displayName: author, username: author, isAdmin: false });
+  }, [author]);
   const [file, setFile] = useState<OpenFile | null>(null);
   const [screen, setScreen] = useState<'home' | 'settings' | 'new'>('home');
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +48,7 @@ export function MobileApp() {
 
   const show = useCallback((opened: OpenedFile) => {
     try {
-      const doc = new LocalDocument(opened.name, opened.text, LOCAL_AUTHOR, nextId++);
+      const doc = new LocalDocument(opened.name, opened.text, authorRef.current, nextId++);
       if (opened.recovered) {
         doc.revision++;
         doc.setDirty(true);
@@ -72,7 +78,7 @@ export function MobileApp() {
         doc: new LocalDocument(
           `${title}.${tpl.extension}`,
           tpl.build(title),
-          LOCAL_AUTHOR,
+          authorRef.current,
           nextId++,
         ),
         token: null,
@@ -173,7 +179,14 @@ export function MobileApp() {
   if (!usable) return <LoginScreen licence={licence} />;
   if (file)
     return (
-      <MobileEditor key={file.doc.fileId} file={file} save={save} close={close} error={error} />
+      <MobileEditor
+        key={file.doc.fileId}
+        file={file}
+        save={save}
+        close={close}
+        error={error}
+        author={author}
+      />
     );
   if (screen === 'settings')
     return (
@@ -361,11 +374,13 @@ function MobileEditor({
   save,
   close,
   error,
+  author,
 }: {
   file: OpenFile;
   save: () => Promise<void>;
   close: () => Promise<void>;
   error: string | null;
+  author: string;
 }) {
   const dirty = useSyncExternalStore(
     useCallback((cb) => file.doc.subscribe(cb), [file]),
@@ -379,11 +394,11 @@ function MobileEditor({
       reader: file.doc.reader,
       canWrite: true,
       canShare: true,
-      user: { id: 0, displayName: LOCAL_AUTHOR, isAdmin: true, avatarVersion: null },
+      user: { id: 0, displayName: author, isAdmin: true, avatarVersion: null },
       save,
       onClose: () => void close(),
     }),
-    [file, save, close],
+    [file, save, close, author],
   );
   useEffect(() => {
     bridge.setDocumentState(file.doc.name, dirty, file.token ?? 'new');

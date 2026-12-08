@@ -28,7 +28,15 @@ git clone --depth 1 --branch "$WHISPER_VERSION" https://github.com/ggml-org/whis
 DEST="$ROOT/vendor/bin/$OS-$ARCH/whisper"
 mkdir -p "$DEST"
 for v in "${VARIANTS[@]}"; do
-  flags=(-DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release)
+  # Autonome (1.1.1) : sans OpenMP (libgomp, vcomp140.dll ou libomp de Homebrew absents d'un
+  # ordinateur ordinaire, ggml a ses propres fils), bibliothèques C++ liées statiquement.
+  flags=(-DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF
+    -DCMAKE_BUILD_TYPE=Release -DGGML_OPENMP=OFF -DGGML_NATIVE=OFF)
+  case "$OS" in
+    darwin) flags+=(-DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}") ;;
+    linux) flags+=(-DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc") ;;
+    win32) flags+=(-DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded) ;;
+  esac
   case "$v" in
     cpu) flags+=(-DGGML_METAL=OFF -DGGML_CUDA=OFF -DGGML_VULKAN=OFF) ;;
     metal) flags+=(-DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON) ;;
@@ -43,5 +51,6 @@ for v in "${VARIANTS[@]}"; do
   cp "$(find "$WORK/build-$v" -name "$exe" -type f | head -n1)" "$DEST/$v/$exe"
 done
 cp "$WORK/src/LICENSE" "$DEST/WHISPER-LICENSE.txt"
+node "$ROOT/scripts/check-binaries.mjs" "$DEST"
 echo "${WHISPER_VERSION#v}" > "$DEST/VERSION"
 echo "→ $DEST (${VARIANTS[*]})"

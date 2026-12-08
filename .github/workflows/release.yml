@@ -45,11 +45,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: brew install nasm pkg-config opus libvpx openh264 cmake
+      # Outils de compilation seulement : FFmpeg ne prend plus rien de Homebrew (1.1.1).
+      - run: brew install nasm pkg-config cmake
       - run: npm ci
       - run: npm run typecheck && npx vitest run
       - run: scripts/build-ffmpeg-macos.sh && scripts/build-whisper.sh
       - run: npx electron-vite build && npx electron-builder --mac --${{ matrix.arch }} --publish never
+      # Aucune bibliothèque hors de macOS et de l'app (FFmpeg de la 1.1.0 lié à Homebrew).
+      - run: node scripts/check-binaries.mjs release/mac*/*.app/Contents/Resources
       # L'image disque doit être lisible par macOS avant d'être publiée.
       - run: for f in release/*.dmg; do hdiutil verify "$f"; done
       - uses: actions/upload-artifact@v4
@@ -64,8 +67,10 @@ jobs:
     strategy:
       matrix:
         include:
-          - { runner: ubuntu-24.04, arch: x64 }
-          - { runner: ubuntu-24.04-arm, arch: arm64 }
+          # Ubuntu 22.04 : whisper.cpp et ONNX Runtime liés à une glibc assez ancienne pour
+          # les distributions encore suivies (Ubuntu 22.04, Debian 12…).
+          - { runner: ubuntu-22.04, arch: x64 }
+          - { runner: ubuntu-22.04-arm, arch: arm64 }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +80,7 @@ jobs:
       - run: npm ci
       - run: node scripts/fetch-binaries.mjs && scripts/build-whisper.sh
       - run: npx electron-vite build && npx electron-builder --linux --${{ matrix.arch }} --publish never
+      - run: node scripts/check-binaries.mjs release/linux*-unpacked/resources
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}
@@ -101,7 +107,12 @@ jobs:
       - run: node scripts/fetch-binaries.mjs
       - run: scripts/build-whisper.sh
         shell: bash
+      - run: scripts/copy-vcrt.sh ${{ matrix.arch }}
+        shell: bash
       - run: npx electron-vite build && npx electron-builder --win --${{ matrix.arch }} --publish never
+      # Aucune DLL hors de Windows 10 et de l'app (ONNX Runtime demande Visual C++).
+      - run: node scripts/check-binaries.mjs release/win*-unpacked/resources --also release/win*-unpacked
+        shell: bash
       - id: unsigned
         uses: actions/upload-artifact@v4
         with:

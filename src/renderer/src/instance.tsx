@@ -11,6 +11,7 @@ import './desktop.css';
 import type { InstanceFile, WindowContext } from '../../shared/ipc';
 import { installSubstationHost } from './host';
 import { installDesktopTexts, systemLanguage } from './language';
+import { installNativeMenus } from './nativeMenus';
 
 /**
  * Fenêtre d'une instance : l'accueil de Substation du cloud, puis le fichier choisi en
@@ -18,6 +19,7 @@ import { installDesktopTexts, systemLanguage } from './language';
  */
 const bridge = window.kumolysDesktop;
 installDesktopTexts();
+installNativeMenus();
 installSubstationHost({ instance: true });
 
 function InstanceApp({ ctx }: { ctx: WindowContext }) {

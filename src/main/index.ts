@@ -25,7 +25,7 @@ import {
 import { Backups } from './backups';
 import { ChosenFiles } from './files';
 import { InstanceStore } from './instances';
-import { buildMenu } from './menu';
+import { buildMenu, cleanEditorMenus, forgetWindowMenus, setEditorMenus } from './menu';
 import { fetchFingerprint, PinnedCerts, pemFingerprint } from './certs';
 import { loopbackLogin, normalizeInstance, probeInstance, UntrustedCertificateError } from './oidc';
 import {
@@ -120,6 +120,25 @@ function access(host: string): InstanceAccess | undefined {
   return undefined;
 }
 
+/**
+ * Instance dont une fenêtre de l'ordinateur parcourt les fichiers (« Ouvrir une vidéo de
+ * Kumolys ») : la dernière jointe parmi celles connectées.
+ */
+function localAccess(): InstanceAccess | undefined {
+  if (!usable()) return undefined;
+  const recent = (i: { lastContact?: number; attestedAt?: number }) =>
+    i.lastContact ?? (i.attestedAt ?? 0) * 1000;
+  const list = store
+    .list()
+    .filter((i) => i.connected)
+    .sort((a, b) => recent(b) - recent(a));
+  for (const i of list) {
+    const token = store.token(i.origin);
+    if (token) return { origin: i.origin, token };
+  }
+  return undefined;
+}
+
 function fromArgs(argv: string[]): string[] {
   return argv
     .slice(app.isPackaged ? 1 : 2)
@@ -195,6 +214,7 @@ function createWindow(
   }
   win.on('closed', () => {
     windows.delete(id);
+    forgetWindowMenus(id);
     if (!entry.crashed) void backups.remove(entry.backupId);
   });
   return win;
@@ -364,6 +384,16 @@ function openInstanceWindow(origin: string, file?: InstanceFile): void {
   createWindow({ kind: 'instance', origin, file, userName });
 }
 
+/** Identifiant de la session de l’ordinateur. */
+function osUserName(): string | undefined {
+  try {
+    const { username } = os.userInfo();
+    return username || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function registerIpc(): void {
   ipcMain.handle(
     IPC.info,
@@ -371,6 +401,7 @@ function registerIpc(): void {
       version: app.getVersion(),
       platform: process.platform,
       arch: process.arch,
+      userName: osUserName(),
     })),
   );
   ipcMain.handle(
@@ -613,13 +644,19 @@ function registerIpc(): void {
   ipcMain.on(IPC.home, (e) => {
     if (sender(e)) showHome();
   });
+  // Menus de l'éditeur joints à la barre de menus du système (une seule barre, 1.1.1).
+  ipcMain.on(IPC.editorMenus, (e, menus: unknown) => {
+    const w = sender(e);
+    if (w) setEditorMenus(w.win, cleanEditorMenus(menus));
+  });
 }
 
 /** Appelant des outils (FFmpeg, Whisper, IA) : n'importe laquelle de nos fenêtres. */
 function toolsCaller(e: IpcMainInvokeEvent | IpcMainEvent): Caller | undefined {
   const w = sender(e);
   if (!w) return undefined;
-  if (w.ctx.kind !== 'instance' || !w.ctx.origin) return { pageHost: LOCAL_HOST };
+  if (w.ctx.kind !== 'instance' || !w.ctx.origin)
+    return { pageHost: LOCAL_HOST, instance: localAccess() };
   const inst = access(pageHost(w.ctx.origin));
   return { pageHost: pageHost(w.ctx.origin), instance: inst };
 }
@@ -777,6 +814,7 @@ if (!app.requestSingleInstanceLock()) {
       rendererDir: RENDERER_DIR,
       devUrl: RENDERER_URL,
       access,
+      localAccess,
       fetch: netFetch,
       media: (token, host) => tools.tokens.get(token, host),
     });

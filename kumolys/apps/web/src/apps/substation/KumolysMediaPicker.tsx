@@ -23,8 +23,11 @@ export function KumolysMediaPicker({ open, onClose, onPick }: Props) {
   const env = useSubstationEnv();
   if (!open) return null;
   // Un fichier partagé seul (chemin « / ») : on part du dernier dossier choisi.
+  // Fichier de l'ordinateur (app de bureau) : l'espace « local » n'existe pas sur l'instance.
   const start =
-    env.file.path === '/' ? undefined : { space: env.file.space, path: parentPath(env.file.path) };
+    env.file.path === '/' || env.file.space === 'local'
+      ? undefined
+      : { space: env.file.space, path: parentPath(env.file.path) };
   return (
     <FilePickerDialog
       mode="files"
