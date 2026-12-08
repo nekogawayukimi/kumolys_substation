@@ -430,12 +430,111 @@ body,
   font-size: 11.5px;
   margin-top: 10px;
 }
-/* Mises à jour (maquettes captures/maquettes-substation-bureau-installateurs). */
-.dk-dlg--wide {
-  width: 720px;
-  max-height: calc(100vh - 60px);
-  overflow: auto;
+/* Préférences (maquettes captures/maquettes-substation-bureau-ffmpeg-whisper-ia, 5, 6 et 8). */
+.dk-prefs .dk-side {
+  gap: 2px;
+  padding-top: 24px;
 }
+.dk-prefs__page {
+  max-width: 980px;
+}
+.dk-prefs .dk-main > .dk-prefs__page > .dk-muted:first-of-type {
+  margin-top: 0;
+}
+.dk-pref {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 8px 16px;
+  align-items: start;
+  margin: 10px 0;
+}
+.dk-pref__label {
+  padding-top: 9px;
+  color: #bbb;
+}
+.dk-pref__value {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 760px;
+}
+.dk-pref__value .dk-muted,
+.dk-pref__value .dk-error {
+  margin: 0;
+}
+.dk-select {
+  font-size: 13px;
+  padding: 8px 10px;
+  max-width: 520px;
+}
+.dk-select--small {
+  width: 140px;
+}
+.dk-prefs .dk-input:not(.dk-select) {
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.dk-inline {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.dk-small {
+  font-size: 12px;
+}
+.dk-ok-text {
+  color: #5fd38a;
+}
+.dk-warn-text {
+  color: #f0b040;
+}
+.dk-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid #555;
+  background: #2b2b2e;
+  color: #bbb;
+  font-size: 11px;
+}
+.dk-pill--green {
+  border-color: #2f7a4a;
+  background: #183a26;
+  color: #7fe0a2;
+}
+.dk-pill--blue {
+  border-color: #33609a;
+  background: #172a45;
+  color: #8fbaf0;
+}
+.dk-keybox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 260px;
+}
+.dk-mono-plain {
+  font-family: ui-monospace, Menlo, monospace;
+  letter-spacing: 0.1em;
+}
+.dk-radio {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.dk-radio input {
+  accent-color: #3d7ef0;
+}
+.dk-indent {
+  margin-left: 26px;
+}
+.dk-prefs .dk-table td {
+  vertical-align: middle;
+}
+/* Mises à jour (maquettes captures/maquettes-substation-bureau-installateurs). */
 .dk-up {
   width: 560px;
 }

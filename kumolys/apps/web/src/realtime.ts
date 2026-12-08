@@ -16,13 +16,17 @@ let socket: Socket | null = null;
 let selfId: number | null = null;
 /** Adresse du serveur temps réel : la page elle-même, sauf dans l'app de bureau. */
 let endpoint: string | undefined;
+/** Jeton d'appareil de l'app Android, passé dans la poignée de main. */
+let deviceToken: string | undefined;
 
 /**
  * Kumolys Substation pour ordinateur : la page n'est pas servie par l'instance, le temps
- * réel se connecte donc à son adresse (le jeton d'appareil est ajouté par l'app).
+ * réel se connecte donc à son adresse. Ordinateur : le jeton d'appareil est ajouté par l'app.
+ * Android : la page ne peut pas poser d'en-tête, le jeton passe dans la poignée de main.
  */
-export function configureRealtime(url: string): void {
+export function configureRealtime(url: string, token?: string): void {
   endpoint = url;
+  deviceToken = token;
 }
 
 const enabled = import.meta.env.MODE !== 'test';
@@ -34,6 +38,7 @@ export function realtime(): Socket | null {
       path: REALTIME_PATH,
       withCredentials: endpoint === undefined,
       transports: endpoint === undefined ? ['websocket', 'polling'] : ['websocket'],
+      ...(deviceToken ? { auth: { token: deviceToken } } : {}),
     });
     // Le serveur a redémarré (mise à jour ?) : la page vérifie si sa version est toujours la bonne.
     socket.io.on('reconnect', requestUpdateCheck);

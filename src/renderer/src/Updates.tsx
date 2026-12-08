@@ -236,6 +236,10 @@ export function UpdatesPanel({ version, platform }: { version: string; platform:
   const { t, locale } = useT();
   const [info, setInfo] = useUpdates();
   const [error, setError] = useState<string | null>(null);
+  // Ouverte par « Rechercher des mises à jour… » ou par la personne : on cherche tout de suite.
+  useEffect(() => {
+    void bridge.checkForUpdates().catch(() => undefined);
+  }, []);
   if (!info) return null;
   const { prefs, state } = info;
   const set = (patch: Partial<typeof prefs>) =>

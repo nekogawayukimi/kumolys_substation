@@ -20,51 +20,74 @@ permissions:
   contents: read
 
 jobs:
+  # Chaque architecture est construite sur sa propre machine : FFmpeg et whisper.cpp
+  # (vendor/bin/<système>-<processeur>, voir README) y sont préparés nativement.
   mac:
-    runs-on: macos-14
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-14, arch: arm64 }
+          - { runner: macos-13, arch: x64 }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
+      - run: brew install nasm pkg-config opus libvpx openh264 cmake
       - run: npm ci
       - run: npm run typecheck && npx vitest run
-      - run: npx electron-vite build && npx electron-builder --mac --publish never
+      - run: scripts/build-ffmpeg-macos.sh && scripts/build-whisper.sh
+      - run: npx electron-vite build && npx electron-builder --mac --${{ matrix.arch }} --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: mac
+          name: mac-${{ matrix.arch }}
           path: |
             release/*.dmg
             release/*.zip
 
   linux:
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: x64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
+      - run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools cmake
       - run: npm ci
-      - run: npx electron-vite build && npx electron-builder --linux --publish never
+      - run: node scripts/fetch-binaries.mjs && scripts/build-whisper.sh
+      - run: npx electron-vite build && npx electron-builder --linux --${{ matrix.arch }} --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: linux
+          name: linux-${{ matrix.arch }}
           path: |
             release/*.AppImage
             release/*.deb
             release/*.rpm
 
   windows:
-    runs-on: windows-2022
+    strategy:
+      matrix:
+        include:
+          - { runner: windows-2022, arch: x64 }
+          - { runner: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx electron-vite build && npx electron-builder --win --publish never
+      - run: node scripts/fetch-binaries.mjs
+      - run: scripts/build-whisper.sh
+        shell: bash
+      - run: npx electron-vite build && npx electron-builder --win --${{ matrix.arch }} --publish never
       - id: unsigned
         uses: actions/upload-artifact@v4
         with:
-          name: windows-unsigned
+          name: unsigned-windows-${{ matrix.arch }}
           path: release/*.exe
       - uses: signpath/github-action-submit-signing-request@v1
         with:
@@ -78,7 +101,7 @@ jobs:
           output-artifact-directory: signed
       - uses: actions/upload-artifact@v4
         with:
-          name: windows
+          name: windows-${{ matrix.arch }}
           path: signed/*.exe
 
   publish:
@@ -89,7 +112,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: dist-release, merge-multiple: true }
+        with:
+          path: dist-release
+          merge-multiple: true
+          pattern: '{mac,linux,windows}-*'
       - name: Signer latest.json (Ed25519)
         env:
           KUMOLYS_UPDATE_KEY: ${{ secrets.KUMOLYS_UPDATE_KEY }}

@@ -48,6 +48,11 @@ export interface WindowState extends Rect {
    * pour la session : après un rechargement, la fenêtre sans fichier revient à l'accueil.
    */
   started?: boolean;
+  /**
+   * La fenêtre montre l'accueil de son app par-dessus son document, resté ouvert derrière
+   * (apps ex-Craft : bouton « Accueil » de la barre de titre). Pas gardé pour la session.
+   */
+  homeOver?: boolean;
   z: number;
   minimized: boolean;
   maximized: boolean;
@@ -103,6 +108,8 @@ export type WindowAction =
   | { type: 'start'; id: number }
   /** La fenêtre revient à la page d'accueil de son app (sans fichier ni cible). */
   | { type: 'home'; id: number; title: string }
+  /** Accueil de l'app par-dessus le document de la fenêtre (`on`), ou retour au document. */
+  | { type: 'homeOver'; id: number; on: boolean }
   | { type: 'closeAll' }
   /** Fenêtres retrouvées après un rechargement de la page (même session). */
   | { type: 'hydrate'; windows: WindowState[]; desk: Size };
@@ -221,9 +228,22 @@ export function windowsReducer(state: WindowsState, action: WindowAction): Windo
       return {
         ...state,
         windows: state.windows.map((w) =>
-          w.id === action.id ? { ...w, file: action.file, title: action.title } : w,
+          w.id === action.id
+            ? { ...w, file: action.file, title: action.title, homeOver: undefined }
+            : w,
         ),
       };
+    case 'homeOver': {
+      const win = state.windows.find((w) => w.id === action.id);
+      if (!win || (action.on && !win.file)) return state;
+      const raised = raise(state, action.id, { minimized: false });
+      return {
+        ...raised,
+        windows: raised.windows.map((w) =>
+          w.id === action.id ? { ...w, homeOver: action.on || undefined } : w,
+        ),
+      };
+    }
     case 'start':
       return {
         ...state,
@@ -236,7 +256,15 @@ export function windowsReducer(state: WindowsState, action: WindowAction): Windo
         ...raised,
         windows: raised.windows.map((w) => {
           if (w.id !== action.id) return w;
-          const { file: _f, playlist: _p, target: _t, request: _r, started: _s, ...rest } = w;
+          const {
+            file: _f,
+            playlist: _p,
+            target: _t,
+            request: _r,
+            started: _s,
+            homeOver: _h,
+            ...rest
+          } = w;
           return { ...rest, title: action.title };
         }),
       };

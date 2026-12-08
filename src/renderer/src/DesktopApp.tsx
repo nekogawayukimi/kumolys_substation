@@ -10,7 +10,7 @@ import { templateById } from '@kumolys-web/apps/substation/templates';
 import type { AppInfo, MenuCommand, OpenedFile } from '../../shared/ipc';
 import { errorText, HomeScreen, licenceUsable, LoginScreen, useConnection } from './Connection';
 import { LocalDocument } from './localSession';
-import { UpdateDialog, UpdatesPanel } from './Updates';
+import { UpdateDialog } from './Updates';
 
 const bridge = window.kumolysDesktop;
 
@@ -50,7 +50,6 @@ export function DesktopApp() {
   const fileRef = useRef(file);
   fileRef.current = file;
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
-  const [updatesOpen, setUpdatesOpen] = useState(false);
   useEffect(() => {
     void bridge.info().then(setAppInfo);
   }, []);
@@ -169,9 +168,6 @@ export function DesktopApp() {
             return void save().then(() => {
               if (!fileRef.current?.doc.isDirty()) window.close();
             });
-          case 'preferences-updates':
-            setUpdatesOpen(true);
-            return void bridge.checkForUpdates();
           case 'shortcuts':
             return useUiStore.getState().setShortcutsModalOpen(true);
           default: {
@@ -220,28 +216,7 @@ export function DesktopApp() {
   }, []);
 
   if (licence === null) return null;
-  const updates = appInfo && (
-    <>
-      <UpdateDialog version={appInfo.version} />
-      {updatesOpen && (
-        <div
-          className="dk-modal"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setUpdatesOpen(false)}
-        >
-          <div className="dk-dlg dk-dlg--wide" onClick={(e) => e.stopPropagation()}>
-            <UpdatesPanel version={appInfo.version} platform={appInfo.platform} />
-            <div className="dk-row dk-row--end">
-              <button type="button" className="dk-btn" onClick={() => setUpdatesOpen(false)}>
-                {t('Fermer')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
-  );
+  const updates = appInfo && <UpdateDialog version={appInfo.version} />;
   if (!usable)
     return (
       <>
@@ -259,9 +234,6 @@ export function DesktopApp() {
           onOpen={() => void open()}
           onOpenRecent={(id) => void openRecent(id)}
           error={error}
-          updatesPanel={
-            appInfo && <UpdatesPanel version={appInfo.version} platform={appInfo.platform} />
-          }
         />
         {updates}
       </>

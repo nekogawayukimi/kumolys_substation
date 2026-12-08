@@ -49,7 +49,10 @@ export function macSwapScript(pid: number, zip: string, bundle: string, relaunch
 }
 
 function detached(cmd: string, args: string[]): void {
-  spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
+  const child = spawn(cmd, args, { detached: true, stdio: 'ignore' });
+  // Programme absent (pkexec…) : l'erreur ne doit pas faire planter l'app.
+  child.on('error', () => undefined);
+  child.unref();
 }
 
 /**

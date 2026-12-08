@@ -1,3 +1,5 @@
+import type { PreferencesSection, ToolsBridge } from './tools';
+
 /**
  * Pont entre l'interface et le processus principal : une liste fermée de fonctions
  * (cahier des charges, « Sécurité »). Un fichier n'est lu ou écrit que s'il a été choisi par
@@ -46,9 +48,10 @@ export type MenuCommand =
   | 'layout-positionnement'
   | 'layout-relecture'
   | 'panel-ass'
-  | 'preferences-updates'
   /** Enregistrer puis fermer la fenêtre (dialogue de fermeture). */
-  | 'save-and-close';
+  | 'save-and-close'
+  /** Fenêtre des préférences : afficher cette section. */
+  | `prefs-${PreferencesSection}`;
 
 export type LicenceStatus = 'none' | 'ok' | 'expired' | 'clock';
 
@@ -97,7 +100,9 @@ export interface RecentEntry {
 
 /** Ce que la fenêtre affiche : accueil, fichier de l'ordinateur ou fichier d'une instance. */
 export interface WindowContext {
-  kind: 'home' | 'local' | 'instance';
+  kind: 'home' | 'local' | 'instance' | 'preferences';
+  /** Fenêtre des préférences : section à afficher. */
+  section?: PreferencesSection;
   /** Fenêtre ouverte pour un nouveau fichier d'après ce modèle. */
   template?: string;
   origin?: string;
@@ -138,7 +143,7 @@ export interface UpdateInfo {
   installKind: string;
 }
 
-export interface DesktopBridge {
+export interface DesktopBridge extends ToolsBridge {
   info(): Promise<AppInfo>;
   /**
    * Boîte « Ouvrir » du système ; `null` si la personne annule, ou si le fichier s'ouvre dans

@@ -18,6 +18,7 @@ import {
 } from '../../lib/language';
 import { clampMenuPosition } from '../../lib/menuPosition';
 import { useHostMenuBar } from '../../../../../desktop/appMenus';
+import { substationHost } from '../../../hostServices';
 import { useToolbarSlot } from '../../../toolbarSlot';
 import type { AppMenu, MenuItem as HostMenuItem } from '../../../../../desktop/menus';
 import { pickLocalMediaFile } from '../../lib/localMediaFileHandle';
@@ -829,7 +830,16 @@ export function AppHeader({
         label: t('menu.tools.spellcheck'),
         onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-spellcheck')),
       },
-      ...(serverFeatures
+      // App pour ordinateur : Whisper tourne sur l'ordinateur (jamais dans le cloud).
+      ...(substationHost().whisper
+        ? [
+            {
+              label: t('menu.tools.whisper'),
+              onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-whisper')),
+            },
+          ]
+        : []),
+      ...(serverFeatures || substationHost().ai
         ? [
             {
               // §5.16 "Traduction IA" (Ajouté 14/09/2026, sur demande, inspiré d'un script Python
@@ -839,10 +849,17 @@ export function AppHeader({
               label: t('menu.tools.aiTranslate'),
               onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-ai-translate')),
             },
-            { label: t('menu.account.aiSettings'), onSelect: () => setAiSettingsOpen(true) },
+            {
+              label: t('menu.account.aiSettings'),
+              onSelect: () => {
+                const hostAi = substationHost().ai;
+                if (hostAi) hostAi.openSettings();
+                else setAiSettingsOpen(true);
+              },
+            },
           ]
         : []),
-      // Pas de transcription Whisper dans Kumolys (choix d'Idriss, 01/12/2026).
+      // Pas de transcription Whisper dans le Kumolys du navigateur (choix d'Idriss, 01/12/2026).
       // §5.13, Ajouté 29/09/2026, sur demande explicite : « En administrateur, pouvoir
       // supprimer l'intégralité de l'historique des lignes (ne voir le bouton qu'en admin) »
       // — entrée réservée à l'administrateur GLOBAL (`user.isAdmin`), même convention que

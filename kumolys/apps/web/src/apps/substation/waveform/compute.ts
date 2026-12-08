@@ -1,5 +1,6 @@
 import { computeLocalWaveform } from '../ui/lib/localWaveform';
 import { t } from '../ui/lib/i18n';
+import { substationHost } from '../hostServices';
 import type { WorkerReply, WorkerRequest } from './compute.worker';
 import { kumolysIdOfContentUrl, type MediaInput } from './media';
 import { decodePeaks, fromMinMaxPairs, joinSegments, type PeakSegment, type Peaks } from './peaks';
@@ -156,6 +157,17 @@ export function computePeaks(
       }
       if (abort.signal.aborted) throw new Error('Calcul arrêté.');
       onProgress(0);
+    }
+    // App pour ordinateur : FFmpeg de l'app lit aussi les sons AC-3, E-AC-3 et DTS, sur
+    // plusieurs cœurs.
+    const host = substationHost().media;
+    if (typeof media !== 'string' && host) {
+      try {
+        return decodePeaks(new Uint8Array(await host.peaksLocal(media, onProgress, abort.signal)));
+      } catch (err) {
+        if (abort.signal.aborted) throw new Error('Calcul arrêté.', { cause: err });
+        onProgress(0);
+      }
     }
     const job = browserPeaks(media, onProgress);
     browser = job;
