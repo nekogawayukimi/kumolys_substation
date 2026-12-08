@@ -6,16 +6,14 @@ import {
 } from '@kumolys-web/apps/substation/SubstationContext';
 import { EditorPage } from '@kumolys-web/apps/substation/ui/routes/EditorPage';
 import { useUiStore } from '@kumolys-web/apps/substation/ui/state/uiStore';
+import { setKumolysUser } from '@kumolys-web/apps/substation/ui/state/authStore';
 import { templateById } from '@kumolys-web/apps/substation/templates';
 import type { AppInfo, MenuCommand, OpenedFile } from '../../shared/ipc';
 import { errorText, HomeScreen, licenceUsable, LoginScreen, useConnection } from './Connection';
-import { LocalDocument } from './localSession';
+import { LocalDocument, localAuthor } from './localSession';
 import { UpdateDialog } from './Updates';
 
 const bridge = window.kumolysDesktop;
-
-/** Auteur des entrées d'historique tant qu'aucune instance n'est connectée. */
-const LOCAL_AUTHOR = 'Kumolys Substation';
 
 interface OpenFile {
   doc: LocalDocument;
@@ -53,12 +51,19 @@ export function DesktopApp() {
   useEffect(() => {
     void bridge.info().then(setAppInfo);
   }, []);
+  const author = localAuthor(instances, appInfo);
+  const authorRef = useRef(author);
+  authorRef.current = author;
+  useEffect(() => {
+    // Compte vu par l'éditeur (avatar « vous », historique) : le nom ci-dessus.
+    setKumolysUser({ id: 0, displayName: author, username: author, isAdmin: false });
+  }, [author]);
 
   // Une fenêtre par fichier : cette fenêtre n'affiche jamais qu'un fichier, les suivants
   // s'ouvrent dans de nouvelles fenêtres (cahier des charges, « Fenêtres et fichiers »).
   const show = useCallback((opened: OpenedFile) => {
     try {
-      const doc = new LocalDocument(opened.name, opened.text, LOCAL_AUTHOR, nextId++);
+      const doc = new LocalDocument(opened.name, opened.text, authorRef.current, nextId++);
       if (opened.recovered) {
         doc.revision++;
         doc.setDirty(true);
@@ -89,7 +94,7 @@ export function DesktopApp() {
         doc: new LocalDocument(
           `${title}.${tpl.extension}`,
           tpl.build(title),
-          LOCAL_AUTHOR,
+          authorRef.current,
           nextId++,
         ),
         token: null,
@@ -240,7 +245,14 @@ export function DesktopApp() {
     );
   return (
     <>
-      <Editor key={file.doc.fileId} file={file} save={save} error={error} dirty={dirty} />
+      <Editor
+        key={file.doc.fileId}
+        file={file}
+        save={save}
+        error={error}
+        dirty={dirty}
+        author={author}
+      />
       {updates}
     </>
   );
@@ -251,11 +263,13 @@ function Editor({
   save,
   error,
   dirty,
+  author,
 }: {
   file: OpenFile;
   save: () => Promise<void>;
   error: string | null;
   dirty: boolean;
+  author: string;
 }) {
   const { t } = useT();
   const uiZoom = useUiStore((s) => s.uiZoom);
@@ -267,10 +281,10 @@ function Editor({
       reader: file.doc.reader,
       canWrite: true,
       canShare: true,
-      user: { id: 0, displayName: LOCAL_AUTHOR, isAdmin: true, avatarVersion: null },
+      user: { id: 0, displayName: author, isAdmin: true, avatarVersion: null },
       save,
     }),
-    [file, save],
+    [file, save, author],
   );
   return (
     <SubstationContext.Provider value={env}>

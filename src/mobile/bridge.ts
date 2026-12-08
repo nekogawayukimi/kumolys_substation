@@ -300,6 +300,9 @@ export function createMobileBridge(tr: (text: string) => string): DesktopBridge 
     showHome() {
       location.href = '/index.html';
     },
+    // Android : l'éditeur garde ses menus dans sa fenêtre (pas de barre de menus du système).
+    setEditorMenus: () => undefined,
+    onEditorMenu: () => () => undefined,
   };
 }
 

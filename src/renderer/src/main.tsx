@@ -8,10 +8,12 @@ import { DesktopApp } from './DesktopApp';
 import { installSubstationHost } from './host';
 import { installDesktopTexts, systemLanguage } from './language';
 import { installOfflineFetch } from './offlineFetch';
+import { installNativeMenus } from './nativeMenus';
 import { PreferencesApp } from './Preferences';
 
-installOfflineFetch();
+installOfflineFetch({ relay: true });
 installDesktopTexts();
+installNativeMenus();
 installSubstationHost({ instance: false });
 
 const root = document.getElementById('root');

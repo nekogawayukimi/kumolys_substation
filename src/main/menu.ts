@@ -1,5 +1,5 @@
-import { app, Menu, shell, type BrowserWindow, type MenuItemConstructorOptions } from 'electron';
-import { IPC, type MenuCommand } from '../shared/ipc';
+import { app, BrowserWindow, Menu, shell, type MenuItemConstructorOptions } from 'electron';
+import { IPC, type EditorMenu, type EditorMenuItem, type MenuCommand } from '../shared/ipc';
 import type { PreferencesSection } from '../shared/tools';
 import { tr } from './texts';
 
@@ -14,6 +14,110 @@ export function setUpdateReady(version: string | undefined): void {
   if (lastArgs) buildMenu(...lastArgs);
 }
 
+/** Menus de l'éditeur publiés par chaque fenêtre (identifiant de ses webContents). */
+const editorMenus = new Map<number, EditorMenu[]>();
+
+const SLOTS = new Set(['save', 'file', 'edit', 'view', 'extra']);
+const MAX_ITEMS = 2000;
+
+function cleanItems(raw: unknown, depth: number, budget: { left: number }): EditorMenuItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: EditorMenuItem[] = [];
+  for (const e of raw as Record<string, unknown>[]) {
+    if (budget.left-- <= 0) break;
+    if (!e || typeof e !== 'object') continue;
+    if (typeof e.id !== 'string' || typeof e.label !== 'string' || !e.label) continue;
+    const item: EditorMenuItem = { id: e.id.slice(0, 200), label: e.label.slice(0, 120) };
+    if (e.disabled === true) item.disabled = true;
+    if (e.checked === true) item.checked = true;
+    if (e.separator === true) item.separator = true;
+    if (depth === 0 && Array.isArray(e.submenu)) item.submenu = cleanItems(e.submenu, 1, budget);
+    out.push(item);
+  }
+  return out;
+}
+
+/** Menus envoyés par une fenêtre : seulement la forme attendue, bornée. */
+export function cleanEditorMenus(raw: unknown): EditorMenu[] | null {
+  if (!Array.isArray(raw)) return null;
+  const budget = { left: MAX_ITEMS };
+  const out: EditorMenu[] = [];
+  for (const m of raw.slice(0, 12) as Record<string, unknown>[]) {
+    if (!m || typeof m !== 'object' || typeof m.label !== 'string' || !m.label) continue;
+    if (typeof m.slot !== 'string' || !SLOTS.has(m.slot)) continue;
+    out.push({
+      slot: m.slot as EditorMenu['slot'],
+      label: m.label.slice(0, 40),
+      items: cleanItems(m.items, 0, budget),
+    });
+  }
+  return out;
+}
+
+/** Menus de l'éditeur de cette fenêtre (`null` quand elle n'affiche plus de fichier). */
+export function setEditorMenus(win: BrowserWindow, menus: EditorMenu[] | null): void {
+  const id = win.webContents.id;
+  if (menus && menus.length) editorMenus.set(id, menus);
+  else editorMenus.delete(id);
+  if (lastArgs) applyMenus(win);
+}
+
+export function forgetWindowMenus(id: number): void {
+  editorMenus.delete(id);
+}
+
+/** Entrées de l'éditeur → entrées natives (sans raccourci : l'éditeur gère les siens). */
+function nativeItems(win: BrowserWindow, items: EditorMenuItem[]): MenuItemConstructorOptions[] {
+  const out: MenuItemConstructorOptions[] = [];
+  for (const item of items) {
+    if (item.separator && out.length) out.push({ type: 'separator' });
+    out.push({
+      label: item.label,
+      enabled: !item.disabled,
+      ...(item.checked ? { type: 'checkbox' as const, checked: true } : {}),
+      ...(item.submenu
+        ? { submenu: nativeItems(win, item.submenu) }
+        : {
+            click: () => {
+              if (!win.isDestroyed()) win.webContents.send(IPC.editorMenuSelect, item.id);
+            },
+          }),
+    });
+  }
+  return out;
+}
+
+/** `extra` à la suite de `own`, séparés par un trait. */
+function join(
+  own: MenuItemConstructorOptions[],
+  extra: MenuItemConstructorOptions[],
+): MenuItemConstructorOptions[] {
+  if (!own.length || !extra.length) return [...own, ...extra];
+  return [...own, { type: 'separator' }, ...extra];
+}
+
+/**
+ * Une seule barre de menus, celle du système : sous macOS, celle de la fenêtre au premier
+ * plan ; sous Windows et Linux, chaque fenêtre a la sienne.
+ */
+function applyMenus(changed?: BrowserWindow): void {
+  if (!lastArgs) return;
+  if (process.platform === 'darwin') {
+    const focused = BrowserWindow.getFocusedWindow();
+    if (changed && focused && changed !== focused) return;
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template(focused)));
+    return;
+  }
+  const targets = changed ? [changed] : BrowserWindow.getAllWindows();
+  for (const w of targets) {
+    if (w.isDestroyed()) continue;
+    if (editorMenus.has(w.webContents.id)) w.setMenu(Menu.buildFromTemplate(template(w)));
+    else w.setMenu(Menu.getApplicationMenu());
+  }
+}
+
+let focusHooked = false;
+
 /** Menus natifs. Les commandes de l'éditeur passent à l'interface, qui les exécute. */
 export function buildMenu(
   getWindow: () => BrowserWindow | null,
@@ -21,15 +125,31 @@ export function buildMenu(
   openPreferences: (section?: PreferencesSection) => void,
 ): void {
   lastArgs = [getWindow, showHome, openPreferences];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template(null)));
+  if (process.platform === 'darwin' && !focusHooked) {
+    focusHooked = true;
+    app.on('browser-window-focus', () => applyMenus());
+  }
+  applyMenus();
+}
+
+function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
+  const [getWindow, showHome, openPreferences] = lastArgs!;
+  const editor = target ? (editorMenus.get(target.webContents.id) ?? null) : null;
+  const slot = (name: EditorMenu['slot']) =>
+    target ? (editor ?? []).filter((m) => m.slot === name) : [];
+  const fromEditor = (name: EditorMenu['slot']) =>
+    slot(name).flatMap((m) => nativeItems(target!, m.items));
   const updatesItem: MenuItemConstructorOptions = {
     label: updateReady
       ? tr('Installer la mise à jour {version}…', { version: updateReady })
       : tr('Rechercher des mises à jour…'),
     click: () => openPreferences('updates'),
   };
-  const send = (command: MenuCommand) => () => getWindow()?.webContents.send(IPC.menu, command);
+  const win = () => (target && !target.isDestroyed() ? target : getWindow());
+  const send = (command: MenuCommand) => () => win()?.webContents.send(IPC.menu, command);
   const isMac = process.platform === 'darwin';
-  const template: MenuItemConstructorOptions[] = [
+  const items: MenuItemConstructorOptions[] = [
     ...(isMac
       ? [
           {
@@ -65,6 +185,11 @@ export function buildMenu(
           accelerator: 'CmdOrCtrl+Shift+S',
           click: send('save-as'),
         },
+        // Exporter juste sous « Enregistrer sous… », puis le reste du menu Fichier de l'éditeur.
+        ...fromEditor('save'),
+        ...(editor && slot('file').some((m) => m.items.length)
+          ? [{ type: 'separator' } as const, ...fromEditor('file')]
+          : []),
         { type: 'separator' },
         ...(isMac
           ? []
@@ -77,53 +202,68 @@ export function buildMenu(
               { type: 'separator' } as const,
             ]),
         // Ferme la fenêtre : s'il reste des modifications, le dialogue natif le demande.
-        { label: tr('Fermer'), accelerator: 'CmdOrCtrl+W', click: () => getWindow()?.close() },
-        ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit' } as const]),
+        { label: tr('Fermer'), accelerator: 'CmdOrCtrl+W', click: () => win()?.close() },
+        ...(isMac
+          ? []
+          : [{ type: 'separator' } as const, { role: 'quit', label: tr('Quitter') } as const]),
       ],
     },
     {
       label: tr('Édition'),
       submenu: [
-        { role: 'undo' },
-        { role: 'redo' },
+        { role: 'undo', label: tr('Annuler|édition') },
+        { role: 'redo', label: tr('Rétablir') },
         { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' },
+        { role: 'cut', label: tr('Couper') },
+        { role: 'copy', label: tr('Copier') },
+        { role: 'paste', label: tr('Coller') },
+        { role: 'selectAll', label: tr('Tout sélectionner') },
+        ...(editor ? [{ type: 'separator' } as const, ...fromEditor('edit')] : []),
       ],
     },
     {
       label: tr('Affichage'),
-      submenu: [
-        {
-          label: tr('Disposition Classique'),
-          accelerator: 'Alt+1',
-          click: send('layout-classique'),
-        },
-        { label: tr('Disposition Calage'), accelerator: 'Alt+2', click: send('layout-calage') },
-        {
-          label: tr('Disposition Positionnement'),
-          accelerator: 'Alt+3',
-          click: send('layout-positionnement'),
-        },
-        {
-          label: tr('Disposition Relecture'),
-          accelerator: 'Alt+4',
-          click: send('layout-relecture'),
-        },
-        { label: tr('Panneau ASS'), accelerator: 'CmdOrCtrl+Shift+A', click: send('panel-ass') },
-        { type: 'separator' },
-        { label: tr('Raccourcis clavier…'), click: send('shortcuts') },
-        { type: 'separator' },
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
-        { type: 'separator' },
-        { role: 'togglefullscreen' },
-        ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' } as const]),
-      ],
+      submenu: editor
+        ? // Le zoom est celui de l'éditeur (Zoomer, Dézoomer, Réinitialiser le zoom).
+          join(fromEditor('view'), [
+            { role: 'togglefullscreen', label: tr('Plein écran') },
+            ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' } as const]),
+          ])
+        : [
+            {
+              label: tr('Disposition Classique'),
+              accelerator: 'Alt+1',
+              click: send('layout-classique'),
+            },
+            { label: tr('Disposition Calage'), accelerator: 'Alt+2', click: send('layout-calage') },
+            {
+              label: tr('Disposition Positionnement'),
+              accelerator: 'Alt+3',
+              click: send('layout-positionnement'),
+            },
+            {
+              label: tr('Disposition Relecture'),
+              accelerator: 'Alt+4',
+              click: send('layout-relecture'),
+            },
+            {
+              label: tr('Panneau ASS'),
+              accelerator: 'CmdOrCtrl+Shift+A',
+              click: send('panel-ass'),
+            },
+            { type: 'separator' },
+            { label: tr('Raccourcis clavier…'), click: send('shortcuts') },
+            { type: 'separator' },
+            { role: 'resetZoom', label: tr('Taille réelle') },
+            { role: 'zoomIn', label: tr('Zoom avant') },
+            { role: 'zoomOut', label: tr('Zoom arrière') },
+            { type: 'separator' },
+            { role: 'togglefullscreen', label: tr('Plein écran') },
+            ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' } as const]),
+          ],
     },
+    // Vidéo/Audio, Boîte à outils : menus de l'éditeur, avant Fenêtre.
+    ...slot('extra').map((m) => ({ label: m.label, submenu: nativeItems(target!, m.items) })),
     { role: 'windowMenu', label: tr('Fenêtre') },
     {
       role: 'help',
@@ -138,5 +278,5 @@ export function buildMenu(
       ],
     },
   ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  return items;
 }

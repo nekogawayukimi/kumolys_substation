@@ -77,7 +77,9 @@ export function applyPreset(api: DockviewApi, preset: PresetId, title: Title): v
       add(api, 'line', title, { referencePanel: 'waveform', direction: 'below' });
       setHeight(api, 'video', Math.round(H * 0.56));
       setWidth(api, 'video', Math.round(W * 0.46));
-      setHeight(api, 'waveform', Math.max(230, Math.round(H * 0.56 * 0.5)));
+      // Ligne en cours plus haute que la forme d'onde (qui suit la hauteur de son panneau) :
+      // ses deux rangées de champs et toute la zone de texte restent visibles (Idriss, 1.1.1).
+      setHeight(api, 'waveform', Math.max(PANEL_MIN.waveform.height, Math.round(H * 0.56 * 0.4)));
       break;
     }
     // Calage : grande vidéo et ligne en cours en haut, forme d'onde large au milieu, lignes en bas.

@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import path from 'node:path';
 import { net, protocol, type Session } from 'electron';
+import { LOCAL_PROXIED } from '../shared/relay';
 
 /**
  * Toutes les fenêtres sont servies par ce protocole : `kumolys-app://substation.invalid/`
@@ -58,6 +59,8 @@ export function handleScheme(opts: {
   rendererDir: string;
   devUrl?: string;
   access: (host: string) => InstanceAccess | undefined;
+  /** Instance parcourue depuis une fenêtre de l'ordinateur (voir LOCAL_PROXIED). */
+  localAccess?: () => InstanceAccess | undefined;
   /** Appels vers les instances (session réseau de l'app). */
   fetch: typeof fetch;
   /** Copies lisibles préparées par FFmpeg (`/__media/<jeton>`), propres à chaque hôte. */
@@ -71,11 +74,21 @@ export function handleScheme(opts: {
       return found ? serveFile(found.file, found.type, req.headers.get('range')) : notFound();
     }
     if (PROXIED.test(url.pathname)) {
-      const inst = url.host === LOCAL_HOST ? undefined : opts.access(url.host);
+      const local = url.host === LOCAL_HOST;
+      const inst = local
+        ? LOCAL_PROXIED.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')
+          ? opts.localAccess?.()
+          : undefined
+        : opts.access(url.host);
       if (!inst)
         return Response.json(
-          { error: { code: 'offline', message: 'Aucune instance pour ce fichier.' } },
-          { status: url.host === LOCAL_HOST ? 503 : 401 },
+          {
+            error: {
+              code: 'offline',
+              message: local ? 'Aucune instance connectée.' : 'Aucune instance pour ce fichier.',
+            },
+          },
+          { status: local ? 503 : 401 },
         );
       const headers = new Headers(req.headers);
       for (const h of DROP_REQUEST) headers.delete(h);

@@ -12,7 +12,13 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) OS=win32 ;;
   *) echo "Système non pris en charge" >&2; exit 1 ;;
 esac
-case "$(uname -m)" in
+# Sous Windows ARM, le bash de Git est émulé en x86_64 : on se fie au processeur de la machine
+# (RUNNER_ARCH dans GitHub Actions, PROCESSOR_ARCHITEW6432/PROCESSOR_ARCHITECTURE sinon).
+MACHINE="$(uname -m)"
+case "${RUNNER_ARCH:-}${PROCESSOR_ARCHITEW6432:-}" in
+  *ARM64*) MACHINE=arm64 ;;
+esac
+case "$MACHINE" in
   x86_64|amd64) ARCH=x64 ;;
   arm64|aarch64) ARCH=arm64 ;;
   *) echo "Processeur non pris en charge" >&2; exit 1 ;;
@@ -28,7 +34,18 @@ git clone --depth 1 --branch "$WHISPER_VERSION" https://github.com/ggml-org/whis
 DEST="$ROOT/vendor/bin/$OS-$ARCH/whisper"
 mkdir -p "$DEST"
 for v in "${VARIANTS[@]}"; do
-  flags=(-DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release)
+  # Autonome (1.1.1) : sans OpenMP (libgomp, vcomp140.dll ou libomp de Homebrew absents d'un
+  # ordinateur ordinaire, ggml a ses propres fils), bibliothèques C++ liées statiquement.
+  flags=(-DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF
+    -DCMAKE_BUILD_TYPE=Release -DGGML_OPENMP=OFF)
+  # x64 : pas d'instructions propres au processeur de la machine de construction (AVX-512…),
+  # qui feraient planter whisper sur un ordinateur plus ancien. MSVC sur ARM exige NATIVE.
+  [ "$ARCH" = x64 ] && flags+=(-DGGML_NATIVE=OFF)
+  case "$OS" in
+    darwin) flags+=(-DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}") ;;
+    linux) flags+=(-DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc") ;;
+    win32) flags+=(-DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded) ;;
+  esac
   case "$v" in
     cpu) flags+=(-DGGML_METAL=OFF -DGGML_CUDA=OFF -DGGML_VULKAN=OFF) ;;
     metal) flags+=(-DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON) ;;
@@ -43,5 +60,6 @@ for v in "${VARIANTS[@]}"; do
   cp "$(find "$WORK/build-$v" -name "$exe" -type f | head -n1)" "$DEST/$v/$exe"
 done
 cp "$WORK/src/LICENSE" "$DEST/WHISPER-LICENSE.txt"
+node "$ROOT/scripts/check-binaries.mjs" "$DEST"
 echo "${WHISPER_VERSION#v}" > "$DEST/VERSION"
 echo "→ $DEST (${VARIANTS[*]})"
