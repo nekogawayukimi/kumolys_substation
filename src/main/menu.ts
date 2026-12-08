@@ -1,5 +1,11 @@
 import { app, BrowserWindow, Menu, shell, type MenuItemConstructorOptions } from 'electron';
-import { IPC, type EditorMenu, type EditorMenuItem, type MenuCommand } from '../shared/ipc';
+import {
+  EDITOR_MENU_HOOK,
+  IPC,
+  type EditorMenu,
+  type EditorMenuItem,
+  type MenuCommand,
+} from '../shared/ipc';
 import type { PreferencesSection } from '../shared/tools';
 import { tr } from './texts';
 
@@ -78,8 +84,13 @@ function nativeItems(win: BrowserWindow, items: EditorMenuItem[]): MenuItemConst
       ...(item.submenu
         ? { submenu: nativeItems(win, item.submenu) }
         : {
+            // Avec un « geste de l'utilisateur » : sans lui, Chromium refuse d'ouvrir un
+            // sélecteur de fichiers (Import vidéo locale…) depuis un menu du système.
             click: () => {
-              if (!win.isDestroyed()) win.webContents.send(IPC.editorMenuSelect, item.id);
+              if (win.isDestroyed()) return;
+              void win.webContents
+                .executeJavaScript(`window.${EDITOR_MENU_HOOK}?.(${JSON.stringify(item.id)})`, true)
+                .catch(() => undefined);
             },
           }),
     });

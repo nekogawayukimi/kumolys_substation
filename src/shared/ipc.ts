@@ -33,6 +33,12 @@ export interface AppInfo {
   userName?: string;
 }
 
+/**
+ * Fonction de la page appelée par le processus principal (executeJavaScript avec geste de
+ * l'utilisateur) quand on choisit une entrée d'un menu de l'éditeur.
+ */
+export const EDITOR_MENU_HOOK = '__kumolysEditorMenu';
+
 /** Entrée d'un menu de l'éditeur, rangée dans la barre de menus du système. */
 export interface EditorMenuItem {
   /** Identifiant renvoyé à l'éditeur quand on la choisit (chemin « 0.3.1 »). */

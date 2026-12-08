@@ -17,6 +17,8 @@ const version = (
 export default defineConfig({
   root: resolve(import.meta.dirname, 'src/mobile/web'),
   base: '/',
+  // Polices du rendu ASS et logo de l'éditeur, repris de Kumolys (/substation/…).
+  publicDir: resolve(import.meta.dirname, 'kumolys/apps/web/public'),
   plugins: [react()],
   define: { __KUMOLYS_VERSION__: JSON.stringify(version) },
   resolve: {
