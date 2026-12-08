@@ -36,6 +36,7 @@ import {
   type InstanceAccess,
 } from './protocol';
 import { Recents } from './recents';
+import { setupUpdates } from './updates/ipc';
 
 /**
  * Processus principal de Kumolys Substation (cahier des charges, « Architecture technique » et
@@ -545,6 +546,13 @@ if (!app.requestSingleInstanceLock()) {
     handleScheme({ rendererDir: RENDERER_DIR, devUrl: RENDERER_URL, access, fetch: netFetch });
     injectRealtimeAuth(ses, access);
     registerIpc();
+    setupUpdates({
+      fetch: netFetch,
+      isLocal: (e) => {
+        const w = sender(e);
+        return !!w && w.ctx.kind !== 'instance';
+      },
+    });
     buildMenu(focusedWindow);
     createWindow({ kind: 'home' });
     app.on('activate', () => {

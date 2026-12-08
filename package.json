@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-only",
   "author": "Kumolys",
   "homepage": "https://github.com/nekogawayukimi/kumolys_substation",
+  "desktopName": "kumolys-substation.desktop",
   "type": "module",
   "main": "out/main/index.js",
   "workspaces": [

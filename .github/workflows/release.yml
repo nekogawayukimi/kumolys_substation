@@ -1,0 +1,108 @@
+# Publication d'une version : construit les installateurs macOS, Windows et Linux, fait signer
+# l'installateur Windows par SignPath (offre gratuite pour projets libres : SignPath exige une
+# construction dans GitHub Actions), puis signe latest.json avec la clé Ed25519 des mises à jour
+# et publie le tout sur GitHub Releases.
+#
+# Lancement : pousser une étiquette vX.Y.Z (la même version que package.json), avec les notes
+# de version dans release-notes/X.Y.Z.md (et X.Y.Z.en.md facultatif).
+#
+# Secrets du dépôt : KUMOLYS_UPDATE_KEY (clé privée Ed25519, PEM), SIGNPATH_API_TOKEN.
+# Variables du dépôt : SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG,
+#   SIGNPATH_SIGNING_POLICY_SLUG (release-signing), SIGNPATH_ARTIFACT_CONFIGURATION_SLUG.
+name: Publier une version
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck && npx vitest run
+      - run: npx electron-vite build && npx electron-builder --mac --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: |
+            release/*.dmg
+            release/*.zip
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
+      - run: npm ci
+      - run: npx electron-vite build && npx electron-builder --linux --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx electron-vite build && npx electron-builder --win --publish never
+      - id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: release/*.exe
+      - uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: signed/*.exe
+
+  publish:
+    needs: [mac, linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist-release, merge-multiple: true }
+      - name: Signer latest.json (Ed25519)
+        env:
+          KUMOLYS_UPDATE_KEY: ${{ secrets.KUMOLYS_UPDATE_KEY }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          test "v$VERSION" = "${GITHUB_REF_NAME}" || { echo "Étiquette ${GITHUB_REF_NAME} ≠ v$VERSION"; exit 1; }
+          EN=release-notes/$VERSION.en.md; [ -f "$EN" ] || EN=
+          node scripts/update-manifest.mjs dist-release "release-notes/$VERSION.md" $EN
+      - name: Publier sur GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          gh release create "v$VERSION" dist-release/* \
+            --title "Kumolys Substation $VERSION" \
+            --notes-file "release-notes/$VERSION.md"

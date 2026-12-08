@@ -12,6 +12,7 @@ export function buildMenu(getWindow: () => BrowserWindow | null): void {
             label: app.name,
             submenu: [
               { role: 'about' },
+              { label: 'Rechercher des mises à jour…', click: send('preferences-updates') },
               { type: 'separator' },
               { role: 'services' },
               { type: 'separator' },
@@ -77,6 +78,12 @@ export function buildMenu(getWindow: () => BrowserWindow | null): void {
     {
       role: 'help',
       submenu: [
+        ...(isMac
+          ? []
+          : [
+              { label: 'Rechercher des mises à jour…', click: send('preferences-updates') },
+              { type: 'separator' } as const,
+            ]),
         {
           label: 'Kumolys Substation sur GitHub',
           click: () =>

@@ -43,7 +43,8 @@ export type MenuCommand =
   | 'layout-calage'
   | 'layout-positionnement'
   | 'layout-relecture'
-  | 'panel-ass';
+  | 'panel-ass'
+  | 'preferences-updates';
 
 export type LicenceStatus = 'none' | 'ok' | 'expired' | 'clock';
 
@@ -98,6 +99,39 @@ export interface WindowContext {
   userName?: string;
 }
 
+/** Préférences › Mises à jour. */
+export interface UpdatePrefs {
+  /** Rechercher au démarrage puis toutes les 24 h. */
+  auto: boolean;
+  /** Télécharger en arrière-plan dès qu'une version est trouvée. */
+  background: boolean;
+  /** Installer à la fermeture de l'app sans demander (décoché par défaut). */
+  installOnQuit: boolean;
+  /** Versions ignorées (« Ignorer cette version »). */
+  skipped: string[];
+  lastCheck?: number;
+}
+
+/** État des mises à jour (maquettes « installateurs », écrans 1 à 3). */
+export type UpdateState =
+  | { status: 'idle' }
+  | { status: 'checking' }
+  | { status: 'current'; checkedAt: number }
+  | { status: 'available'; version: string; notes: Record<string, string>; size: number }
+  | { status: 'downloading'; version: string; received: number; total: number }
+  | { status: 'ready'; version: string; kind: string }
+  | { status: 'rejected'; step: 'manifest' | 'file'; version?: string; url: string }
+  | { status: 'error'; message: string };
+
+export interface UpdateInfo {
+  state: UpdateState;
+  prefs: UpdatePrefs;
+  /** Empreinte de la clé publique Ed25519 de Kumolys. */
+  keyFingerprint: string;
+  /** Format d'installation (dmg, nsis, appimage, deb, rpm). */
+  installKind: string;
+}
+
 export interface DesktopBridge {
   info(): Promise<AppInfo>;
   /** Boîte « Ouvrir » du système ; `null` si la personne annule. */
@@ -133,6 +167,19 @@ export interface DesktopBridge {
   recents(): Promise<RecentEntry[]>;
   openRecent(id: string): Promise<OpenedFile | null>;
   showHome(): void;
+
+  updates(): Promise<UpdateInfo>;
+  onUpdateChange(listener: (state: UpdateState) => void): () => void;
+  checkForUpdates(): Promise<UpdateState>;
+  setUpdatePrefs(patch: Partial<UpdatePrefs>): Promise<UpdatePrefs>;
+  downloadUpdate(): Promise<UpdateState>;
+  cancelUpdate(): void;
+  /** « Plus tard » ou « Ignorer cette version ». */
+  dismissUpdate(skip: boolean): Promise<void>;
+  /** Installe maintenant (`now`) ou à la fermeture de l'app. */
+  installUpdate(now: boolean): Promise<void>;
+  /** Ouvre une issue GitHub préremplie (signature refusée). */
+  reportUpdateProblem(): void;
 }
 
 export const IPC = {
@@ -159,4 +206,13 @@ export const IPC = {
   recents: 'recents:list',
   openRecent: 'recents:open',
   home: 'window:home',
+  updates: 'updates:get',
+  updateChanged: 'updates:changed',
+  updateCheck: 'updates:check',
+  updatePrefs: 'updates:prefs',
+  updateDownload: 'updates:download',
+  updateCancel: 'updates:cancel',
+  updateDismiss: 'updates:dismiss',
+  updateInstall: 'updates:install',
+  updateReport: 'updates:report',
 } as const;
