@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readableCopyPlan, type MediaInfo, type ReadableCopyPlan } from '@kumolys/shared';
 import { capabilities } from '../media/caps';
+import { substationHost } from './hostServices';
 
 /**
  * Vidéo d'un projet Substation que le navigateur ne sait pas lire (image HEVC 10 bits, son
@@ -20,13 +21,19 @@ export type ReadableMedia =
       remaining: number | null;
       videoCodec: string | null;
       audioCodec: string | null;
+      /** Copie préparée sur cet ordinateur par l'app (FFmpeg de l'app), pas par le serveur. */
+      local?: boolean;
+      /** Encodeur de l'image (copie locale), ou null. */
+      encoder?: string | null;
     }
   | { kind: 'copy'; src: string }
   | {
       kind: 'error';
-      reason: 'noFfmpeg' | 'failed' | 'busy' | 'local';
+      reason: 'noFfmpeg' | 'failed' | 'busy' | 'local' | 'cancelled' | 'localFailed';
       videoCodec: string | null;
       audioCodec: string | null;
+      /** Message de FFmpeg (copie locale en échec). */
+      detail?: string;
     };
 
 const API = '/api/v1/substation';
@@ -184,3 +191,86 @@ const localError: ReadableMedia = {
   videoCodec: null,
   audioCodec: null,
 };
+
+/**
+ * Fichier de l'appareil ouvert dans l'app pour ordinateur : FFmpeg de l'app dit tout de suite
+ * si le lecteur le lit tel quel, sinon en prépare une copie lisible sur l'ordinateur. Inactif
+ * (`active` faux) dans le navigateur ou sans fichier.
+ */
+export function useLocalReadable(file: File | null): {
+  active: boolean;
+  media: ReadableMedia;
+  failed: () => void;
+  cancel: () => void;
+  retry: () => void;
+} {
+  const host = substationHost().media;
+  const active = Boolean(host && file);
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<{ file: File; attempt: number; media: ReadableMedia } | null>(
+    null,
+  );
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!host || !file) return;
+    const abort = new AbortController();
+    abortRef.current = abort;
+    const set = (media: ReadableMedia) => {
+      if (!abort.signal.aborted || media.kind === 'error') setState({ file, attempt, media });
+    };
+    const started = Date.now();
+    void host
+      .prepareLocal(
+        file,
+        (p) => {
+          const elapsed = (Date.now() - started) / 1000;
+          const remaining =
+            p.remaining ??
+            (p.progress > 0.03 && elapsed > 2 ? (elapsed / p.progress) * (1 - p.progress) : null);
+          set({
+            kind: 'preparing',
+            progress: p.progress,
+            remaining,
+            videoCodec: p.videoCodec,
+            audioCodec: p.audioCodec,
+            local: true,
+            encoder: p.encoder,
+          });
+        },
+        abort.signal,
+      )
+      .then(
+        (copy) => set(copy ? { kind: 'copy', src: copy.src } : { kind: 'direct' }),
+        (err: unknown) =>
+          set(
+            abort.signal.aborted
+              ? { kind: 'error', reason: 'cancelled', videoCodec: null, audioCodec: null }
+              : {
+                  kind: 'error',
+                  reason: 'localFailed',
+                  videoCodec: null,
+                  audioCodec: null,
+                  detail: err instanceof Error ? err.message : String(err),
+                },
+          ),
+      );
+    return () => abort.abort();
+  }, [host, file, attempt]);
+
+  const media: ReadableMedia =
+    !active || !state || state.file !== file || state.attempt !== attempt
+      ? { kind: 'checking' }
+      : state.media;
+  const failed = useCallback(() => {
+    if (file)
+      setState({
+        file,
+        attempt,
+        media: { kind: 'error', reason: 'localFailed', videoCodec: null, audioCodec: null },
+      });
+  }, [file, attempt]);
+  const cancel = useCallback(() => abortRef.current?.abort(), []);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  return { active, media, failed, cancel, retry };
+}

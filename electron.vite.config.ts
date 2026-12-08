@@ -14,6 +14,12 @@ const KUMOLYS_WEB = resolve(import.meta.dirname, 'kumolys/apps/web/src');
 
 export default defineConfig({
   main: {
+    // Modules du serveur Kumolys repris pour FFmpeg et la traduction (scripts/sync-kumolys.mjs).
+    resolve: {
+      alias: {
+        '@kumolys/shared': resolve(import.meta.dirname, 'kumolys/packages/shared/src/index.ts'),
+      },
+    },
     build: { outDir: 'out/main', rollupOptions: { input: resolve('src/main/index.ts') } },
   },
   preload: {

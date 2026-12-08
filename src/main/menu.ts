@@ -3,7 +3,11 @@ import { IPC, type MenuCommand } from '../shared/ipc';
 import { tr } from './texts';
 
 /** Menus natifs. Les commandes de l'éditeur passent à l'interface, qui les exécute. */
-export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () => void): void {
+export function buildMenu(
+  getWindow: () => BrowserWindow | null,
+  showHome: () => void,
+  openPreferences: () => void,
+): void {
   const send = (command: MenuCommand) => () => getWindow()?.webContents.send(IPC.menu, command);
   const isMac = process.platform === 'darwin';
   const template: MenuItemConstructorOptions[] = [
@@ -13,6 +17,8 @@ export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () =>
             label: app.name,
             submenu: [
               { role: 'about' },
+              { type: 'separator' },
+              { label: tr('Préférences…'), accelerator: 'Cmd+,', click: openPreferences },
               { type: 'separator' },
               { role: 'services' },
               { type: 'separator' },
@@ -40,6 +46,16 @@ export function buildMenu(getWindow: () => BrowserWindow | null, showHome: () =>
           click: send('save-as'),
         },
         { type: 'separator' },
+        ...(isMac
+          ? []
+          : [
+              {
+                label: tr('Préférences…'),
+                accelerator: 'Ctrl+,',
+                click: openPreferences,
+              } as const,
+              { type: 'separator' } as const,
+            ]),
         // Ferme la fenêtre : s'il reste des modifications, le dialogue natif le demande.
         { label: tr('Fermer'), accelerator: 'CmdOrCtrl+W', click: () => getWindow()?.close() },
         ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit' } as const]),

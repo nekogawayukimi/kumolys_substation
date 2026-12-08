@@ -317,6 +317,24 @@ export const it: Record<string, string> = {
   'Projets de code co-édités, Git et exécution.':
     'Progetti di codice co-modificati, Git ed esecuzione.',
   'Ouvrir et créer des archives zip, 7z, rar…': 'Aprire e creare archivi zip, 7z, rar…',
+  // Apps ex-Craft : barre de titre et accueil par-dessus le document
+  Partager: 'Condividi',
+  'Accueil (Ctrl+Maj+H)': 'Home (Ctrl+Maiusc+H)',
+  'Revenir à {name}': 'Torna a {name}',
+  'Ouvert dans cette fenêtre': 'Aperto in questa finestra',
+  Enregistré: 'Salvato',
+  'Enregistrement…': 'Salvataggio…',
+  'Hors ligne': 'Offline',
+  'Lecture seule': 'Sola lettura',
+  '{names} y travaille': '{names} ci sta lavorando',
+  '{names} y travaillent': '{names} ci stanno lavorando',
+  'Document ouvert': 'Documento aperto',
+  'Revenir au classeur': 'Torna alla cartella di lavoro',
+  'Revenir à la présentation': 'Torna alla presentazione',
+  'Revenir à l’image': 'Torna all’immagine',
+  'Revenir au dessin': 'Torna al disegno',
+  'Revenir au document': 'Torna al documento',
+  'Fermer le document': 'Chiudi documento',
   'Cette page n’est pas disponible pour votre compte':
     'Questa pagina non è disponibile per il tuo account',
   'Le lien que vous avez ouvert mène à une application qui demande un accès particulier. Demandez-le à un administrateur de Kumolys si vous en avez besoin.':

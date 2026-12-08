@@ -832,6 +832,27 @@ body {
 .ms-readable__progress {
   margin-top: 6px;
 }
+.ms-readable__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ms-readable__actions {
+  margin-top: 12px;
+  text-align: right;
+}
+.ms-readable__actions button {
+  padding: 5px 14px;
+  border: 1px solid #4a4f5a;
+  border-radius: 6px;
+  background: #33363e;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ms-readable__actions button:hover {
+  background: #3d414b;
+}
 
 /* Boutons de lecture groupés (Kumolys 1.1) : [▶] ▶ ❚❚ et les 500 ms, sous la vidéo et sous la
    forme d'onde, icônes vectorielles de même taille. */
