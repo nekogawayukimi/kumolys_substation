@@ -1,0 +1,1615 @@
+:root {
+  --ms-bg-app: #1b1b1b;
+  --ms-bg-panel: #202020;
+  --ms-bg-panel-raised: #262626;
+  --ms-border: #333333;
+  --ms-text: #e4e4e4;
+  --ms-text-muted: #9a9a9a;
+  --ms-accent: #3d8bfd;
+  --ms-warning: #e0a72c;
+  --ms-error: #e0503c;
+  --ms-font-ui: 'Inter', 'Segoe UI', sans-serif;
+  --ms-font-mono: 'JetBrains Mono', 'Consolas', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--ms-bg-app);
+  color: var(--ms-text);
+  font-family: var(--ms-font-ui);
+}
+
+.ms-panel {
+  background: var(--ms-bg-panel);
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ms-cps-ok {
+  color: var(--ms-text);
+}
+
+.ms-cps-warning {
+  color: var(--ms-text);
+  font-weight: 600;
+}
+
+.ms-cps-error {
+  color: var(--ms-text);
+  font-weight: 700;
+}
+
+/* Barre d'en-tête + barre de menu (façon Aegisub) */
+
+.ms-app-header {
+  display: flex;
+  flex-direction: column;
+  background: var(--ms-bg-panel);
+  border-bottom: 1px solid var(--ms-border);
+  flex-shrink: 0;
+}
+
+.ms-app-header__title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--ms-border);
+}
+
+.ms-app-header__icon {
+  /* Logo Himawari (Remplace l'emoji 🎬 générique, Ajouté 16/09/2026, sur demande) : la règle
+     visait à l'origine un <span> texte (emoji), désormais un <img> — largeur/hauteur fixes en
+     remplacement de `font-size`, `object-fit` pour ne jamais déformer le logo (carré) même si
+     `width`/`height` divergent un jour, `border-radius` pour rester cohérent avec les coins
+     arrondis appliqués au logo à l'À propos et à l'accueil (voir §6). */
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.ms-menu-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 8px;
+}
+
+.ms-menu-bar__item {
+  position: relative;
+}
+
+.ms-menu-button {
+  background: transparent;
+  border: none;
+  color: var(--ms-text);
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ms-menu-button:hover,
+.ms-menu-button[aria-expanded='true'] {
+  background: var(--ms-bg-panel-raised);
+}
+
+/* Bouton "nom d'auteur" désactivé pour un compte non-admin (§9, Ajouté 13/09/2026) : nom lié
+   au compte, non modifiable — reste visible (pas de background au survol) mais atténué. */
+.ms-menu-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ms-menu-button:disabled:hover {
+  background: transparent;
+}
+
+.ms-menu-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 220px;
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  padding: 4px;
+  z-index: 20;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Menu Partage (§9, Ajouté 13/09/2026) : seul menu ancré tout à droite de la barre — `left: 0`
+   ci-dessus le ferait déborder hors de la fenêtre, `right: 0` l'aligne sur son bouton. */
+.ms-menu-dropdown--right {
+  left: auto;
+  right: 0;
+}
+
+/* Sous-menu Langue, imbriqué dans Affichage (§5.17, Déplacé 14/09/2026, sur demande — « Langue
+   va aller dans Affichage en tant que sous-menu (on rétrécira sa taille, il faudra défiler le
+   sous-menu) ») : remplace l'ancien menu Langue de premier niveau et sa classe
+   `.ms-menu-dropdown--scrollable` (60vh), retirée ici car elle n'était plus référencée par aucun
+   menu depuis ce changement. Appliquée via `dropdownClassName` sur le sous-menu (`MenuSubmenuDef`,
+   voir MenuSubmenuItem dans AppHeader.tsx), qui accepte désormais cette prop comme `MenuDef` le
+   faisait déjà pour les menus de premier niveau. Plus petite que l'ancienne (40vh au lieu de
+   60vh, 180px de large au lieu des 220px hérités de `.ms-menu-dropdown`) : un sous-menu flyout,
+   contrairement à un menu de premier niveau, s'ouvre à côté d'Affichage déjà ouvert — une taille
+   proche de l'ancienne aurait facilement débordé de la fenêtre sur les petits écrans. */
+.ms-menu-dropdown--scrollable-sub {
+  min-width: 180px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+/* Menu Boîte à outils, premier niveau (§5.16, Ajouté 16/09/2026, sur demande : « Limiter la
+   taille du menu de la boite à outils en le rétrécissant d'un tiers et en mettant un
+   défilement »). Ce menu est de loin le plus long de la barre (14 entrées à ce jour) : sans
+   cette classe, `.ms-menu-dropdown` grandit pour contenir tout son contenu (pas de max-height
+   par défaut) et peut déborder bas de fenêtre sur un écran peu haut. `max-height` calculée
+   pour représenter environ les DEUX TIERS (donc réduite d'un tiers) de la hauteur naturelle du
+   menu complet : ~27px par entrée (`.ms-menu-dropdown__item`, padding 6px haut/bas + ligne de
+   texte 12px) + 8px de padding du conteneur (`.ms-menu-dropdown`, 4px haut/bas) ≈ 14 × 27 + 8 ≈
+   386px pleine hauteur, d'où 256px ici (≈ 386 × 2/3) — le tiers restant (environ 5 entrées)
+   n'est accessible qu'en faisant défiler le menu, `overflow-y: auto` ci-dessous. Contrairement
+   à `.ms-menu-dropdown--scrollable-sub` ci-dessus (sous-menu flyout, `vh` pour éviter un
+   débordement d'écran), ce menu de premier niveau garde volontairement une taille en pixels
+   fixe plutôt que relative à la fenêtre : c'est justement une RÉDUCTION de sa taille propre qui
+   est demandée, pas une adaptation à la hauteur de la fenêtre. */
+.ms-menu-dropdown--tools {
+  max-height: 256px;
+  overflow-y: auto;
+}
+
+/* Avatars des collaborateurs + menu Partage (§9, Ajouté 13/09/2026, sur demande) : poussés tout
+   à droite de la barre de menus, à la place de l'ancien bouton "nom d'auteur" (voir
+   CollaboratorAvatars et AppHeader). */
+.ms-app-header__right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Menu déroulant des acteurs (LineEditor) : classe indépendante des menus d'en-tête
+   ci-dessus (Corrigé 12/09/2026, suite à un premier essai insuffisant qui se contentait
+   d'ajouter max-height/overflow-y à `.ms-menu-dropdown`). Ce menu vit dans un `<span>` à
+   l'intérieur du panneau `.ms-panel` de l'éditeur de ligne, or `.ms-panel` a
+   `overflow: hidden` : un simple `position: absolute` y était donc rogné dès qu'il
+   dépassait le panneau, sans pouvoir défiler quoi qu'on pose comme `max-height` dessus.
+   Il est maintenant rendu via un portail React dans <body> et positionné en `position:
+   fixed` (coordonnées calculées en JS depuis le champ), ce qui le sort complètement du
+   panneau et de son découpage — d'où une classe séparée avec `position: fixed` plutôt que
+   `absolute`, et un défilement propre à ce menu, indépendant de celui de Fichier/Édition. */
+.ms-actor-dropdown {
+  position: fixed;
+  min-width: 160px;
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  padding: 4px;
+  z-index: 25;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  max-height: min(320px, 60vh);
+  overflow-y: auto;
+}
+
+.ms-menu-dropdown__item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--ms-text);
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ms-menu-dropdown__item:hover {
+  background: var(--ms-accent);
+  color: #0a0a0a;
+}
+
+/* Gestionnaire de styles (façon Aegisub) */
+
+.ms-style-manager {
+  width: min(960px, 95vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.ms-style-manager__catalog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--ms-border);
+}
+
+.ms-style-manager__catalog-row select {
+  flex: 1;
+  background: var(--ms-bg-panel-raised);
+  color: var(--ms-text);
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  padding: 6px;
+}
+
+.ms-style-manager__body {
+  display: flex;
+  gap: 16px;
+  padding: 12px;
+  overflow: auto;
+  flex: 1;
+}
+
+.ms-style-manager__pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ms-style-manager__pane h4 {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ms-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ms-style-list-row {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-height: 220px;
+}
+
+.ms-style-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  flex: 1;
+  overflow: auto;
+  background: var(--ms-bg-app);
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+}
+
+.ms-style-list li {
+  padding: 5px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.ms-style-list li:hover {
+  background: var(--ms-bg-panel-raised);
+}
+
+.ms-style-list li.ms-selected {
+  background: var(--ms-accent);
+  color: #0a0a0a;
+}
+
+.ms-reorder-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ms-reorder-buttons button {
+  width: 28px;
+  height: 28px;
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  color: var(--ms-text);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ms-style-manager__row-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ms-style-manager__row-actions button {
+  flex: 1;
+}
+
+.ms-style-manager__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border-top: 1px solid var(--ms-border);
+}
+
+.ms-lock-banner {
+  background: rgba(224, 167, 44, 0.15);
+  border: 1px solid var(--ms-warning);
+  color: var(--ms-warning);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.ms-grid-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--ms-border);
+  flex-wrap: wrap;
+}
+
+.ms-grid-toolbar button {
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  color: var(--ms-text);
+  border-radius: 3px;
+  padding: 3px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ms-grid-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Grille vide (nouveau fichier sans ligne) : message et bouton « Ajouter une ligne ». */
+.ms-grid-empty {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--ms-text-muted);
+}
+
+.ms-grid-empty button {
+  margin-left: 6px;
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  color: var(--ms-text);
+  border-radius: 3px;
+  padding: 3px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Champs (input/select) de la barre d'outils de mise en forme de l'éditeur de ligne
+   (Début/Fin/Durée, alignement) — mêmes couleurs que la zone de texte et les boutons
+   ci-dessus, pour ne pas laisser de champs blancs au milieu du thème sombre (Ajouté
+   13/09/2026, sur demande). Le sélecteur de couleur (\c) est exclu : il garde son style
+   natif de « pastille », géré par ses styles en ligne (voir LineEditor.tsx). */
+.ms-grid-toolbar input:not([type='color']),
+.ms-grid-toolbar select {
+  background: var(--ms-bg-panel-raised);
+  color: var(--ms-text);
+  border: 1px solid var(--ms-border);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+/* Barre Style/Acteur/Calque/Marges de l'éditeur de ligne (Ajouté 13/09/2026, sur demande) :
+   labels textuels retirés au profit d'un tooltip natif au survol (title/aria-label sur
+   chaque champ, voir LineEditor.tsx) pour réduire la place prise, et mêmes couleurs que la
+   zone de texte plutôt que le blanc par défaut du navigateur. */
+.ms-line-editor-toolbar input:not([type='checkbox']),
+.ms-line-editor-toolbar select {
+  background: var(--ms-bg-panel-raised);
+  color: var(--ms-text);
+  border: 1px solid var(--ms-border);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.ms-line-editor-toolbar button {
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  color: var(--ms-text);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ms-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid var(--ms-border);
+  background: var(--ms-bg-app);
+}
+
+.ms-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.ms-filter-row__label {
+  width: 44px;
+  color: var(--ms-text-muted);
+}
+
+.ms-grid-table-wrapper {
+  user-select: none;
+}
+
+.ms-filter-row input {
+  flex: 1;
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  color: var(--ms-text);
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+
+.ms-waveform {
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--ms-bg-app);
+  cursor: text;
+  position: relative;
+}
+
+.ms-waveform-ruler {
+  pointer-events: none;
+}
+
+/* Blocs de lignes superposés directement sur la waveform (Refonte 12/09/2026, façon Aegisub) :
+   fond quasi transparent pour laisser la waveform visible en dessous, bordure fine claire. Le
+   bloc sélectionné (voir .ms-selected ci-dessous) est nettement plus visible, comme demandé. */
+.ms-waveform-block {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 2px;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Créneau sélectionné bien visible (Décidé 12/09/2026, sur demande, façon Aegisub) : fond plus
+   opaque, bordures gauche/droite en couleur (début/fin, mêmes couleurs que les poignées
+   ci-dessous) plutôt qu'une simple teinte plus foncée, et au-dessus des blocs voisins
+   (z-index) pour que ses bordures et poignées restent faciles à attraper. Les pics de la
+   waveform à l'intérieur du créneau sont en plus redessinés dans une couleur plus claire (voir
+   l'effet de dessin du canvas dans WaveformTimeline.tsx) pour un contraste immédiat même sans
+   regarder les bordures.
+*/
+.ms-waveform-block.ms-selected {
+  background: rgba(93, 156, 255, 0.22);
+  border-top-color: rgba(255, 255, 255, 0.6);
+  border-bottom-color: rgba(255, 255, 255, 0.6);
+  border-left: 2px solid var(--ms-error);
+  border-right: 2px solid var(--ms-accent);
+  z-index: 2;
+}
+
+.ms-waveform-block--comment {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+/* Brouillon de calage en cours (Ctrl+3/4, C/V, pavé numérique — §5.15, Ajouté 16/09/2026, sur
+   demande) : pas encore engagé (voir pendingTiming dans WaveformTimeline.tsx/EditorPage.tsx),
+   distingué visuellement du créneau réellement engagé (.ms-selected ci-dessus) par une bordure
+   en tirets couleur avertissement plutôt que les bordures pleines rouge/bleu de .ms-selected. */
+.ms-waveform-block--pending {
+  border-left: 2px dashed var(--ms-warning);
+  border-right: 2px dashed var(--ms-warning);
+  border-top-style: dashed;
+  border-bottom-style: dashed;
+}
+
+.ms-waveform-block__label {
+  font-size: 10px;
+  color: var(--ms-text);
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 2px;
+  padding: 0 4px;
+  margin: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ms-waveform-block__handle {
+  width: 6px;
+  align-self: stretch;
+  cursor: ew-resize;
+  flex-shrink: 0;
+}
+
+.ms-waveform-block__handle--start {
+  border-right: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.ms-waveform-block__handle--end {
+  margin-left: auto;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Poignée d'un bloc NON sélectionné (Ajouté 05/10/2026, sur demande) : inerte, pour que seule la
+   ligne sélectionnée puisse être redimensionnée sur la waveform (lignes superposées). */
+.ms-waveform-block__handle--inactive {
+  pointer-events: none;
+  cursor: inherit;
+  border-color: transparent;
+}
+
+.ms-waveform-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ms-error);
+  pointer-events: none;
+}
+
+/* Barre d'outils Audio Display Zoom (Ajoutée 12/09/2026, sur demande, façon Aegisub) : sliders
+   horizontal/vertical au-dessus de la waveform, voir WaveformTimeline.tsx. */
+.ms-waveform-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--ms-bg-panel);
+  border-bottom: 1px solid var(--ms-border);
+  font-size: 10px;
+  color: var(--ms-text-muted);
+}
+
+.ms-waveform-toolbar__control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Fenêtre étroite : les curseurs rétrécissent, le choix forme d'onde/spectrogramme reste entier. */
+.ms-waveform-toolbar__control input[type='range'] {
+  width: 80px;
+  min-width: 32px;
+  flex-shrink: 1;
+  accent-color: var(--ms-accent);
+}
+
+/* Menu contextuel (clic droit sur la grille de lignes, §5.12) */
+
+.ms-context-menu {
+  position: fixed;
+  min-width: 240px;
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  padding: 4px;
+  z-index: 50;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Poignée de redimensionnement de la rangée vidéo / forme d'onde */
+
+.ms-media-resize-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  touch-action: none;
+  border-radius: 3px;
+}
+
+.ms-media-resize-handle:hover,
+.ms-media-resize-handle:active {
+  background: var(--ms-bg-panel-raised);
+}
+
+.ms-media-resize-handle__grip {
+  width: 48px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ms-border);
+}
+
+.ms-media-resize-handle:hover .ms-media-resize-handle__grip,
+.ms-media-resize-handle:active .ms-media-resize-handle__grip {
+  background: var(--ms-accent);
+}
+
+/* Variante verticale, entre le panneau vidéo et les panneaux de droite (waveform + contrôles de
+   lecture) — Ajoutée 13/09/2026, sur demande. Même poignée que ci-dessus, pivotée : curseur
+   `col-resize`, largeur fixe étroite au lieu d'une hauteur fixe, grip vertical au lieu
+   d'horizontal. */
+.ms-media-resize-handle--column {
+  cursor: col-resize;
+  width: 10px;
+  flex-shrink: 0;
+}
+
+.ms-media-resize-handle__grip--column {
+  width: 3px;
+  height: 48px;
+}
+
+/* Kumolys : forme d'onde virtualisée et partagée. */
+.ms-waveform-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.ms-waveform-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  color: var(--ms-text-muted);
+  font-size: 12px;
+}
+
+.ms-waveform-status progress {
+  width: 160px;
+  accent-color: var(--ms-accent);
+}
+
+.ms-waveform-status--error {
+  color: var(--ms-error);
+}
+
+.ms-waveform-canvas {
+  pointer-events: none;
+}
+
+.ms-waveform-toolbar__badge {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(93, 156, 255, 0.18);
+  color: var(--ms-text);
+}
+
+/* Ligne qu'une autre personne modifie : contour à sa couleur et son nom. */
+.ms-waveform-block--others {
+  border-top: 2px solid var(--who);
+  box-shadow: inset 0 0 0 1px var(--who);
+}
+
+.ms-waveform-block__who {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  padding: 0 4px;
+  border-radius: 0 0 3px 3px;
+  background: var(--who);
+  color: #10121a;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.md-c0 {
+  --who: #ff7a90;
+}
+.md-c1 {
+  --who: #ffb35c;
+}
+.md-c2 {
+  --who: #f5dc5a;
+}
+.md-c3 {
+  --who: #7ddc84;
+}
+.md-c4 {
+  --who: #5ccfe6;
+}
+.md-c5 {
+  --who: #a99cff;
+}
+.md-c6 {
+  --who: #f28ce0;
+}
+
+.ms-waveform-toolbar__modes {
+  display: flex;
+  flex-shrink: 0;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ms-waveform-toolbar__modes button {
+  padding: 0 6px;
+  white-space: nowrap;
+  border: 0;
+  background: transparent;
+  color: var(--ms-text-muted);
+  font-size: 10px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.ms-waveform-toolbar__modes button[aria-pressed='true'] {
+  background: rgba(93, 156, 255, 0.25);
+  color: var(--ms-text);
+}
+
+.ms-waveform-toolbar__modes button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Timeline étroite : les intitulés des curseurs de zoom laissent la place aux boutons. */
+.ms-waveform-root {
+  container-type: inline-size;
+}
+
+@container (max-width: 640px) {
+  .ms-waveform-toolbar__label {
+    display: none;
+  }
+}
+
+/* Kumolys : menus dans la barre du haut du bureau, qui affiche déjà le nom de l'app et du
+   fichier. L'en-tête de l'éditeur (titre et barre de menus) n'est plus affiché ;
+   ses fenêtres (À propos, préréglages CPS…) restent utilisables. */
+.ms-app-header--in-host-bar {
+  border-bottom: none;
+}
+
+.ms-app-header--in-host-bar > .ms-app-header__title,
+.ms-app-header--in-host-bar > .ms-menu-bar {
+  display: none;
+}
+
+/* Copie lisible d'une vidéo que le navigateur ne lit pas (VideoPreview/ReadableMediaNotice). */
+.ms-readable {
+  max-width: 600px;
+  margin: 0 16px;
+  padding: 24px 28px;
+  border: 1px solid #3a3f4a;
+  border-radius: 12px;
+  background: rgba(32, 34, 40, 0.96);
+  color: #e8e8e8;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+}
+.ms-readable__title {
+  margin-bottom: 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.ms-readable p {
+  margin: 10px 0 0;
+}
+.ms-readable__bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #3a3f4a;
+}
+.ms-readable__bar > div {
+  height: 100%;
+  background: #4c9be8;
+  transition: width 0.3s ease;
+}
+.ms-readable__progress,
+.ms-readable__hint {
+  color: #aab;
+  font-size: 13px;
+}
+.ms-readable__progress {
+  margin-top: 6px;
+}
+
+/* Boutons de lecture groupés (Kumolys 1.1) : [▶] ▶ ❚❚ et les 500 ms, sous la vidéo et sous la
+   forme d'onde, icônes vectorielles de même taille. */
+.ms-tp {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+  padding: 1px;
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  border-radius: 6px;
+}
+
+.ms-tp__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  min-width: 26px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ms-text);
+  cursor: pointer;
+}
+
+.ms-tp__btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ms-tp__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ms-tp__btn--primary {
+  color: #f0a030;
+  background: rgba(240, 160, 48, 0.16);
+}
+
+.ms-tp__btn--on {
+  box-shadow: inset 0 -2px 0 var(--ms-accent);
+}
+
+.ms-tp__btn i {
+  font: 600 10px var(--ms-font-ui);
+  font-style: normal;
+  color: var(--ms-text-muted);
+}
+
+.ms-tp__btn svg {
+  display: block;
+}
+
+/* Barre du lecteur : boutons de lecture à gauche de la barre de progression, temps puis numéro
+   d'image (sélectionnables et copiables), images par seconde et volume. */
+.ms-player-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--ms-bg-panel);
+  border-top: 1px solid var(--ms-border);
+  font: 11px var(--ms-font-mono);
+  color: var(--ms-text-muted);
+  flex: none;
+  min-width: 0;
+}
+
+.ms-player-bar__time {
+  color: var(--ms-text);
+  user-select: text;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ms-player-bar__frame {
+  color: #f0a030;
+  user-select: text;
+  cursor: text;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px dotted rgba(240, 160, 48, 0.6);
+  white-space: nowrap;
+}
+
+.ms-player-bar__seek {
+  flex: 1;
+  min-width: 40px;
+  accent-color: #f0a030;
+  height: 4px;
+}
+
+.ms-player-bar__fps {
+  white-space: nowrap;
+}
+
+.ms-player-bar__volume {
+  width: 60px;
+  accent-color: var(--ms-accent);
+}
+
+/* Panneaux déplaçables (Kumolys 1.1, layout/EditorLayout.tsx) : thème dockview accordé aux
+   couleurs de Substation. */
+.ms-dock-root {
+  position: absolute;
+  inset: 0;
+  padding: 4px;
+  /* Les séparateurs et panneaux flottants de dockview ont leurs propres z-index : ils restent
+     sous les fenêtres de l'éditeur (modales, menus). */
+  isolation: isolate;
+  z-index: 0;
+}
+.ms-dock-root .dockview-theme-dark {
+  --dv-group-view-background-color: var(--ms-bg-panel);
+  --dv-tabs-and-actions-container-background-color: var(--ms-bg-app);
+  --dv-tabs-and-actions-container-height: 28px;
+  --dv-tabs-and-actions-container-font-size: 12px;
+  --dv-activegroup-visiblepanel-tab-background-color: var(--ms-bg-panel);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--ms-bg-panel);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--ms-bg-app);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--ms-bg-app);
+  --dv-activegroup-visiblepanel-tab-color: var(--ms-text);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--ms-text);
+  --dv-activegroup-hiddenpanel-tab-color: var(--ms-text-muted);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--ms-text-muted);
+  --dv-tab-divider-color: var(--ms-border);
+  --dv-separator-border: var(--ms-border);
+  --dv-active-sash-color: var(--ms-accent);
+  --dv-drag-over-background-color: rgba(61, 139, 253, 0.22);
+  --dv-drag-over-border-color: var(--ms-accent);
+  --dv-border-radius: 4px;
+  font-family: var(--ms-font-ui);
+}
+.ms-dock-root .dv-groupview {
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.ms-dock-root .dv-tab.dv-active-tab {
+  box-shadow: inset 0 2px 0 var(--ms-accent);
+}
+.ms-dock-root--locked .dv-tab {
+  cursor: default;
+}
+.ms-dock-root--locked .dv-default-tab-action {
+  display: none;
+}
+.ms-dock-panel,
+.ms-dock-fill {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.ms-dock-fill {
+  display: flex;
+  flex-direction: column;
+}
+.ms-dock-fill > * {
+  min-height: 0;
+}
+.ms-dock-fill--scroll {
+  overflow: auto;
+}
+
+/* Fenêtre « Dispositions ». */
+.ms-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+  z-index: 40;
+}
+.ms-layouts-modal {
+  padding: 16px;
+  width: min(680px, 94vw);
+  font-size: 13px;
+}
+.ms-layouts-modal__hint,
+.ms-layouts-modal__empty {
+  font-size: 12px;
+  color: var(--ms-text-muted);
+}
+.ms-layouts-modal__save {
+  display: flex;
+  gap: 8px;
+}
+.ms-layouts-modal__save input {
+  flex: 1;
+}
+.ms-layouts-modal__list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 320px;
+  overflow: auto;
+}
+.ms-layouts-modal__list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+}
+.ms-layouts-modal__name,
+.ms-layouts-modal__list li input {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ms-layouts-modal__list kbd {
+  font-family: var(--ms-font-mono);
+  font-size: 11px;
+  color: var(--ms-text-muted);
+}
+.ms-dock-panel:focus {
+  outline: none;
+}
+
+/* Affichage › Raccourcis clavier (Kumolys 1.1). */
+.ms-shortcuts {
+  position: relative;
+  width: min(1100px, 96vw);
+  height: min(720px, 92vh);
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.ms-shortcuts__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ms-border);
+  flex-wrap: wrap;
+}
+.ms-shortcuts__head h3 {
+  margin: 0 12px 0 0;
+  font-size: 15px;
+}
+.ms-shortcuts__profile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ms-shortcuts__search {
+  margin-left: auto;
+  min-width: 220px;
+}
+.ms-shortcuts__notice {
+  margin: 0;
+  padding: 6px 14px;
+  background: rgba(61, 139, 253, 0.12);
+  color: var(--ms-text);
+  font-size: 12px;
+}
+.ms-shortcuts__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.ms-shortcuts__contexts {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-right: 1px solid var(--ms-border);
+}
+.ms-shortcuts__contexts button {
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--ms-text);
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.ms-shortcuts__contexts button.ms-shortcuts__ctx--on {
+  background: var(--ms-bg-panel-raised);
+  font-weight: 600;
+}
+.ms-shortcuts__hint {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--ms-text-muted);
+}
+.ms-shortcuts__table {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+.ms-shortcuts__table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ms-shortcuts__table th {
+  position: sticky;
+  top: 0;
+  background: var(--ms-bg-panel-raised);
+  text-align: left;
+  font-weight: 600;
+  padding: 6px 10px;
+}
+.ms-shortcuts__table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--ms-border);
+  vertical-align: middle;
+}
+.ms-shortcuts__table tr {
+  cursor: default;
+}
+.ms-shortcuts__row--on td {
+  background: rgba(61, 139, 253, 0.25);
+}
+.ms-shortcuts__table kbd {
+  display: inline-block;
+  font-family: var(--ms-font-mono);
+  font-size: 12px;
+  padding: 1px 7px;
+  margin: 1px 4px 1px 0;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  background: var(--ms-bg-app);
+  cursor: pointer;
+}
+.ms-shortcuts__table kbd.ms-shortcuts__kbd--on {
+  border-color: var(--ms-accent);
+  box-shadow: 0 0 0 1px var(--ms-accent);
+}
+.ms-shortcuts__none,
+.ms-shortcuts__table td:last-child {
+  color: var(--ms-text-muted);
+}
+.ms-shortcuts__table td.ms-shortcuts__origin--personal {
+  color: var(--ms-warning);
+}
+.ms-shortcuts__foot {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--ms-border);
+}
+.ms-shortcuts__ok {
+  background: var(--ms-accent);
+  color: #fff;
+  border-color: var(--ms-accent);
+}
+.ms-shortcuts__capture {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, 90%);
+  background: var(--ms-bg-panel-raised);
+  border: 1px solid var(--ms-border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.ms-shortcuts__capture h4 {
+  margin: 0 0 6px;
+}
+.ms-shortcuts__capture p {
+  margin: 4px 0;
+  color: var(--ms-text-muted);
+}
+.ms-shortcuts__combo {
+  margin: 12px 0;
+  padding: 14px;
+  text-align: center;
+  font-family: var(--ms-font-mono);
+  font-size: 22px;
+  border: 2px solid var(--ms-warning);
+  border-radius: 6px;
+  background: var(--ms-bg-app);
+}
+.ms-shortcuts__capture p.ms-shortcuts__free {
+  color: #4caf6a;
+}
+.ms-shortcuts__capture p.ms-shortcuts__warn {
+  color: var(--ms-warning);
+}
+.ms-shortcuts__capture-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Panneau ASS (Kumolys 1.1, maquettes 3 et 4 du 07/12/2026). */
+.ms-ass {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  font-size: 12px;
+  color: var(--ms-text);
+}
+.ms-ass button {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--ms-border);
+  background: var(--ms-bg-panel-raised);
+  color: var(--ms-text);
+  cursor: pointer;
+}
+.ms-ass button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ms-ass button.ms-ass__on {
+  background: var(--ms-accent);
+  border-color: var(--ms-accent);
+  color: #fff;
+}
+.ms-ass__empty {
+  padding: 16px;
+  color: var(--ms-text-muted);
+  font-size: 12px;
+}
+.ms-ass__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ms-border);
+}
+.ms-ass__scope > span {
+  color: var(--ms-text-muted);
+}
+.ms-ass__hint {
+  margin: 0;
+  color: var(--ms-warning);
+  font-size: 11px;
+}
+.ms-ass__sec {
+  border-bottom: 1px solid var(--ms-border);
+  padding-bottom: 6px;
+}
+.ms-ass__sec h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0;
+  font-size: 12px;
+}
+.ms-ass__sec h4 button {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+}
+.ms-ass__sec h4 em {
+  font-style: normal;
+  font-family: var(--ms-font-mono);
+  font-size: 10px;
+  color: var(--ms-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-ass__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+}
+.ms-ass__wrap {
+  flex-wrap: wrap;
+}
+.ms-ass__label {
+  flex: 0 0 92px;
+  color: var(--ms-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-ass__row input[type='range'] {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--ms-accent);
+}
+.ms-ass__num {
+  width: 64px;
+  padding: 2px 4px;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  background: var(--ms-bg-app);
+  color: var(--ms-text);
+  font-family: var(--ms-font-mono);
+  font-size: 11px;
+  text-align: right;
+}
+.ms-ass input[type='text'],
+.ms-ass input:not([type]),
+.ms-ass select {
+  padding: 2px 6px;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  background: var(--ms-bg-app);
+  color: var(--ms-text);
+  font-size: 12px;
+}
+.ms-ass__arrow,
+.ms-ass__muted {
+  color: var(--ms-text-muted);
+}
+.ms-ass__mono,
+.ms-ass__code {
+  font-family: var(--ms-font-mono);
+  font-size: 11px;
+}
+.ms-ass__code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ms-ass__an {
+  display: grid;
+  grid-template-columns: repeat(3, 22px);
+  gap: 2px;
+}
+.ms-ass .ms-ass__an button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 10px;
+}
+.ms-ass__link {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--ms-text-muted);
+}
+.ms-ass__link label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ms-ass__swatch {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: var(--ms-text-muted);
+}
+.ms-ass__swatch input[type='color'] {
+  width: 34px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--ms-border);
+  border-radius: 4px;
+  background: none;
+}
+.ms-ass__tags {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ms-ass__tags-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.ms-ass__tags-head > span:last-child {
+  display: flex;
+  gap: 4px;
+}
+
+/* Outils sur la vidéo (AssVideoOverlay). */
+.ms-assov {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  outline: none;
+  pointer-events: none;
+}
+.ms-assov__svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+.ms-assov--tool-drag .ms-assov__svg {
+  cursor: move;
+}
+.ms-assov--tool-rotz .ms-assov__svg,
+.ms-assov--tool-rotxy .ms-assov__svg {
+  cursor: grab;
+}
+.ms-assov__grid {
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 1;
+}
+.ms-assov__safe {
+  fill: none;
+  stroke: rgba(255, 214, 10, 0.55);
+  stroke-dasharray: 6 4;
+}
+.ms-assov__safe--title {
+  stroke: rgba(255, 214, 10, 0.3);
+}
+.ms-assov__cross {
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-dasharray: 3 3;
+}
+.ms-assov__coord,
+.ms-assov__busy,
+.ms-assov__other text {
+  font: 11px var(--ms-font-mono);
+  fill: #fff;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.8);
+  stroke-width: 3px;
+}
+.ms-assov__busy {
+  fill: var(--ms-warning);
+}
+.ms-assov__other rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.ms-assov__other text {
+  fill: currentColor;
+}
+.ms-assov__h {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 1;
+  cursor: grab;
+}
+.ms-assov__h--pos {
+  fill: var(--ms-accent);
+  stroke: #fff;
+}
+.ms-assov__h--end {
+  fill: #ff7a45;
+  stroke: #fff;
+}
+.ms-assov__h--org {
+  fill: #ffd60a;
+}
+.ms-assov__h--clip {
+  fill: #2fd27a;
+}
+.ms-assov__h--scale {
+  fill: #c77dff;
+}
+.ms-assov__move {
+  stroke: #ff7a45;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+.ms-assov__ring {
+  fill: none;
+  stroke: rgba(255, 214, 10, 0.8);
+  stroke-width: 1.5;
+}
+.ms-assov__ring-hand,
+.ms-assov__scale {
+  stroke: rgba(255, 214, 10, 0.9);
+  stroke-width: 1.5;
+}
+.ms-assov__scale {
+  stroke: #c77dff;
+}
+.ms-assov__clip rect,
+.ms-assov__vclip,
+.ms-assov__clip-draft {
+  fill: rgba(47, 210, 122, 0.08);
+  stroke: #2fd27a;
+  stroke-width: 1.5;
+}
+.ms-assov__clip--inv,
+.ms-assov__clip--inv rect {
+  stroke-dasharray: 6 3;
+  fill: rgba(224, 80, 60, 0.1);
+}
+.ms-assov__poly {
+  fill: none;
+  stroke: #2fd27a;
+  stroke-width: 1.5;
+}
+.ms-assov__pt {
+  fill: #2fd27a;
+  stroke: #000;
+}
+.ms-assov__tools {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 6px;
+  background: rgba(20, 20, 20, 0.82);
+  pointer-events: auto;
+}
+.ms-assov__tools button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: #ddd;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ms-assov__tools button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.ms-assov__tools button.ms-assov__on {
+  background: var(--ms-accent);
+  color: #fff;
+}
+.ms-assov__sep {
+  height: 1px;
+  margin: 2px 3px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.ms-assov__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: rgba(20, 20, 20, 0.85);
+  color: #eee;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ms-assov__toggle {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  background: rgba(20, 20, 20, 0.75);
+  color: #ddd;
+  font-size: 11px;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.75;
+}
+.ms-assov__toggle:hover,
+.ms-assov__toggle--on {
+  opacity: 1;
+}
+.ms-assov__toggle--on {
+  border-color: var(--ms-accent);
+  color: #fff;
+}
+.ms-ass__row {
+  flex-wrap: wrap;
+}
+.ms-ass__row button {
+  white-space: nowrap;
+}

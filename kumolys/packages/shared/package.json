@@ -1,0 +1,22 @@
+{
+  "name": "@kumolys/shared",
+  "version": "1.0.5",
+  "private": true,
+  "description": "Types et règles métier communs au serveur et au bureau Kumolys.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "kumolys-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

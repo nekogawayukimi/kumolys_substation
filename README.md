@@ -16,7 +16,7 @@
 
 ## Installation
 
-Les installateurs seront publiés dans les *Releases* de ce dépôt.
+Les installateurs seront publiés dans les _Releases_ de ce dépôt.
 
 - **macOS** : l'application n'est pas signée par un compte développeur Apple. Au premier lancement, ouvrez-la par clic droit › Ouvrir, puis « Ouvrir quand même ».
 - **Windows** et **Linux** : installateurs classiques.
@@ -33,3 +33,17 @@ Les contributions sont acceptées après signature de l'accord de contribution, 
 ---
 
 **English.** Kumolys Substation is a desktop (macOS, Windows, Linux) and Android subtitle editor for Kumolys. It opens local ASS/SRT/VTT/TTML2 files and co-edits files stored on a Kumolys instance. Code licensed under AGPL-3.0-only; the Kumolys names and logos are trademarks (see TRADEMARK.md). Contributions require signing the CLA.
+
+## Développement
+
+```sh
+npm install
+npm run sync -- ../kumolys   # copie l’interface de Substation depuis un clone de Kumolys
+npm run dev       # lance l'app avec rechargement
+npm run typecheck && npm test
+npm run build
+```
+
+Le dossier `kumolys/` est une copie synchronisée du code de Kumolys (voir `kumolys/SYNC.json`
+pour le commit d'origine) : ne pas le modifier à la main, faire la modification dans Kumolys
+puis relancer `npm run sync`.

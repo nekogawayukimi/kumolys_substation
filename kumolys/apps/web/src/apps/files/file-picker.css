@@ -1,0 +1,353 @@
+/*
+ * Sélecteur de fichiers commun aux apps (FilePickerDialog). Il sert aussi dans les pages
+ * à part (éditeur de Substation) : chaque couleur retombe sur le thème de l'app, puis sur
+ * une valeur sombre par défaut.
+ */
+.kpick-overlay {
+  --kp-bg: var(--k-menu, var(--ms-bg-panel-raised, #1b2233));
+  --kp-side: color-mix(in srgb, var(--kp-bg) 82%, #000);
+  --kp-border: var(--k-border, var(--ms-border, rgb(255 255 255 / 12%)));
+  --kp-text: var(--k-text, var(--ms-text, #e8edf7));
+  --kp-muted: var(--k-text-muted, var(--ms-text-muted, #95a1b8));
+  --kp-accent: var(--k-accent, var(--ms-accent, #5b9cff));
+
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  font-family: var(--ms-font-ui, inherit);
+  color: var(--kp-text);
+  background: rgb(0 0 0 / 45%);
+}
+
+body > .kpick-overlay,
+#root > .kpick-overlay {
+  position: fixed;
+}
+
+.kpick {
+  display: flex;
+  flex-direction: column;
+  width: min(820px, 100%);
+  height: min(540px, 100%);
+  overflow: hidden;
+  background: var(--kp-bg);
+  border: 1px solid var(--kp-border);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+}
+
+.kpick-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--kp-border);
+}
+
+.kpick-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.kpick-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.kpick-side {
+  display: flex;
+  flex: 0 0 200px;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 8px;
+  overflow: auto;
+  background: var(--kp-side);
+  border-right: 1px solid var(--kp-border);
+}
+
+.kpick-side h6 {
+  margin: 10px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--kp-muted);
+}
+
+.kpick-side h6:first-child {
+  margin-top: 2px;
+}
+
+.kpick-side-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--kp-text);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.kpick-side-item:hover {
+  background: rgb(255 255 255 / 6%);
+}
+
+.kpick-side-item.is-active {
+  background: color-mix(in srgb, var(--kp-accent) 28%, transparent);
+}
+
+.kpick-side-icon {
+  display: inline-grid;
+  flex: 0 0 18px;
+  place-items: center;
+}
+
+.kpick-side-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpick-glyph {
+  font-size: 13px;
+  color: var(--kp-accent);
+}
+
+.kpick-group-icon {
+  position: relative;
+  display: inline-grid;
+}
+
+.kpick-group-icon > span {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  font-size: 9px;
+  color: #ffb24c;
+}
+
+.kpick-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kpick-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--kp-border);
+}
+
+.kpick-up {
+  width: 28px;
+  height: 26px;
+  font-size: 16px;
+  color: var(--kp-text);
+  cursor: pointer;
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid var(--kp-border);
+  border-radius: 6px;
+}
+
+.kpick-up:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.kpick-crumbs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.kpick-crumb-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.kpick-crumb {
+  padding: 3px 5px;
+  overflow: hidden;
+  font: inherit;
+  font-size: 13px;
+  color: var(--kp-text);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 5px;
+}
+
+.kpick-crumb:hover {
+  background: rgb(255 255 255 / 8%);
+}
+
+.kpick-crumb-sep {
+  color: var(--kp-muted);
+}
+
+.kpick-search {
+  width: 160px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--kp-text);
+  background: rgb(0 0 0 / 20%);
+  border: 1px solid var(--kp-border);
+  border-radius: 6px;
+}
+
+.kpick-list {
+  flex: 1;
+  margin: 0;
+  padding: 4px 6px;
+  overflow: auto;
+  list-style: none;
+}
+
+.kpick-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 8px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 6px;
+}
+
+.kpick-row:hover {
+  background: rgb(255 255 255 / 5%);
+}
+
+.kpick-row.is-selected {
+  background: color-mix(in srgb, var(--kp-accent) 30%, transparent);
+}
+
+.kpick-row input {
+  margin: 0;
+}
+
+.kpick-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpick-name small {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--kp-muted);
+  text-overflow: ellipsis;
+}
+
+.kpick-meta {
+  flex: 0 0 72px;
+  font-size: 12px;
+  color: var(--kp-muted);
+  text-align: right;
+}
+
+.kpick-date {
+  flex-basis: 110px;
+}
+
+.kpick-chevron {
+  color: var(--kp-muted);
+}
+
+.kpick-note {
+  padding: 18px 10px;
+  font-size: 13px;
+  color: var(--kp-muted);
+  text-align: center;
+}
+
+.kpick-error {
+  color: var(--k-danger, var(--ms-error, #ff6b6b));
+}
+
+.kpick-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+  border-top: 1px solid var(--kp-border);
+}
+
+.kpick-accept {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--kp-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpick-spacer {
+  flex: 1;
+}
+
+.kpick-btn {
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--kp-text);
+  cursor: pointer;
+  background: rgb(255 255 255 / 8%);
+  border: 1px solid var(--kp-border);
+  border-radius: 7px;
+}
+
+.kpick-btn-primary {
+  color: #fff;
+  background: var(--kp-accent);
+  border-color: transparent;
+}
+
+.kpick-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.kpick .file-icon-badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  border-radius: 4px;
+}
+
+.kpick svg.file-icon {
+  flex: none;
+}
+
+@media (width <= 600px) {
+  .kpick-side {
+    flex-basis: 140px;
+  }
+
+  .kpick-date,
+  .kpick-search {
+    display: none;
+  }
+}
