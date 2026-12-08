@@ -47,21 +47,21 @@ jobs:
       - run: npm run android
       - name: Clé de signature (si fournie)
         env:
-          KEYSTORE_B64: ${{ secrets.KUMOLYS_ANDROID_KEYSTORE_B64 }}
+          KEY_BACKUP: ${{ secrets.KUMOLYS_ANDROID_KEY_BACKUP }}
+          KUMOLYS_KEY_PASSPHRASE: ${{ secrets.KUMOLYS_ANDROID_KEY_PASSPHRASE }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kumolys.jks"
-            echo "KUMOLYS_KEYSTORE=$RUNNER_TEMP/kumolys.jks" >> "$GITHUB_ENV"
+          if [ -n "$KEY_BACKUP" ] && [ -n "$KUMOLYS_KEY_PASSPHRASE" ]; then
+            printf '%s' "$KEY_BACKUP" > "$RUNNER_TEMP/cle-android.json"
+            node scripts/android-key.mjs restore "$RUNNER_TEMP/cle-android.json" android
+            rm -f "$RUNNER_TEMP/cle-android.json"
+            echo "KUMOLYS_SIGNED=1" >> "$GITHUB_ENV"
           fi
       - name: APK
         working-directory: android
-        env:
-          KUMOLYS_KEYSTORE_PASSWORD: ${{ secrets.KUMOLYS_ANDROID_KEYSTORE_PASSWORD }}
-          KUMOLYS_KEY_PASSWORD: ${{ secrets.KUMOLYS_ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
-          if [ -n "$KUMOLYS_KEYSTORE" ]; then ./gradlew --no-daemon assembleRelease; fi
+          if [ -n "$KUMOLYS_SIGNED" ]; then ./gradlew --no-daemon assembleRelease; fi
           mkdir -p ../release
           cp app/build/outputs/apk/debug/app-debug.apk ../release/kumolys-substation-1.1.0-debug.apk
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then

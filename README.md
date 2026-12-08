@@ -35,7 +35,7 @@ npm run android                  # construit l'interface et la copie dans androi
 cd android && ./gradlew assembleDebug
 ```
 
-L'APK de version est signée par une clé locale : `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), jamais dans le dépôt, ou les variables `KUMOLYS_KEYSTORE…`. La CI GitHub (`.github/workflows/android.yml`) construit l'APK, l'essaie dans un émulateur (téléphone et tablette) et publie les captures sur la branche `ci/android-captures`.
+L'APK de version est signée par une clé locale : `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), jamais dans le dépôt, ou les variables `KUMOLYS_KEYSTORE…`. Comme la clé des mises à jour du bureau, elle est gardée en copie chiffrée (scrypt + AES-256-GCM) : `node scripts/android-key.mjs generate <copie.json>` la crée, `node scripts/android-key.mjs restore <copie.json> android` la remet en place. En CI, la copie va dans le secret `KUMOLYS_ANDROID_KEY_BACKUP` et sa phrase secrète dans `KUMOLYS_ANDROID_KEY_PASSPHRASE` ; sans eux, seule l'APK de débogage est construite. La CI GitHub (`.github/workflows/android.yml`) construit l'APK, l'essaie dans un émulateur (téléphone et tablette) et publie les captures sur la branche `ci/android-captures`.
 
 ## Licence
 
