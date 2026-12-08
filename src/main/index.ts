@@ -22,6 +22,7 @@ import {
   type ProbeResult,
   type WindowContext,
 } from '../shared/ipc';
+import { Backups } from './backups';
 import { ChosenFiles } from './files';
 import { InstanceStore } from './instances';
 import { buildMenu } from './menu';
@@ -36,6 +37,7 @@ import {
   type InstanceAccess,
 } from './protocol';
 import { Recents } from './recents';
+import { setMainLanguage, tr } from './texts';
 
 /**
  * Processus principal de Kumolys Substation (cahier des charges, « Architecture technique » et
@@ -60,6 +62,9 @@ const netFetch = ((input: string | Request, init?: RequestInit) =>
 let store: InstanceStore;
 let recents: Recents;
 let certs: PinnedCerts;
+let backups: Backups;
+/** Copies de secours de la session précédente, proposées une fois l'app utilisable. */
+let recoverable: Awaited<ReturnType<Backups['list']>> | null = null;
 let licence: LicenceInfo = { status: 'none' };
 const unreachable = new Set<string>();
 
@@ -71,6 +76,16 @@ const RENDERER_DIR = path.join(import.meta.dirname, '../renderer');
 interface Win {
   win: BrowserWindow;
   ctx: WindowContext;
+  /** Fichier affiché : chemin sur l'ordinateur, `'new'` (jamais enregistré) ou `null` (accueil). */
+  shown: string | null;
+  name: string;
+  edited: boolean;
+  /** Copie de secours de cette fenêtre. */
+  backupId: string;
+  /** Fichiers à afficher dès que l'interface est prête. */
+  queue: Array<() => Promise<OpenedFile>>;
+  /** Interface plantée : la copie de secours est gardée. */
+  crashed?: boolean;
 }
 const windows = new Map<number, Win>();
 
@@ -106,7 +121,10 @@ function fromArgs(argv: string[]): string[] {
     .filter((a) => !a.startsWith('-') && files.isSubtitle(a));
 }
 
-function createWindow(ctx: WindowContext): BrowserWindow {
+function createWindow(
+  ctx: WindowContext,
+  options: { queue?: Win['queue']; backupId?: string } = {},
+): BrowserWindow {
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -125,8 +143,34 @@ function createWindow(ctx: WindowContext): BrowserWindow {
     },
   });
   const id = win.webContents.id;
-  windows.set(id, { win, ctx });
+  const entry: Win = {
+    win,
+    ctx,
+    shown: null,
+    name: '',
+    edited: false,
+    backupId: options.backupId ?? Backups.newId(),
+    queue: options.queue ?? [],
+  };
+  windows.set(id, entry);
   win.once('ready-to-show', () => win.show());
+  // Fermeture avec des modifications : dialogue natif Enregistrer / Ne pas enregistrer / Annuler.
+  win.webContents.on('will-prevent-unload', (e) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'warning',
+      message: tr('Enregistrer les modifications de « {name} » ?', { name: entry.name }),
+      detail: tr('Sinon, vos modifications seront perdues.'),
+      buttons: [tr('Enregistrer'), tr('Ne pas enregistrer'), tr('Annuler')],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+    });
+    if (choice === 1) e.preventDefault();
+    else if (choice === 0) win.webContents.send(IPC.menu, 'save-and-close');
+  });
+  win.webContents.on('render-process-gone', (_e, details) => {
+    if (details.reason !== 'clean-exit') entry.crashed = true;
+  });
   // Aucune navigation hors de l'interface, aucune nouvelle fenêtre : les liens https
   // s'ouvrent dans le navigateur du système.
   win.webContents.on('will-navigate', (e, url) => {
@@ -143,8 +187,34 @@ function createWindow(ctx: WindowContext): BrowserWindow {
   } else {
     void win.loadURL(`${LOCAL_ORIGIN}/index.html`);
   }
-  win.on('closed', () => windows.delete(id));
+  win.on('closed', () => {
+    windows.delete(id);
+    if (!entry.crashed) void backups.remove(entry.backupId);
+  });
   return win;
+}
+
+/** Fenêtre qui affiche déjà ce fichier de l'ordinateur. */
+function windowShowing(file: string): BrowserWindow | null {
+  for (const w of windows.values()) if (w.ctx.kind !== 'instance' && w.shown === file) return w.win;
+  return null;
+}
+
+/** Fenêtre d'accueil libre (aucun fichier affiché), pour y ouvrir un fichier. */
+function homeWindow(): BrowserWindow | null {
+  for (const w of windows.values())
+    if (w.ctx.kind !== 'instance' && w.shown === null && w.queue.length === 0) return w.win;
+  return null;
+}
+
+function bringToFront(win: BrowserWindow): void {
+  if (win.isMinimized()) win.restore();
+  win.focus();
+}
+
+/** Ouvre un fichier de l'ordinateur dans une nouvelle fenêtre. */
+function newFileWindow(open: () => Promise<OpenedFile>, backupId?: string): void {
+  createWindow({ kind: 'local' }, { queue: [open], backupId });
 }
 
 /** Fenêtre « ordinateur » au premier plan (accueil ou fichier de l'ordinateur). */
@@ -189,8 +259,8 @@ function requireLicence(): void {
   if (!usable()) throw new Error('Connectez-vous à une instance Kumolys pour continuer.');
 }
 
-const FILTERS = [
-  { name: 'Sous-titres', extensions: [...SUBTITLE_EXTENSIONS] },
+const filters = () => [
+  { name: tr('Sous-titres'), extensions: [...SUBTITLE_EXTENSIONS] },
   { name: 'ASS / SSA', extensions: ['ass', 'ssa'] },
   { name: 'SRT', extensions: ['srt'] },
   { name: 'WebVTT', extensions: ['vtt'] },
@@ -216,6 +286,7 @@ function broadcast(): void {
 async function updateLicence(): Promise<void> {
   licence = await store.licence();
   broadcast();
+  offerRecovery();
 }
 
 /** Renouvelle l'attestation de chaque instance joignable (au lancement, puis toutes les 6 h). */
@@ -295,23 +366,35 @@ function registerIpc(): void {
 
   ipcMain.handle(
     IPC.open,
-    guard('local', async (w): Promise<OpenedFile | null> => {
+    guard('local', async (w, newWindow: unknown): Promise<OpenedFile | null> => {
       requireLicence();
       const res = await dialog.showOpenDialog(w.win, {
-        properties: ['openFile'],
-        filters: FILTERS,
+        properties: ['openFile', 'multiSelections'],
+        filters: filters(),
       });
-      const file = res.filePaths[0];
-      if (res.canceled || !file) return null;
-      return openLocal(file);
+      if (res.canceled || res.filePaths.length === 0) return null;
+      // Un fichier par fenêtre : la première ouverture reste dans cette fenêtre si elle est
+      // libre, les autres (ou toutes si elle affiche déjà un fichier) dans de nouvelles.
+      let here: OpenedFile | null = null;
+      for (const file of res.filePaths) {
+        const already = windowShowing(file);
+        if (already) bringToFront(already);
+        else if (!here && newWindow !== true) here = await openLocal(file);
+        else newFileWindow(() => openLocal(file));
+      }
+      return here;
     }),
   );
   ipcMain.handle(
     IPC.pending,
-    guard('local', async (): Promise<OpenedFile | null> => {
+    guard('local', async (w): Promise<OpenedFile | null> => {
       if (!usable()) return null;
-      const file = pending.shift();
-      return file ? openLocal(file) : null;
+      const next = w.queue.shift();
+      if (next) return next();
+      // Fichiers passés au lancement : le premier ici, les autres dans de nouvelles fenêtres.
+      const [first, ...rest] = pending.splice(0);
+      for (const f of rest) newFileWindow(() => openLocal(f));
+      return first ? openLocal(first) : null;
     }),
   );
   ipcMain.handle(
@@ -329,7 +412,7 @@ function registerIpc(): void {
         throw new Error('Paramètres invalides.');
       const res = await dialog.showSaveDialog(w.win, {
         defaultPath: path.basename(name),
-        filters: FILTERS,
+        filters: filters(),
       });
       if (res.canceled || !res.filePath) return null;
       if (!files.isSubtitle(res.filePath)) throw new Error('Format de fichier non pris en charge.');
@@ -340,11 +423,46 @@ function registerIpc(): void {
       return { token, name: path.basename(res.filePath) };
     }),
   );
-  ipcMain.on(IPC.documentState, (e, title: unknown, edited: unknown) => {
+  ipcMain.on(IPC.documentState, (e, name: unknown, edited: unknown, file: unknown) => {
     const w = sender(e);
-    if (!w) return;
-    if (typeof title === 'string') w.win.setTitle(title.slice(0, 200));
-    if (typeof edited === 'boolean') w.win.setDocumentEdited(edited);
+    if (!w || w.ctx.kind === 'instance') return;
+    if (typeof name !== 'string' || typeof edited !== 'boolean') return;
+    w.name = name.slice(0, 200);
+    w.edited = edited;
+    w.shown =
+      file === 'new' ? 'new' : typeof file === 'string' ? (files.entry(file)?.path ?? null) : null;
+    w.win.setTitle(
+      w.shown ? `${edited ? '• ' : ''}${w.name} — Kumolys Substation` : 'Kumolys Substation',
+    );
+    w.win.setDocumentEdited(edited);
+    if (w.shown && w.shown !== 'new') w.win.setRepresentedFilename(w.shown);
+  });
+  ipcMain.on(IPC.newWindow, (e, templateId: unknown) => {
+    const w = sender(e);
+    if (!w || w.ctx.kind === 'instance' || !usable()) return;
+    if (typeof templateId !== 'string' || templateId.length > 50) return;
+    createWindow({ kind: 'local', template: templateId });
+  });
+  ipcMain.on(IPC.backup, (e, name: unknown, text: unknown) => {
+    const w = sender(e);
+    if (!w || w.ctx.kind === 'instance' || typeof name !== 'string') return;
+    if (text === null) {
+      void backups.remove(w.backupId);
+      return;
+    }
+    if (typeof text !== 'string') return;
+    const local = w.shown && w.shown !== 'new' ? w.shown : undefined;
+    const encoding = local ? encodingOf(local) : undefined;
+    void backups
+      .write({
+        id: w.backupId,
+        name: name.slice(0, 255),
+        path: local,
+        encoding,
+        text,
+        savedAt: Date.now(),
+      })
+      .catch(() => undefined);
   });
 
   ipcMain.handle(
@@ -454,20 +572,24 @@ function registerIpc(): void {
   );
   ipcMain.handle(
     IPC.openRecent,
-    guard('local', async (_w, id: unknown) => {
+    guard('local', async (_w, id: unknown, newWindow: unknown) => {
       requireLicence();
       const item = typeof id === 'string' ? recents.find(id) : undefined;
       if (!item) throw new Error('Fichier introuvable.');
-      if (item.target.kind === 'local') return openLocal(item.target.path);
+      if (item.target.kind === 'local') {
+        const file = item.target.path;
+        const already = windowShowing(file);
+        if (already) bringToFront(already);
+        else if (newWindow === true) newFileWindow(() => openLocal(file));
+        else return openLocal(file);
+        return null;
+      }
       openInstanceWindow(item.target.origin, item.target.file);
       return null;
     }),
   );
   ipcMain.on(IPC.home, (e) => {
-    if (!sender(e)) return;
-    const w = localWindow();
-    if (w) w.focus();
-    else createWindow({ kind: 'home' });
+    if (sender(e)) showHome();
   });
 }
 
@@ -487,17 +609,79 @@ async function openLocal(file: string): Promise<OpenedFile> {
   return opened;
 }
 
+function encodingOf(file: string): OpenedFile['encoding'] | undefined {
+  return files.entry(files.register(file))?.encoding;
+}
+
+/** Accueil : la fenêtre d'accueil libre, sinon une nouvelle. */
+function showHome(): void {
+  const w = homeWindow();
+  if (w) bringToFront(w);
+  else createWindow({ kind: 'home' });
+}
+
+/** Fichier ouvert depuis le système (double-clic, glisser sur l'icône) pendant que l'app tourne. */
 async function openInWindow(file: string): Promise<void> {
-  const win = localWindow();
-  if (!win || !usable()) {
+  if (!usable()) {
     pending.push(file);
     return;
   }
+  const already = windowShowing(file);
+  if (already) return bringToFront(already);
+  const home = homeWindow();
+  if (!home) return newFileWindow(() => openLocal(file));
   try {
-    win.webContents.send(IPC.openFile, await openLocal(file));
+    home.webContents.send(IPC.openFile, await openLocal(file));
+    bringToFront(home);
   } catch (err) {
-    dialog.showErrorBox('Ouverture impossible', err instanceof Error ? err.message : String(err));
+    dialog.showErrorBox(
+      tr('Ouverture impossible'),
+      err instanceof Error ? err.message : String(err),
+    );
   }
+}
+
+/**
+ * Copies de secours laissées par un arrêt brutal : proposées une fois l'app utilisable (après
+ * la connexion s'il le faut), chacune rouverte dans sa fenêtre avec ses modifications.
+ */
+function offerRecovery(): void {
+  const list = recoverable;
+  if (!list || list.length === 0 || !usable()) return;
+  recoverable = null;
+  const parent = localWindow() ?? undefined;
+  const options: Electron.MessageBoxOptions = {
+    type: 'question',
+    message: tr('Rouvrir les fichiers non enregistrés ?'),
+    detail: tr(
+      'Kumolys Substation s’est fermé sans que ces modifications soient enregistrées : {names}',
+      { names: list.map((b) => b.name).join(', ') },
+    ),
+    buttons: [tr('Rouvrir'), tr('Supprimer')],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+  };
+  void (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options)).then(
+    ({ response }) => {
+      for (const b of list) {
+        if (response !== 0) {
+          void backups.remove(b.id);
+          continue;
+        }
+        newFileWindow(async () => {
+          const token = b.path ? files.register(b.path, b.encoding) : '';
+          return {
+            token,
+            name: b.name,
+            text: b.text,
+            encoding: b.encoding ?? 'utf-8',
+            recovered: true,
+          };
+        }, b.id);
+      }
+    },
+  );
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -505,12 +689,10 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   pending.push(...fromArgs(process.argv));
   app.on('second-instance', (_e, argv) => {
-    for (const f of fromArgs(argv)) void openInWindow(f);
-    const w = localWindow() ?? focusedWindow();
-    if (w) {
-      if (w.isMinimized()) w.restore();
-      w.focus();
-    }
+    const list = fromArgs(argv);
+    for (const f of list) void openInWindow(f);
+    const w = list.length ? null : (localWindow() ?? focusedWindow());
+    if (w) bringToFront(w);
   });
   // macOS : fichier ouvert depuis le Finder.
   app.on('open-file', (e, file) => {
@@ -535,7 +717,10 @@ if (!app.requestSingleInstanceLock()) {
     );
     recents = new Recents(path.join(data, 'recents.json'));
     certs = new PinnedCerts(path.join(data, 'certificates.json'));
+    backups = new Backups(path.join(data, 'backups'));
+    setMainLanguage(app.getLocale());
     await Promise.all([store.load(), recents.load(), certs.load()]);
+    recoverable = await backups.list();
     licence = await store.licence();
 
     const ses = session.defaultSession;
@@ -545,8 +730,9 @@ if (!app.requestSingleInstanceLock()) {
     handleScheme({ rendererDir: RENDERER_DIR, devUrl: RENDERER_URL, access, fetch: netFetch });
     injectRealtimeAuth(ses, access);
     registerIpc();
-    buildMenu(focusedWindow);
+    buildMenu(focusedWindow, showHome);
     createWindow({ kind: 'home' });
+    offerRecovery();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow({ kind: 'home' });
     });

@@ -39,3 +39,31 @@ describe('ChosenFiles', () => {
     await expect(new ChosenFiles().save('x', 'a')).rejects.toThrow();
   });
 });
+
+describe('copies de secours', () => {
+  it('écrit, liste (plus récente d’abord) et efface', async () => {
+    const { Backups } = await import('../src/main/backups');
+    const dir = await mkdtemp(path.join(tmpdir(), 'ks-b-'));
+    const b = new Backups(path.join(dir, 'backups'));
+    expect(await b.list()).toEqual([]);
+    const a = Backups.newId();
+    const c = Backups.newId();
+    await b.write({ id: a, name: 'a.ass', text: 'A', savedAt: 1 });
+    await b.write({
+      id: c,
+      name: 'c.srt',
+      path: '/x/c.srt',
+      encoding: 'utf-16le',
+      text: 'C',
+      savedAt: 2,
+    });
+    await writeFile(path.join(dir, 'backups', 'pas-une-copie.json'), '{');
+    const list = await b.list();
+    expect(list.map((x) => x.name)).toEqual(['c.srt', 'a.ass']);
+    expect(list[0]).toMatchObject({ path: '/x/c.srt', encoding: 'utf-16le', text: 'C' });
+    expect((await stat(path.join(dir, 'backups', `${a}.json`))).mode & 0o777).toBe(0o600);
+    await b.remove(a);
+    expect((await b.list()).map((x) => x.id)).toEqual([c]);
+    await expect(b.write({ id: '../x', name: 'x', text: '', savedAt: 0 })).rejects.toThrow();
+  });
+});

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { catalogs } from '@kumolys-web/i18n';
 import { ROW_LANGUAGES } from '@kumolys-web/i18n/apps/table';
 import { DESKTOP_TABLE } from '../src/renderer/src/desktopTable';
+import { MAIN_LANGUAGES, MAIN_TABLE } from '../src/main/texts';
 
 const DIR = path.join(import.meta.dirname, '../src/renderer/src');
 
@@ -27,6 +28,23 @@ describe('traductions de l’app de bureau', () => {
           if (!(text in catalogs[lang]) && !(text in DESKTOP_TABLE))
             missing.push(`${lang}: ${text}`);
       }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it('menus et dialogues natifs : 14 langues, même ordre, tous les textes', () => {
+    expect([...MAIN_LANGUAGES]).toEqual([...ROW_LANGUAGES]);
+    for (const [fr, row] of Object.entries(MAIN_TABLE)) {
+      expect(row, fr).toHaveLength(MAIN_LANGUAGES.length);
+      for (const v of fr.match(/\{\w+\}/g) ?? [])
+        for (const x of row) expect(x, `${fr} → ${x}`).toContain(v);
+    }
+    const main = path.join(import.meta.dirname, '../src/main');
+    const missing: string[] = [];
+    for (const f of readdirSync(main).filter((x) => x.endsWith('.ts'))) {
+      const src = readFileSync(path.join(main, f), 'utf8');
+      for (const m of src.matchAll(/\btr\(\s*'((?:\\.|[^'])*)'/g))
+        if (!(m[1]! in MAIN_TABLE)) missing.push(m[1]!);
     }
     expect(missing).toEqual([]);
   });
