@@ -51,6 +51,7 @@ cd "$WORK/ffmpeg-$FFMPEG_VERSION"
 ./configure --disable-doc --disable-ffplay --disable-debug --disable-network \
   --disable-autodetect --pkg-config-flags=--static \
   --extra-cflags="-I$PREFIX/include $CFLAGS" --extra-ldflags="-L$PREFIX/lib $LDFLAGS" \
+  --extra-libs=-liconv \
   --enable-zlib --enable-bzlib --enable-iconv \
   --enable-videotoolbox --enable-audiotoolbox \
   --enable-libopus --enable-libvpx
