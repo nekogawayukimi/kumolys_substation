@@ -50,12 +50,15 @@ jobs:
       - run: npm run typecheck && npx vitest run
       - run: scripts/build-ffmpeg-macos.sh && scripts/build-whisper.sh
       - run: npx electron-vite build && npx electron-builder --mac --${{ matrix.arch }} --publish never
+      # L'image disque doit être lisible par macOS avant d'être publiée.
+      - run: for f in release/*.dmg; do hdiutil verify "$f"; done
       - uses: actions/upload-artifact@v4
         with:
           name: mac-${{ matrix.arch }}
+          if-no-files-found: error
           path: |
-            release/*.dmg
-            release/*.zip
+            release/*-${{ matrix.arch }}.dmg
+            release/*-${{ matrix.arch }}.zip
 
   linux:
     strategy:
@@ -151,6 +154,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          gh release create "v$VERSION" dist-release/* --target "$GITHUB_SHA" \
-            --title "Kumolys Substation $VERSION" \
-            --notes-file "release-notes/$VERSION.md"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            # Version déjà publiée (reconstruction) : on remplace ses fichiers et on retire ceux
+            # qui n'en font plus partie.
+            gh release upload "v$VERSION" dist-release/* --clobber
+            for a in $(gh release view "v$VERSION" --json assets --jq '.assets[].name'); do
+              [ -f "dist-release/$a" ] || gh release delete-asset "v$VERSION" "$a" -y
+            done
+          else
+            gh release create "v$VERSION" dist-release/* --target "$GITHUB_SHA" \
+              --title "Kumolys Substation $VERSION" \
+              --notes-file "release-notes/$VERSION.md"
+          fi
