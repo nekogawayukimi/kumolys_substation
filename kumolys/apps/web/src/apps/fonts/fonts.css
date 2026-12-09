@@ -403,16 +403,23 @@
   position: absolute;
   z-index: 6;
   inset: 0;
-  display: grid;
-  place-items: center;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
   background: rgb(0 0 0 / 45%);
 }
 
 .kfont-modal-card {
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   width: min(460px, 94%);
-  max-height: 92%;
+  min-height: 0;
+
+  /* Hauteur bornée à la fenêtre : la liste défile, titre et boutons restent visibles. */
+  max-height: 100%;
   padding: 16px 18px;
   background: var(--app-panel);
   border: 1px solid var(--app-border);
@@ -431,20 +438,47 @@
 
 .kfont-import-list {
   display: flex;
+  flex: 1 1 auto;
   min-height: 60px;
   overflow: auto;
 }
 
+.kfont-modal-card > :not(.kfont-import-list) {
+  flex-shrink: 0;
+}
+
 .kfont-import-bottom {
   display: flex;
-  gap: 24px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
   margin-top: 12px;
 }
 
 .kfont-import-bottom .kfont-warn {
-  flex: 1;
   margin: 0;
+}
+
+.kfont-import-target {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.kfont-import-target > span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--app-text-muted);
+  text-transform: uppercase;
+}
+
+.kfont-import-target select {
+  min-width: 260px;
+  padding: 4px 6px;
+  color: var(--app-text);
+  background: var(--app-raised);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
 }
 
 .kfont-targets {

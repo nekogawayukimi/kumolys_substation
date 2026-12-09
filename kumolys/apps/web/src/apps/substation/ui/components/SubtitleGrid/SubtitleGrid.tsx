@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { TOOLBAR_SLOT_ID } from '../../../toolbarSlot';
 import type { CSSProperties } from 'react';
 import type {
@@ -15,7 +16,6 @@ import {
   mergeLines,
   duplicateLine,
   renumberLines,
-  createBlankLine,
   parseActorTokens,
   findLinesOverlappingSelection,
 } from '@kumolys/subtitle-core';
@@ -27,6 +27,10 @@ import { useT } from '../../lib/i18n';
 import { useUiStore } from '../../state/uiStore';
 import { togglePanel } from '../../layout/EditorLayout';
 import type { StringKey } from '../../lib/i18n';
+import { ACTIONS_BY_ID } from '../../shortcuts/actions';
+import { displayCombo } from '../../shortcuts/keys';
+import { profileBindings } from '../../shortcuts/profiles';
+import { keyLabels } from '../ShortcutsModal/ShortcutsModal';
 
 interface Props {
   project: SubtitleProject | null;
@@ -43,6 +47,8 @@ interface Props {
   editingByOthers?: Record<string, string>;
   timeUnit: TimeUnit;
   author: string;
+  /** Vidéo chargée : active « au temps de la vidéo » et « Scinder … l'image en cours ». */
+  videoLoaded?: boolean;
 }
 
 interface FilterRowState {
@@ -55,6 +61,52 @@ interface ContextMenuState {
   x: number;
   y: number;
   lineId: string;
+}
+
+interface MenuEntry {
+  /** Action de raccourci (shortcuts/actions.ts) : évènement envoyé et raccourci affiché. */
+  id: string;
+  event: string;
+  detail?: unknown;
+  label: StringKey;
+  disabled?: boolean;
+}
+
+/** Menu du clic droit, dans l'ordre de celui d'Aegisub (grid_context). */
+function contextMenuEntries(count: number, video: boolean): (MenuEntry | '-')[] {
+  const e = (id: string, label: StringKey, disabled = false): MenuEntry => {
+    const action = ACTIONS_BY_ID.get(id);
+    return { id, event: action?.event ?? '', detail: action?.detail, label, disabled };
+  };
+  const one = count === 1;
+  return [
+    e('subtitle/insert/before', 'lineCommands.menu.insertBefore'),
+    e('subtitle/insert/after', 'lineCommands.menu.insertAfter'),
+    e('subtitle/insert/videotime', 'lineCommands.menu.insertVideoTime', !video),
+    '-',
+    e(
+      'edit/line/duplicate',
+      one ? 'lineCommands.menu.duplicateOne' : 'lineCommands.menu.duplicate',
+    ),
+    e('edit/line/split/before', 'lineCommands.menu.splitBefore', !video),
+    e('edit/line/split/after', 'lineCommands.menu.splitAfter', !video),
+    '-',
+    e('grid/swap', 'lineCommands.menu.swap', count !== 2),
+    e('edit/line/join/concatenate', 'lineCommands.menu.joinConcatenate', count < 2),
+    e('edit/line/join/keep_first', 'lineCommands.menu.joinKeepFirst', count < 2),
+    e('edit/line/join/as_karaoke', 'lineCommands.menu.joinKaraoke', count < 2),
+    '-',
+    e('time/continuous/start', 'lineCommands.menu.continuousStart'),
+    e('time/continuous/end', 'lineCommands.menu.continuousEnd'),
+    e('edit/line/recombine', 'lineCommands.menu.recombine', count < 2),
+    '-',
+    e('edit/line/cut', one ? 'lineCommands.menu.cutOne' : 'lineCommands.menu.cut'),
+    e('edit/line/copy', one ? 'lineCommands.menu.copyOne' : 'lineCommands.menu.copy'),
+    e('edit/line/paste', 'lineCommands.menu.paste'),
+    e('edit/line/paste/over', 'lineCommands.menu.pasteOver'),
+    '-',
+    e('edit/line/delete', one ? 'lineCommands.menu.deleteOne' : 'lineCommands.menu.delete'),
+  ];
 }
 
 interface EditingCellState {
@@ -180,8 +232,20 @@ export function SubtitleGrid({
   editingByOthers,
   timeUnit,
   author,
+  videoLoaded = false,
 }: Props) {
   const t = useT();
+  // Raccourcis affichés dans le menu du clic droit : ceux du profil actif.
+  const activeProfile = useUiStore((st) => st.activeShortcutProfile);
+  const customProfiles = useUiStore((st) => st.shortcutProfiles);
+  const bindings = useMemo(
+    () => profileBindings(activeProfile, customProfiles),
+    [activeProfile, customProfiles],
+  );
+  const shortcutLabel = (id: string) => {
+    const combo = bindings[id]?.[0];
+    return combo ? displayCombo(combo, keyLabels(t)) : '';
+  };
   // Panneaux déplaçables seulement (pas sur téléphone, où la liste reste vide).
   const showAssButton = useUiStore(
     (st) => st.visiblePanels.length > 0 && !st.visiblePanels.includes('ass'),
@@ -401,21 +465,6 @@ export function SubtitleGrid({
     onSelectionChange([]);
   }
 
-  /** Insère une ligne vierge avant/après la ligne visée par le clic droit. */
-  function handleInsertLine(anchorId: string, position: 'before' | 'after') {
-    if (!project) return;
-    const anchor = project.lines.find((l) => l.id === anchorId);
-    if (!anchor) return;
-    const blank = createBlankLine(
-      anchor,
-      project.styles[0]?.id ?? anchor.styleId,
-      author,
-      position,
-    );
-    updateLines(renumberLines([...project.lines, blank]));
-    onSelectionChange([blank.id]);
-  }
-
   /**
    * Édition directe du début/fin d'une ligne dans la grille, sans passer par la modale
    * Retiming. Si la ligne éditée fait partie d'une sélection multiple, le même décalage
@@ -616,6 +665,7 @@ export function SubtitleGrid({
       <div
         ref={tableWrapperRef}
         className="ms-grid-table-wrapper"
+        data-ms-grid
         style={{ overflow: 'auto', flex: 1, minHeight: 0 }}
       >
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -758,82 +808,50 @@ export function SubtitleGrid({
           </tbody>
         </table>
       </div>
-      {contextMenu && (
-        <div
-          ref={contextMenuRef}
-          className="ms-context-menu"
-          style={{
-            left: menuPosition?.left ?? contextMenu.x,
-            top: menuPosition?.top ?? contextMenu.y,
-            visibility: menuPosition ? 'visible' : 'hidden',
-          }}
-        >
-          <button
-            type="button"
-            className="ms-menu-dropdown__item"
-            onClick={() => {
-              handleInsertLine(contextMenu.lineId, 'before');
-              setContextMenu(null);
+      {contextMenu &&
+        createPortal(
+          <div
+            ref={contextMenuRef}
+            className="ms-context-menu"
+            role="menu"
+            onContextMenu={(e) => e.preventDefault()}
+            style={{
+              left: menuPosition?.left ?? contextMenu.x,
+              top: menuPosition?.top ?? contextMenu.y,
+              visibility: menuPosition ? 'visible' : 'hidden',
             }}
           >
-            {t('subtitleGrid.contextMenu.insertBefore')}
-          </button>
-          <button
-            type="button"
-            className="ms-menu-dropdown__item"
-            onClick={() => {
-              handleInsertLine(contextMenu.lineId, 'after');
-              setContextMenu(null);
-            }}
-          >
-            {t('subtitleGrid.contextMenu.insertAfter')}
-          </button>
-          <button
-            type="button"
-            className="ms-menu-dropdown__item"
-            onClick={() => {
-              handleDuplicate();
-              setContextMenu(null);
-            }}
-          >
-            {t('subtitleGrid.contextMenu.duplicateSelection')}
-          </button>
-          <button
-            type="button"
-            className="ms-menu-dropdown__item"
-            disabled={contextSelectionCount < 2}
-            onClick={() => {
-              handleMerge('keepFirst');
-              setContextMenu(null);
-            }}
-          >
-            {t('subtitleGrid.contextMenu.mergeKeepFirst')}
-          </button>
-          <button
-            type="button"
-            className="ms-menu-dropdown__item"
-            disabled={contextSelectionCount < 2}
-            onClick={() => {
-              handleMerge('concatenateAll');
-              setContextMenu(null);
-            }}
-          >
-            {t('subtitleGrid.contextMenu.mergeConcatenate')}
-          </button>
-          <button
-            type="button"
-            className="ms-menu-dropdown__item"
-            onClick={() => {
-              handleDeleteSelection();
-              setContextMenu(null);
-            }}
-          >
-            {contextSelectionCount > 1
-              ? t('subtitleGrid.contextMenu.deleteSelectionCount', { count: contextSelectionCount })
-              : t('subtitleGrid.contextMenu.deleteLine')}
-          </button>
-        </div>
-      )}
+            {contextMenuEntries(contextSelectionCount, videoLoaded).map((entry, i) =>
+              entry === '-' ? (
+                <div key={`sep${i}`} className="ms-context-menu__sep" />
+              ) : (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="menuitem"
+                  className="ms-menu-dropdown__item"
+                  disabled={entry.disabled}
+                  onClick={() => {
+                    setContextMenu(null);
+                    const detail =
+                      entry.id === 'subtitle/insert/before' || entry.id === 'subtitle/insert/after'
+                        ? { ...(entry.detail as object), anchorId: contextMenu.lineId }
+                        : entry.detail;
+                    document.dispatchEvent(
+                      detail === undefined
+                        ? new CustomEvent(entry.event)
+                        : new CustomEvent(entry.event, { detail }),
+                    );
+                  }}
+                >
+                  <span>{t(entry.label, { count: contextSelectionCount })}</span>
+                  <span className="ms-context-menu__shortcut">{shortcutLabel(entry.id)}</span>
+                </button>
+              ),
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

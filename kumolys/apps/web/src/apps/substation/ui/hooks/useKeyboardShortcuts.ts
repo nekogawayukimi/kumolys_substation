@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useUiStore } from '../state/uiStore';
 import { comboFromEvent, worksInTextField } from '../shortcuts/keys';
+import { NATIVE_CLIPBOARD, markNativeClipboard } from './lineClipboard';
 import { buildKeymap, profileBindings } from '../shortcuts/profiles';
 import type { ShortcutContext } from '../shortcuts/actions';
 
@@ -47,6 +48,12 @@ export function useKeyboardShortcuts() {
         if (action.event === 'ms:ass-tool' && !useUiStore.getState().visiblePanels.includes('ass'))
           continue;
         if (isTextField && !(action.inText && worksInTextField(combo))) return;
+        // Ctrl+C/X/V (et Ctrl+Maj+V) : on laisse le navigateur faire un vrai copier/coller,
+        // reçu par useLineCommands (évènements copy/cut/paste, sans demander d'autorisation).
+        if (NATIVE_CLIPBOARD[action.event] === combo) {
+          markNativeClipboard(action.event);
+          return;
+        }
         e.preventDefault();
         document.dispatchEvent(
           action.detail === undefined

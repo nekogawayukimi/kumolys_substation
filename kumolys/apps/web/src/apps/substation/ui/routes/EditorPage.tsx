@@ -33,6 +33,8 @@ import { useRealtimeProject } from '../hooks/useRealtimeProject';
 import { useProjectRole } from '../hooks/useProjectRole';
 import { useVideoPlayback } from '../hooks/useVideoPlayback';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
+import { useLineCommands } from '../hooks/useLineCommands';
+import { PasteOverModal } from '../components/PasteOverModal/PasteOverModal';
 import { effectiveTimeUnit, useUiStore } from '../state/uiStore';
 import { useT } from '../lib/i18n';
 import { importSubtitleFile, exportSubtitleFile } from '../lib/importExport';
@@ -66,7 +68,6 @@ import {
   buildFontCacheKey,
 } from '../lib/baguettisation';
 import type { BaguettisationTextResult } from '../lib/baguettisation';
-import { parseAssEventLines, serializeAssEventLine } from '@kumolys/subtitle-formats';
 import { generateId } from '../lib/ids';
 import { guessLocalVideoType } from '../lib/localVideo';
 import type { LocalVideoMimeType } from '../lib/localVideo';
@@ -185,6 +186,16 @@ export function EditorPage() {
 
   // Une vidéo chargée fait travailler en images par défaut (voir effectiveTimeUnit).
   const videoLoaded = Boolean(project?.videoUrl) || Boolean(localVideo);
+  const lineCommands = useLineCommands({
+    project,
+    selectedLineIds,
+    setSelectedLineIds,
+    updateLines,
+    author,
+    currentTimeMs,
+    videoLoaded,
+    showToast: (message) => useUiStore.getState().showToast(message),
+  });
   useEffect(() => {
     const { setMediaLoaded } = useUiStore.getState();
     setMediaLoaded(videoLoaded);
@@ -398,83 +409,7 @@ export function EditorPage() {
     const onSelectPrevLine = () => selectAdjacentLine(-1);
     const onSelectNextLine = () => selectAdjacentLine(1);
 
-    // Ctrl+C / Ctrl+V au format ASS (§5.7, Implémenté 12/09/2026) : copie la ou les
-    // lignes sélectionnées sous forme de ligne(s) `Dialogue:`/`Comment:` ASS brutes dans
-    // le presse-papiers système (réutilisables telles quelles dans un fichier .ass, ou
-    // recollées ici même), et colle en sens inverse une ou plusieurs lignes ASS présentes
-    // dans le presse-papiers (copiées ici ou dans un éditeur externe façon Aegisub) avant
-    // la ligne actuellement sélectionnée, avec style (résolu par nom), acteur, calque et
-    // marges reconstitués. `navigator.clipboard` échoue silencieusement hors contexte
-    // sécurisé ou sans permission — pas d'action bloquante dans ce cas.
-    async function onCopyLines() {
-      if (!project || selectedLineIds.length === 0) return;
-      const selectedSet = new Set(selectedLineIds);
-      const lines = project.lines.filter((l) => selectedSet.has(l.id));
-      if (lines.length === 0) return;
-      const styleNameById = new Map(project.styles.map((s) => [s.id, s.name]));
-      const text = lines
-        .map((l) => serializeAssEventLine(l, styleNameById.get(l.styleId) ?? l.styleId))
-        .join('\n');
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        // Presse-papiers indisponible (permissions, contexte non sécurisé...).
-      }
-    }
-
-    async function onPasteLines() {
-      if (!project) return;
-      let clipboardText: string;
-      try {
-        clipboardText = await navigator.clipboard.readText();
-      } catch {
-        return;
-      }
-      const events = parseAssEventLines(clipboardText);
-      if (events.length === 0) return;
-      const newLines: SubtitleLine[] = events.map((e) => {
-        const styleId =
-          project.styles.find((s) => s.name === e.styleName)?.id ??
-          project.styles[0]?.id ??
-          e.styleName;
-        const entry: HistoryEntry = {
-          id: generateId(),
-          timestamp: new Date().toISOString(),
-          author,
-          field: 'other',
-          before: null,
-          after: null,
-          note: t('editorPage.history.pasteAss'),
-        };
-        return {
-          id: generateId(),
-          index: 0, // recalculé par renumberLines ci-dessous
-          startMs: e.startMs,
-          endMs: e.endMs,
-          styleId,
-          actor: e.actor,
-          layer: e.layer,
-          marginL: e.marginL,
-          marginR: e.marginR,
-          marginV: e.marginV,
-          ...(e.effect ? { effect: e.effect } : {}),
-          text: e.text,
-          isComment: e.isComment,
-          history: [entry],
-        };
-      });
-      const anchorIdx = selectedLineIds[0]
-        ? project.lines.findIndex((l) => l.id === selectedLineIds[0])
-        : -1;
-      const base = [...project.lines];
-      if (anchorIdx === -1) {
-        base.push(...newLines);
-      } else {
-        base.splice(anchorIdx, 0, ...newLines);
-      }
-      updateLines(renumberLines(base));
-      setSelectedLineIds(newLines.map((l) => l.id));
-    }
+    // Ctrl+C / Ctrl+X / Ctrl+V et les autres commandes de lignes : voir useLineCommands.
 
     // Ctrl+Retour arrière (§5.12/§5.15, Ajouté 16/09/2026, sur demande — d'abord lié à
     // Ctrl+Suppr, changé pour Ctrl+Retour arrière le même jour, toujours sur demande) :
@@ -726,8 +661,6 @@ export function EditorPage() {
     document.addEventListener('ms:save-toast', onSaveToast);
     document.addEventListener('ms:select-prev-line', onSelectPrevLine);
     document.addEventListener('ms:select-next-line', onSelectNextLine);
-    document.addEventListener('ms:copy-lines', onCopyLines);
-    document.addEventListener('ms:paste-lines', onPasteLines);
     document.addEventListener('ms:delete-selection', onDeleteSelection);
     document.addEventListener('ms:insert-line', onInsertLine);
     document.addEventListener('ms:tool-an8', onToolAn8);
@@ -759,8 +692,6 @@ export function EditorPage() {
       document.removeEventListener('ms:save-toast', onSaveToast);
       document.removeEventListener('ms:select-prev-line', onSelectPrevLine);
       document.removeEventListener('ms:select-next-line', onSelectNextLine);
-      document.removeEventListener('ms:copy-lines', onCopyLines);
-      document.removeEventListener('ms:paste-lines', onPasteLines);
       document.removeEventListener('ms:delete-selection', onDeleteSelection);
       document.removeEventListener('ms:insert-line', onInsertLine);
       document.removeEventListener('ms:tool-an8', onToolAn8);
@@ -1441,6 +1372,7 @@ export function EditorPage() {
           editingByOthers={editingByOthers}
           timeUnit={timeUnit}
           author={author}
+          videoLoaded={videoLoaded}
         />
       </div>
     ),
@@ -1594,6 +1526,13 @@ export function EditorPage() {
         />
         <LayoutsModal />
         <ShortcutsModal />
+        {lineCommands.pendingPasteOver && (
+          <PasteOverModal
+            pending={lineCommands.pendingPasteOver}
+            onConfirm={lineCommands.confirmPasteOver}
+            onCancel={lineCommands.cancelPasteOver}
+          />
+        )}
       </div>
       <Toast />
     </div>
