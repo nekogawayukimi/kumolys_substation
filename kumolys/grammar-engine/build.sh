@@ -24,7 +24,11 @@ cp -r "$HERE/pom.xml" "$HERE/src" "$WORK/"
 (cd "$WORK" && mvn -q -B dependency:copy-dependencies -DincludeScope=runtime \
   -DoutputDirectory=target/lib)
 mkdir -p "$WORK/classes"
-javac --release 17 -encoding UTF-8 -cp "$WORK/target/lib/*" -d "$WORK/classes" \
+# Windows (Git Bash) : un chemin contenant « * » n'est pas converti pour javac, d'où un chemin
+# Windows écrit à la main.
+CLASSPATH_LIB="$WORK/target/lib/*"
+if command -v cygpath >/dev/null; then CLASSPATH_LIB="$(cygpath -w "$WORK/target/lib")\\*"; fi
+javac --release 17 -encoding UTF-8 -cp "$CLASSPATH_LIB" -d "$WORK/classes" \
   "$WORK"/src/main/java/li/kumolys/grammar/*.java
 printf 'Main-Class: li.kumolys.grammar.Main\n' >"$WORK/manifest.txt"
 jar --create --file "$WORK/target/kumolys-grammar.jar" --manifest "$WORK/manifest.txt" -C "$WORK/classes" .
