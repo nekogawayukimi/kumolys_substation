@@ -36,3 +36,20 @@ describe('vidéo à côté d’un sous-titre (section projet des .ass)', () => {
     await expect(openBeside('/tmp/a.ass', 42)).rejects.toThrow();
   });
 });
+
+describe('chemins réseau dans la section projet (audit du 09/12/2026)', () => {
+  it('ne lit pas un chemin réseau inconnu, garde celui du serveur du sous-titre', async () => {
+    const { besideAllowed, networkHost } = await import('../src/main/hostFiles');
+    expect(networkHost('\\\\pirate\\partage\\v.mkv')).toBe('pirate');
+    expect(networkHost('//pirate/partage/v.mkv')).toBe('pirate');
+    expect(networkHost('\\\\?\\UNC\\pirate\\p\\v.mkv')).toBe('pirate');
+    expect(networkHost('\\\\?\\C:\\v.mkv')).toBeNull();
+    expect(networkHost('\\\\.\\pipe\\x')).toBe('.');
+    expect(networkHost('C:\\videos\\v.mkv')).toBeNull();
+    expect(besideAllowed('C:\\subs\\a.ass', '\\\\pirate\\partage\\v.mkv')).toBe(false);
+    expect(besideAllowed('C:\\subs\\a.ass', '\\\\?\\UNC\\pirate\\p\\v.mkv')).toBe(false);
+    expect(besideAllowed('\\\\nas\\anime\\a.ass', '\\\\NAS\\anime\\v.mkv')).toBe(true);
+    expect(besideAllowed('\\\\nas\\anime\\a.ass', '\\\\pirate\\x\\v.mkv')).toBe(false);
+    expect(besideAllowed('/home/a/a.ass', '/home/a/v.mkv')).toBe(true);
+  });
+});
