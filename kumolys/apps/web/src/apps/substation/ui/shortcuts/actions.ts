@@ -57,7 +57,41 @@ export const ACTIONS: ShortcutAction[] = [
   a('subtitle/select/all', 'global', 'ms:select-all-lines', ['Ctrl+A'], ['Ctrl+A']),
   a('edit/line/copy', 'global', 'ms:copy-lines', ['Ctrl+C'], ['Ctrl+C']),
   a('edit/line/paste', 'global', 'ms:paste-lines', ['Ctrl+V'], ['Ctrl+V']),
+  a('edit/line/cut', 'global', 'ms:cut-lines', ['Ctrl+X'], ['Ctrl+X']),
+  a('edit/line/paste/over', 'global', 'ms:paste-over-lines', ['Ctrl+Shift+V'], ['Ctrl+Shift+V']),
   a('edit/line/delete', 'global', 'ms:delete-selection', ['Ctrl+Backspace'], ['Ctrl+Delete']),
+  // Menu du clic droit de la grille (Aegisub « grid_context »).
+  a('subtitle/insert/before', 'global', 'ms:insert-line-at', [], [], {
+    detail: { position: 'before' },
+  }),
+  a('subtitle/insert/after', 'global', 'ms:insert-line-at', [], [], {
+    detail: { position: 'after' },
+  }),
+  a('subtitle/insert/videotime', 'global', 'ms:insert-line-video-time', [], []),
+  a('edit/line/duplicate', 'global', 'ms:duplicate-lines', [], []),
+  a('edit/line/split/before', 'global', 'ms:split-lines', [], ['Ctrl+D'], {
+    detail: { side: 'before' },
+  }),
+  a('edit/line/split/after', 'global', 'ms:split-lines', [], ['Ctrl+Shift+D'], {
+    detail: { side: 'after' },
+  }),
+  a('grid/swap', 'global', 'ms:swap-lines', [], []),
+  a('edit/line/join/concatenate', 'global', 'ms:join-lines', [], [], {
+    detail: { mode: 'concatenateAll' },
+  }),
+  a('edit/line/join/keep_first', 'global', 'ms:join-lines', [], [], {
+    detail: { mode: 'keepFirst' },
+  }),
+  a('edit/line/join/as_karaoke', 'global', 'ms:join-lines', [], [], {
+    detail: { mode: 'karaoke' },
+  }),
+  a('time/continuous/start', 'global', 'ms:continuous-times', [], [], {
+    detail: { which: 'start' },
+  }),
+  a('time/continuous/end', 'global', 'ms:continuous-times', [], [], {
+    detail: { which: 'end' },
+  }),
+  a('edit/line/recombine', 'global', 'ms:recombine-lines', [], []),
   a('subtitle/find', 'global', 'ms:open-find', ['Ctrl+F'], ['Ctrl+F'], { inText: true }),
   a('edit/find_replace', 'global', 'ms:open-replace', ['Ctrl+R'], ['Ctrl+H'], { inText: true }),
   a('time/shift', 'global', 'ms:open-retime', ['Ctrl+I'], ['Ctrl+I'], { inText: true }),

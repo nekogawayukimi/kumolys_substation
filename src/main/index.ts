@@ -890,8 +890,14 @@ if (!app.requestSingleInstanceLock()) {
     licence = await store.licence();
 
     const ses = session.defaultSession;
-    // Aucune autorisation (caméra, micro, notifications…) n'est accordée à l'interface.
-    ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+    // Aucune autorisation (caméra, micro, notifications…) n'est accordée à l'interface, sauf
+    // le presse-papiers à nos propres fenêtres : « Coller » du clic droit des lignes de
+    // Substation lit le presse-papiers du système (Ctrl+V, lui, n'en a pas besoin).
+    const clipboard = new Set(['clipboard-read', 'clipboard-sanitized-write']);
+    const ours = (wc: Electron.WebContents | null) => !!wc && windows.has(wc.id);
+    ses.setPermissionRequestHandler((wc, perm, cb) => cb(clipboard.has(perm) && ours(wc)));
+    // Vérifications : comportement par défaut d'Electron (accordé), sauf le presse-papiers.
+    ses.setPermissionCheckHandler((wc, perm) => (clipboard.has(perm) ? ours(wc) : true));
     installCertificateCheck();
     const tools = await setupTools({
       caller: toolsCaller,

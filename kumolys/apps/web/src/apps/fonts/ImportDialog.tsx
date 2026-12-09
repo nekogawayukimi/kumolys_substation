@@ -59,7 +59,8 @@ export function ImportDialog({
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState('');
   const [target, setTarget] = useState<FontTarget>(defaultTarget ?? { kind: 'user' });
-  const [confirm, setConfirm] = useState<Set<number>>(new Set());
+  // Une seule case pour tout l'envoi (Idriss, 1.0.10) : vaut aussi pour les polices lues ensuite.
+  const [shareAll, setShareAll] = useState(false);
   const [actions, setActions] = useState<Record<number, FontImportAction>>({});
   const [busy, setBusy] = useState(false);
   const started = useRef(0);
@@ -103,6 +104,10 @@ export function ImportDialog({
     (i) => i.font!.licence !== 'libre' && (actions[i.index] ?? 'add') !== 'skip',
   );
   const sharing = target.kind !== 'user';
+  const shareable = library.settings.allowUnfreeShare
+    ? unfree.filter((i) => i.font!.licence !== 'restreinte')
+    : [];
+  const restricted = unfree.filter((i) => i.font!.licence === 'restreinte');
   const adding = fonts.filter((i) => (actions[i.index] ?? 'add') !== 'skip').length;
 
   const commit = async () => {
@@ -112,7 +117,7 @@ export function ImportDialog({
       const r = await fontsApi.commit({
         token,
         target,
-        confirmShare: [...confirm],
+        confirmShare: shareAll ? shareable.map((i) => i.index) : [],
         actions: Object.entries(actions).map(([index, action]) => ({
           index: Number(index),
           action,
@@ -233,36 +238,29 @@ export function ImportDialog({
           </table>
         </div>
         <div className="kfont-import-bottom">
-          <fieldset className="kfont-targets">
-            <legend>{t('Ajouter à')}</legend>
-            <label>
-              <input
-                type="radio"
-                checked={target.kind === 'user'}
-                onChange={() => setTarget({ kind: 'user' })}
-              />
-              {t('Mes polices')}
-            </label>
-            {library.groups.map((g) => (
-              <label key={g.id}>
-                <input
-                  type="radio"
-                  checked={target.kind === 'group' && target.groupId === g.id}
-                  onChange={() => setTarget({ kind: 'group', groupId: g.id })}
-                />
-                {t('Groupe {name}', { name: g.name })}
-              </label>
-            ))}
-            <label className={library.canManageInstance ? '' : 'is-off'}>
-              <input
-                type="radio"
-                disabled={!library.canManageInstance}
-                checked={target.kind === 'instance'}
-                onChange={() => setTarget({ kind: 'instance' })}
-              />
-              {t('Toute l’instance (administrateurs)')}
-            </label>
-          </fieldset>
+          {/* Liste déroulante (Kumolys 1.0.10) : avec beaucoup de groupes, les boutons radio
+              poussaient la liste des polices hors de la fenêtre. */}
+          <label className="kfont-import-target">
+            <span>{t('Ajouter à')}</span>
+            <select
+              value={target.kind === 'group' ? `group:${target.groupId}` : target.kind}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === 'user' || v === 'instance') setTarget({ kind: v });
+                else setTarget({ kind: 'group', groupId: Number(v.slice(6)) });
+              }}
+            >
+              <option value="user">{t('Mes polices')}</option>
+              {library.groups.map((g) => (
+                <option key={g.id} value={`group:${g.id}`}>
+                  {t('Groupe {name}', { name: g.name })}
+                </option>
+              ))}
+              <option value="instance" disabled={!library.canManageInstance}>
+                {t('Toute l’instance (administrateurs)')}
+              </option>
+            </select>
+          </label>
           {sharing && unfree.length > 0 && (
             <div className="kfont-warn">
               <p>
@@ -275,43 +273,37 @@ export function ImportDialog({
                       '1 police sans licence libre : elle ira dans Mes polices et restera visible de vous seul.',
                     )}
               </p>
-              {library.settings.allowUnfreeShare &&
-                unfree
-                  .filter((i) => i.font!.licence !== 'restreinte')
-                  .map((i) => (
-                    <label key={i.index}>
-                      <input
-                        type="checkbox"
-                        checked={confirm.has(i.index)}
-                        onChange={(e) =>
-                          setConfirm((c) => {
-                            const n = new Set(c);
-                            if (e.target.checked) n.add(i.index);
-                            else n.delete(i.index);
-                            return n;
-                          })
-                        }
-                      />
-                      {t(
+              {shareable.length > 0 && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={shareAll}
+                    onChange={(e) => setShareAll(e.target.checked)}
+                  />
+                  {shareable.length > 1
+                    ? t(
+                        'J’ai le droit de partager ces {n} polices (licence d’entreprise, accord de l’éditeur…).',
+                        { n: String(shareable.length) },
+                      )
+                    : t(
                         'J’ai le droit de partager « {name} » (licence d’entreprise, accord de l’éditeur…).',
-                        {
-                          name: i.font!.fullName,
-                        },
+                        { name: shareable[0]!.font!.fullName },
                       )}
-                    </label>
-                  ))}
-              {unfree
-                .filter((i) => i.font!.licence === 'restreinte')
-                .map((i) => (
-                  <p key={i.index} className="kfont-bad">
-                    {t(
-                      '« {name} » interdit le partage dans ses droits d’intégration : elle ne peut pas être partagée.',
-                      {
-                        name: i.font!.fullName,
-                      },
-                    )}
-                  </p>
-                ))}
+                </label>
+              )}
+              {restricted.length > 0 && (
+                <p className="kfont-bad">
+                  {restricted.length > 1
+                    ? t(
+                        '{n} polices interdisent le partage dans leurs droits d’intégration : elles ne peuvent pas être partagées.',
+                        { n: String(restricted.length) },
+                      )
+                    : t(
+                        '« {name} » interdit le partage dans ses droits d’intégration : elle ne peut pas être partagée.',
+                        { name: restricted[0]!.font!.fullName },
+                      )}
+                </p>
+              )}
             </div>
           )}
         </div>
