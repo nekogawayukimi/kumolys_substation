@@ -153,8 +153,9 @@ for (const root of roots) {
           problems.push(`${file} → ${dep}`);
     } else if (kind === 'pe') {
       for (const dep of peDeps(file)) {
+        // WINSPOOL.DRV (impression, importé par awt.dll du Java du correcteur) : DLL système.
         const lower = dep.toLowerCase();
-        const base = lower.replace(/\.dll$/, '');
+        const base = lower.replace(/\.(dll|drv)$/, '');
         if (lower.startsWith('api-ms-win-') || lower.startsWith('ext-ms-')) continue;
         if (WINDOWS_SYSTEM.has(base) || shippedNames.has(lower)) continue;
         // Modules Node : « node.exe » désigne Electron lui-même (crochet de chargement différé).
