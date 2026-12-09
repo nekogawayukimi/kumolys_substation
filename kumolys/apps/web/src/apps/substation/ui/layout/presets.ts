@@ -6,7 +6,15 @@ import type { DockviewApi } from 'dockview-react';
  * enregistrées (compte), dans le menu Affichage › Panneaux et dans la traduction du titre
  * (`layout.panel.<id>`).
  */
-export const PANEL_IDS = ['video', 'waveform', 'line', 'grid', 'history', 'ass'] as const;
+export const PANEL_IDS = [
+  'video',
+  'waveform',
+  'line',
+  'grid',
+  'history',
+  'ass',
+  'grammar',
+] as const;
 export type PanelId = (typeof PANEL_IDS)[number];
 
 export function isPanelId(id: string): id is PanelId {
@@ -28,6 +36,7 @@ export const PANEL_MIN: Record<PanelId, { width: number; height: number }> = {
   grid: { width: 280, height: 100 },
   history: { width: 220, height: 100 },
   ass: { width: 300, height: 200 },
+  grammar: { width: 320, height: 180 },
 };
 
 type Title = (id: PanelId) => string;
@@ -153,6 +162,13 @@ export function reopenPanel(api: DockviewApi, id: PanelId, title: Title): void {
     ass: [
       ['video', 'right'],
       ['line', 'within'],
+    ],
+    // Correcteur : en onglet avec la forme d'onde, pour garder « Ligne en cours » (et ses
+    // soulignés) visible à côté.
+    grammar: [
+      ['waveform', 'within'],
+      ['line', 'within'],
+      ['grid', 'within'],
     ],
   };
   for (const [ref, direction] of neighbours[id]) {

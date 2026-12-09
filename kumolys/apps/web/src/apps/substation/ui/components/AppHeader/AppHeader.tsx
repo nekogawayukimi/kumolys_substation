@@ -854,8 +854,12 @@ export function AppHeader({
         onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-french-corrections')),
       },
       {
-        label: t('menu.tools.spellcheck'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-spellcheck')),
+        label: `${check(visiblePanels.includes('grammar'))}${t('menu.tools.grammar')}\u2003\u2003${displayCombo('F7', keyLabels(t))}`,
+        onSelect: () => togglePanel('grammar'),
+      },
+      {
+        label: t('menu.tools.grammarSettings'),
+        onSelect: () => useUiStore.getState().setGrammarSettingsOpen(true),
       },
       // App pour ordinateur : Whisper tourne sur l'ordinateur (jamais dans le cloud).
       ...(substationHost().whisper

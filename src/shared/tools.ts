@@ -169,7 +169,7 @@ export interface AiInput {
 export type OnAbort = (cancel: () => void) => void;
 
 export type PreferencesSection =
-  'instances' | 'fonts' | 'project' | 'video' | 'whisper' | 'ocr' | 'ai' | 'updates';
+  'instances' | 'fonts' | 'project' | 'video' | 'whisper' | 'ocr' | 'ai' | 'grammar' | 'updates';
 
 export interface ToolsBridge {
   mediaStatus(): Promise<MediaStatus>;

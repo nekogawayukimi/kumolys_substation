@@ -16,6 +16,7 @@ import {
   type WhisperSourceInput,
 } from '../shared/tools';
 import { FONTS_IPC as F, type FontsBridge } from '../shared/fonts';
+import { GRAMMAR_IPC } from '../shared/grammar';
 
 function listen<T>(channel: string, listener: (value: T) => void): () => void {
   const fn = (_e: unknown, value: T) => listener(value);
@@ -206,6 +207,9 @@ const bridge: DesktopBridge = {
   dismissUpdate: (skip) => ipcRenderer.invoke(IPC.updateDismiss, skip),
   installUpdate: (now) => ipcRenderer.invoke(IPC.updateInstall, now),
   reportUpdateProblem: () => ipcRenderer.send(IPC.updateReport),
+  grammarCheck: (input) => call(GRAMMAR_IPC.check, input),
+  grammarStatus: () => call(GRAMMAR_IPC.status),
+  grammarSetPrefs: (patch) => call(GRAMMAR_IPC.setPrefs, patch),
 };
 
 contextBridge.exposeInMainWorld('kumolysDesktop', bridge);

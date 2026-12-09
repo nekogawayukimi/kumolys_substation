@@ -407,7 +407,17 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): ToolsIpc
 
   ipcMain.on(TOOLS_IPC.preferences, (e, section: unknown) => {
     if (!deps.caller(e)) return;
-    const ok = ['instances', 'project', 'video', 'whisper', 'ocr', 'ai'] as const;
+    const ok = [
+      'instances',
+      'fonts',
+      'project',
+      'video',
+      'whisper',
+      'ocr',
+      'ai',
+      'grammar',
+      'updates',
+    ] as const;
     deps.openPreferences(
       ok.includes(section as (typeof ok)[number]) ? (section as PreferencesSection) : undefined,
     );

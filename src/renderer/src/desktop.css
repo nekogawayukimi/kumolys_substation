@@ -791,3 +791,20 @@ body,
   padding: 7px 10px;
   font-size: 13px;
 }
+
+/* Préférences › Correcteur */
+.dk-gr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.dk-gr-state {
+  color: #5fd38a;
+  white-space: nowrap;
+}
+.dk-gr-state--off {
+  color: #ff8a7a;
+}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSubstationEnv } from '../../SubstationContext';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { VideoPreview } from '../components/VideoPreview/VideoPreview';
@@ -15,7 +15,11 @@ import { CollectFontsDialog } from '../../fonts/CollectFontsDialog';
 import { FontPresence } from '../../fonts/FontPresence';
 import { ExportOptionsModal } from '../components/ExportOptionsModal/ExportOptionsModal';
 import { FrenchCorrectionsModal } from '../components/FrenchCorrectionsModal/FrenchCorrectionsModal';
-import { SpellcheckModal } from '../components/SpellcheckModal/SpellcheckModal';
+import { GrammarPanel } from '../components/GrammarPanel/GrammarPanel';
+import { GrammarSettingsModal } from '../components/GrammarPanel/GrammarSettingsModal';
+import { GrammarActionsContext } from '../components/GrammarPanel/context';
+import { useFilteredIssues, useGrammarActive, useGrammarAnalysis } from '../hooks/useGrammar';
+import { INFO_WORDS, projectWords, serializeWords } from '../lib/grammar';
 import { AiTranslateModal } from '../components/AiTranslateModal/AiTranslateModal';
 import { WhisperModal } from '../components/WhisperModal/WhisperModal';
 import { OcrModal } from '../components/OcrModal/OcrModal';
@@ -23,7 +27,7 @@ import { Toast } from '../components/Toast/Toast';
 import { HistoryPanel } from '../components/HistoryPanel/HistoryPanel';
 import { LayoutsModal } from '../components/LayoutsModal/LayoutsModal';
 import { ShortcutsModal } from '../components/ShortcutsModal/ShortcutsModal';
-import { EditorLayout } from '../layout/EditorLayout';
+import { EditorLayout, togglePanel } from '../layout/EditorLayout';
 import { PhoneEditor } from '../phone/PhoneEditor';
 import { usePhoneLayout } from '../phone/usePhoneLayout';
 import { AssPanel } from '../components/AssPanel/AssPanel';
@@ -385,8 +389,6 @@ export function EditorPage() {
     setStyleManagerOpen,
     frenchCorrectionsModalOpen,
     setFrenchCorrectionsModalOpen,
-    spellcheckModalOpen,
-    setSpellcheckModalOpen,
     aiTranslateModalOpen,
     setAiTranslateModalOpen,
     showToast,
@@ -665,7 +667,10 @@ export function EditorPage() {
     };
 
     const onOpenFrenchCorrections = () => setFrenchCorrectionsModalOpen(true);
-    const onOpenSpellcheck = () => setSpellcheckModalOpen(true);
+    // Ancienne entrée « Vérifier l'orthographe » : remplacée par le panneau Correcteur.
+    const onOpenSpellcheck = () => {
+      if (!useUiStore.getState().visiblePanels.includes('grammar')) togglePanel('grammar');
+    };
     const onOpenAiTranslate = () => setAiTranslateModalOpen(true);
     const onOpenWhisper = () => setWhisperOpen(true);
     document.addEventListener('ms:open-whisper', onOpenWhisper);
@@ -742,7 +747,6 @@ export function EditorPage() {
     openReplace,
     setStyleManagerOpen,
     setFrenchCorrectionsModalOpen,
-    setSpellcheckModalOpen,
     setAiTranslateModalOpen,
     pushUndoSnapshot,
     undo,
@@ -1220,6 +1224,45 @@ export function EditorPage() {
 
   const currentLine = project?.lines.find((l) => l.id === primarySelectedLineId) ?? null;
 
+  // Correcteur (maquettes validées le 09/12/2026) : il ne travaille que si son panneau est
+  // affiché. F7 affiche le panneau, puis passe à la détection suivante.
+  const grammarActive = useGrammarActive();
+  useGrammarAnalysis(project, grammarActive);
+  const grammarIssues = useFilteredIssues(project, grammarActive);
+  useEffect(() => {
+    const onNext = () => {
+      if (useUiStore.getState().visiblePanels.includes('grammar'))
+        document.dispatchEvent(new CustomEvent('ms:grammar-next-in-panel'));
+      else togglePanel('grammar');
+    };
+    document.addEventListener('ms:grammar-next', onNext);
+    return () => document.removeEventListener('ms:grammar-next', onNext);
+  }, []);
+  const grammarActions = useMemo(
+    () => ({
+      canWrite: env.canWrite,
+      addProjectWord: (word: string) => {
+        if (!project || !env.canWrite) return;
+        updateScriptInfo({
+          ...project.scriptInfo,
+          rawExtra: {
+            ...project.scriptInfo.rawExtra,
+            [INFO_WORDS]: serializeWords([...projectWords(project), word]),
+          },
+        });
+      },
+    }),
+    [env.canWrite, project, updateScriptInfo],
+  );
+  const selectGrammarLine = useCallback(
+    (lineId: string) => {
+      setSelectedLineIds([lineId]);
+      const line = project?.lines.find((l) => l.id === lineId);
+      if (line && videoLoaded) seekTo(line.startMs);
+    },
+    [project, setSelectedLineIds, seekTo, videoLoaded],
+  );
+
   // Panneau ASS et outils sur la vidéo (Kumolys 1.1) : un seul état partagé.
   const assVisible = useUiStore((s) => s.visiblePanels.includes('ass'));
   const assEditor = useAssEditor({
@@ -1398,6 +1441,7 @@ export function EditorPage() {
           timeUnit={timeUnit}
           author={author}
           videoLoaded={videoLoaded}
+          grammarIssues={grammarActive ? grammarIssues : null}
         />
       </div>
     ),
@@ -1409,6 +1453,19 @@ export function EditorPage() {
     ass: (
       <div className="ms-dock-fill ms-dock-fill--scroll">
         <AssPanel editor={assEditor} />
+      </div>
+    ),
+    grammar: (
+      <div className="ms-dock-fill">
+        <GrammarPanel
+          project={project}
+          issuesByLine={grammarIssues}
+          selectedLineIds={selectedLineIds}
+          onSelectLine={selectGrammarLine}
+          updateLines={updateLines}
+          updateScriptInfo={updateScriptInfo}
+          author={author}
+        />
       </div>
     ),
   };
@@ -1432,136 +1489,138 @@ export function EditorPage() {
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      {!phone && appHeader}
-      <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: 'relative' }}>
-        {/* Panneaux déplaçables (Kumolys 1.1) : voir layout/EditorLayout.tsx. Disposition par
+    <GrammarActionsContext.Provider value={grammarActions}>
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+        {!phone && appHeader}
+        <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: 'relative' }}>
+          {/* Panneaux déplaçables (Kumolys 1.1) : voir layout/EditorLayout.tsx. Disposition par
             défaut « Classique » : vidéo à gauche sur deux rangées, forme d'onde puis ligne en
             cours à droite, lignes en bas sur toute la largeur. */}
-        {phone ? (
-          <PhoneEditor
+          {phone ? (
+            <PhoneEditor
+              project={project}
+              video={panels.video}
+              waveform={phoneWaveform}
+              lineEditor={panels.line}
+              menuBar={appHeader}
+              selectedLineIds={selectedLineIds}
+              onSelectionChange={setSelectedLineIds}
+              updateLines={updateLines}
+              timeUnit={timeUnit}
+              author={author}
+              canWrite={env.canWrite}
+              onAddLineAtPlayhead={addLineAtPlayhead}
+              collaborators={collaborators}
+              ownSocketId={String(env.session.doc.clientID)}
+              editingByOthers={editingByOthers}
+              onClose={env.onClose}
+            />
+          ) : (
+            <EditorLayout panels={panels} />
+          )}
+          <RetimeModal
+            open={retimeModalOpen}
             project={project}
-            video={panels.video}
-            waveform={phoneWaveform}
-            lineEditor={panels.line}
-            menuBar={appHeader}
             selectedLineIds={selectedLineIds}
-            onSelectionChange={setSelectedLineIds}
-            updateLines={updateLines}
             timeUnit={timeUnit}
             author={author}
-            canWrite={env.canWrite}
-            onAddLineAtPlayhead={addLineAtPlayhead}
-            collaborators={collaborators}
-            ownSocketId={String(env.session.doc.clientID)}
-            editingByOthers={editingByOthers}
-            onClose={env.onClose}
+            updateLines={updateLines}
+            onClose={() => setRetimeModalOpen(false)}
           />
-        ) : (
-          <EditorLayout panels={panels} />
-        )}
-        <RetimeModal
-          open={retimeModalOpen}
-          project={project}
-          selectedLineIds={selectedLineIds}
-          timeUnit={timeUnit}
-          author={author}
-          updateLines={updateLines}
-          onClose={() => setRetimeModalOpen(false)}
-        />
-        <FindReplaceModal
-          open={findReplace.open}
-          mode={findReplace.mode}
-          project={project}
-          selectedLineIds={selectedLineIds}
-          updateLine={updateLine}
-          onSelectLine={(lineId) => setSelectedLineIds([lineId])}
-          onClose={closeFindReplace}
-        />
-        <StyleManagerModal
-          open={styleManagerOpen}
-          onClose={() => setStyleManagerOpen(false)}
-          projectStyles={project?.styles ?? []}
-          onUpdateProjectStyles={updateStyles}
-        />
-        {collectFontsOpen && project && (
-          <CollectFontsDialog
+          <FindReplaceModal
+            open={findReplace.open}
+            mode={findReplace.mode}
+            project={project}
+            selectedLineIds={selectedLineIds}
+            updateLine={updateLine}
+            onSelectLine={(lineId) => setSelectedLineIds([lineId])}
+            onClose={closeFindReplace}
+          />
+          <StyleManagerModal
+            open={styleManagerOpen}
+            onClose={() => setStyleManagerOpen(false)}
+            projectStyles={project?.styles ?? []}
+            onUpdateProjectStyles={updateStyles}
+          />
+          {collectFontsOpen && project && (
+            <CollectFontsDialog
+              project={project}
+              canWrite={env.canWrite}
+              onEmbed={(fonts) => updateFonts(fonts)}
+              onClose={() => setCollectFontsOpen(false)}
+            />
+          )}
+          <FontPresence project={project} />
+          <ScriptInfoModal
+            open={scriptInfoOpen}
+            scriptInfo={project?.scriptInfo ?? null}
+            onClose={() => setScriptInfoOpen(false)}
+            onSave={updateScriptInfo}
+          />
+          <ExportOptionsModal
+            format={pendingExportFormat}
+            onClose={() => setPendingExportFormat(null)}
+            onConfirm={handleConfirmExport}
+          />
+          <FrenchCorrectionsModal
+            open={frenchCorrectionsModalOpen}
+            project={project}
+            selectedLineIds={selectedLineIds}
+            author={author}
+            updateLines={updateLines}
+            onClose={() => setFrenchCorrectionsModalOpen(false)}
+          />
+          <GrammarSettingsModal
             project={project}
             canWrite={env.canWrite}
-            onEmbed={(fonts) => updateFonts(fonts)}
-            onClose={() => setCollectFontsOpen(false)}
+            updateScriptInfo={updateScriptInfo}
           />
-        )}
-        <FontPresence project={project} />
-        <ScriptInfoModal
-          open={scriptInfoOpen}
-          scriptInfo={project?.scriptInfo ?? null}
-          onClose={() => setScriptInfoOpen(false)}
-          onSave={updateScriptInfo}
-        />
-        <ExportOptionsModal
-          format={pendingExportFormat}
-          onClose={() => setPendingExportFormat(null)}
-          onConfirm={handleConfirmExport}
-        />
-        <FrenchCorrectionsModal
-          open={frenchCorrectionsModalOpen}
-          project={project}
-          selectedLineIds={selectedLineIds}
-          author={author}
-          updateLines={updateLines}
-          onClose={() => setFrenchCorrectionsModalOpen(false)}
-        />
-        <SpellcheckModal
-          open={spellcheckModalOpen}
-          project={project}
-          author={author}
-          updateLines={updateLines}
-          onSelectLine={(lineId) => setSelectedLineIds([lineId])}
-          onClose={() => setSpellcheckModalOpen(false)}
-        />
-        <AiTranslateModal
-          open={aiTranslateModalOpen}
-          project={project}
-          selectedLineIds={selectedLineIds}
-          updateLine={updateLine}
-          onPushUndoSnapshot={pushUndoSnapshot}
-          onClose={() => setAiTranslateModalOpen(false)}
-        />
-        <WhisperModal
-          open={whisperOpen}
-          project={project}
-          localMediaFile={localAudio?.file ?? localVideo?.file ?? null}
-          localIsAudio={Boolean(localAudio)}
-          selectedLineIds={selectedLineIds}
-          pendingTiming={pendingTiming}
-          author={author}
-          importIntoProject={importIntoProject}
-          onClose={() => setWhisperOpen(false)}
-        />
-        <OcrModal
-          open={ocrOpen}
-          project={project}
-          localVideoFile={localVideo?.file ?? null}
-          selectedLineIds={selectedLineIds}
-          pendingTiming={pendingTiming}
-          author={author}
-          importIntoProject={importIntoProject}
-          onClose={() => setOcrOpen(false)}
-        />
-        <LayoutsModal />
-        <ShortcutsModal />
-        {lineCommands.pendingPasteOver && (
-          <PasteOverModal
-            pending={lineCommands.pendingPasteOver}
-            onConfirm={lineCommands.confirmPasteOver}
-            onCancel={lineCommands.cancelPasteOver}
+          <AiTranslateModal
+            open={aiTranslateModalOpen}
+            project={project}
+            selectedLineIds={selectedLineIds}
+            updateLine={updateLine}
+            onPushUndoSnapshot={pushUndoSnapshot}
+            onClose={() => setAiTranslateModalOpen(false)}
           />
-        )}
-        <ProjectSaveDialog doc={env.session.doc} />
-        <ProjectNoticeToast notice={projectRestore.notice} onClose={projectRestore.dismissNotice} />
+          <WhisperModal
+            open={whisperOpen}
+            project={project}
+            localMediaFile={localAudio?.file ?? localVideo?.file ?? null}
+            localIsAudio={Boolean(localAudio)}
+            selectedLineIds={selectedLineIds}
+            pendingTiming={pendingTiming}
+            author={author}
+            importIntoProject={importIntoProject}
+            onClose={() => setWhisperOpen(false)}
+          />
+          <OcrModal
+            open={ocrOpen}
+            project={project}
+            localVideoFile={localVideo?.file ?? null}
+            selectedLineIds={selectedLineIds}
+            pendingTiming={pendingTiming}
+            author={author}
+            importIntoProject={importIntoProject}
+            onClose={() => setOcrOpen(false)}
+          />
+          <LayoutsModal />
+          <ShortcutsModal />
+          {lineCommands.pendingPasteOver && (
+            <PasteOverModal
+              pending={lineCommands.pendingPasteOver}
+              onConfirm={lineCommands.confirmPasteOver}
+              onCancel={lineCommands.cancelPasteOver}
+            />
+          )}
+          <ProjectSaveDialog doc={env.session.doc} />
+          <ProjectNoticeToast
+            notice={projectRestore.notice}
+            onClose={projectRestore.dismissNotice}
+          />
+        </div>
+        <Toast />
       </div>
-      <Toast />
-    </div>
+    </GrammarActionsContext.Provider>
   );
 }

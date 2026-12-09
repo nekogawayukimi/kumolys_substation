@@ -258,9 +258,10 @@ async function call<T>(
   return (await res.json()) as T;
 }
 
-/** Ordinateur connecté par l'app Kumolys Substation. */
+/** Appareil connecté par une app : Kumolys Substation (ordinateur) ou Kumolys pour Android. */
 export interface DeviceInfo {
   id: number;
+  app: 'substation' | 'android';
   name: string;
   os: string;
   appVersion: string;

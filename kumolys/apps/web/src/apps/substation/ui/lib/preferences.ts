@@ -49,6 +49,7 @@ export function snapshotPreferences(): Record<string, unknown> {
     waveformVerticalZoom: s.waveformVerticalZoom,
     findLastQuery: s.findLastQuery,
     findLastReplacement: s.findLastReplacement,
+    grammarSettings: s.grammarSettings,
     language: getLanguagePreference(),
   };
 }

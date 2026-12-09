@@ -103,6 +103,14 @@ export function installSubstationHost(options: { instance: boolean }): void {
   bridge.onToolsChange(loadFontPrefs);
 
   setSubstationHost({
+    // Correcteur livré avec l'app, hors ligne ; s'il ne peut pas servir (Android, Java
+    // absent), lib/grammar.ts passe par l'instance connectée.
+    grammar: {
+      check: async (request, signal) => {
+        signal?.throwIfAborted();
+        return bridge.grammarCheck(request);
+      },
+    },
     project: {
       openBeside: async (fileId, relative) => {
         const token = documentTokens.get(fileId);

@@ -13,6 +13,11 @@ import { splitActorTokens } from '../../lib/actorTokens';
 import { fetchCategoryActors } from '../../lib/categoryActors';
 import { useT } from '../../lib/i18n';
 import { useStackedLayout } from '../../hooks/useStackedLayout';
+import { useGrammarActive, useLiveGrammar } from '../../hooks/useGrammar';
+import { applyReplacement, lineLanguage, type GrammarIssue } from '../../lib/grammar';
+import { useUiStore } from '../../state/uiStore';
+import { GrammarCounts, GrammarHighlight } from '../GrammarPanel/GrammarHighlight';
+import { GrammarPopover } from '../GrammarPanel/GrammarPopover';
 
 interface Props {
   project: SubtitleProject | null;
@@ -275,6 +280,36 @@ export function LineEditor({
   // CPS de la ligne en cours, mis à jour pendant la frappe (comme dans la grille).
   const cpsSettings = useCpsSettingsStore((s) => s.settings);
   const [typing, setTyping] = useState<{ lineId: string; text: string } | null>(null);
+  // Correcteur (panneau « Correcteur » affiché) : soulignés sous le champ de texte, bulle au
+  // clic et menu au clic droit sur un souligné (maquettes 1 et 3 du 09/12/2026).
+  const grammarActive = useGrammarActive();
+  const grammarLive = useUiStore((s) => s.grammarSettings.live);
+  const grammarTypography = useUiStore((s) => s.grammarSettings.typography);
+  const shownText = typing && line && typing.lineId === line.id ? typing.text : (line?.text ?? '');
+  const grammarIssues = useLiveGrammar(
+    project,
+    selectedLine?.id ?? '',
+    shownText,
+    grammarActive && grammarLive && Boolean(selectedLine),
+  );
+  const [grammarPop, setGrammarPop] = useState<{
+    issue: GrammarIssue;
+    x: number;
+    y: number;
+    mode: 'bubble' | 'menu';
+  } | null>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const ta = textareaRef.current;
+    const bd = backdropRef.current;
+    if (!ta || !bd) return;
+    const cs = getComputedStyle(ta);
+    bd.style.fontSize = cs.fontSize;
+    bd.style.lineHeight = cs.lineHeight;
+    bd.style.letterSpacing = cs.letterSpacing;
+    bd.style.padding = cs.padding;
+    bd.scrollTop = ta.scrollTop;
+  });
 
   if (!line) {
     return (
@@ -288,6 +323,55 @@ export function LineEditor({
   const lockedBy = lockedByOthers[line.id];
   const disabled = noSelection || Boolean(lockedBy);
   const currentLine: SubtitleLine = line;
+  const grammarOn = grammarActive && grammarLive && !noSelection;
+  const grammarLanguage = project ? lineLanguage(project, currentLine) : null;
+  const grammarLanguageLabel = grammarLanguage
+    ? t(`grammar.lang.${grammarLanguage}`)
+    : t('grammar.settings.styleNoCheck');
+
+  /** Détection sous la position `caret` du texte (ou sous le pointeur, pour le clic droit). */
+  function grammarIssueAt(clientX: number, clientY: number, caret: number): GrammarIssue | null {
+    for (const el of document.elementsFromPoint(clientX, clientY)) {
+      const idx = (el as HTMLElement).dataset?.grIssue;
+      if (idx !== undefined) return grammarIssues[Number(idx)] ?? null;
+    }
+    return grammarIssues.find((i) => caret >= i.start && caret <= i.end) ?? null;
+  }
+  function openGrammarBubble(e: React.MouseEvent<HTMLTextAreaElement>) {
+    if (e.button !== 0) return;
+    const ta = e.currentTarget;
+    if (ta.selectionStart !== ta.selectionEnd) return;
+    const issue = grammarIssueAt(e.clientX, e.clientY, ta.selectionStart);
+    if (issue) setGrammarPop({ issue, x: e.clientX, y: e.clientY + 14, mode: 'bubble' });
+  }
+  function openGrammarMenu(e: React.MouseEvent<HTMLTextAreaElement>) {
+    const issue = grammarIssueAt(e.clientX, e.clientY, e.currentTarget.selectionStart);
+    if (!issue) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setGrammarPop({ issue, x: e.clientX, y: e.clientY, mode: 'menu' });
+  }
+  function replaceGrammarIssue(replacement: string) {
+    const ta = textareaRef.current;
+    if (!ta || !grammarPop || disabled) return;
+    const next = applyReplacement(ta.value, grammarPop.issue, replacement, grammarTypography);
+    ta.value = next;
+    setTyping({ lineId: currentLine.id, text: next });
+    commitText(next);
+  }
+  function editCommand(command: 'cut' | 'copy' | 'paste') {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.focus();
+    if (command === 'paste') {
+      void navigator.clipboard
+        ?.readText()
+        .then((text) => document.execCommand('insertText', false, text))
+        .catch(() => undefined);
+      return;
+    }
+    document.execCommand(command);
+  }
   const fr = project.frameRate;
   const lineCps = computeCps(
     typing?.lineId === line.id ? typing.text : line.text,
@@ -794,6 +878,53 @@ export function LineEditor({
       ? t('lineEditor.timing.placeholderTime')
       : t('lineEditor.timing.placeholderFrames');
 
+  const textField = (
+    <textarea
+      // La clé inclut line.text (Corrigé 13/09/2026, sur demande) : sans ça, un champ non
+      // contrôlé (defaultValue) ne se remet pas à jour quand le texte change de l'extérieur
+      // (boîte à outils appliquée à la ligne actuellement ouverte dans l'éditeur), React ne
+      // réévaluant jamais defaultValue sur un champ déjà monté — même principe que
+      // l'inclusion de timeUnit dans la clé des champs Début/Fin/Durée ci-dessus.
+      // Correction (13/09/2026, même jour) : inclure line.text tel quel forçait aussi un
+      // remount après un changement "à soi" (Maj+Entrée -> \N, boutons de tags, saisie+Tab),
+      // ce qui perdait le focus et la position du curseur pourtant fraîchement posés par
+      // insertAtCursor/toggleOrInsertOverrideTag. La clé ne varie donc plus que pour un changement dont
+      // l'origine n'est PAS ce composant (voir lastOwnTextRef ci-dessus) : "own" tant que le
+      // texte affiché correspond au dernier texte poussé localement, sinon le texte lui-même
+      // (donc une vraie remise à jour, avec perte de focus assumée, uniquement pour un
+      // changement réellement externe).
+      key={`${line.id}-text-${line.text === lastOwnTextRef.current ? 'own' : line.text}`}
+      ref={textareaRef}
+      defaultValue={line.text}
+      disabled={disabled}
+      placeholder={noSelection ? t('lineEditor.selectPrompt') : undefined}
+      style={{
+        width: '100%',
+        boxSizing: 'border-box',
+        flex: 1,
+        minHeight: 64,
+        background: 'var(--ms-bg-panel-raised)',
+        color: 'var(--ms-text)',
+        border: '1px solid var(--ms-border)',
+        borderRadius: 4,
+        padding: 6,
+        fontFamily: 'var(--ms-font-mono)',
+        resize: 'none',
+      }}
+      onChange={(e) => {
+        setTyping({ lineId: currentLine.id, text: e.target.value });
+        previewLineText(currentLine.id, e.target.value);
+      }}
+      onBlur={(e) => commitText(e.target.value)}
+      onKeyDown={handleTextareaKeyDown}
+      onScroll={(e) => {
+        if (backdropRef.current) backdropRef.current.scrollTop = e.currentTarget.scrollTop;
+      }}
+      onMouseUp={grammarOn ? openGrammarBubble : undefined}
+      onContextMenu={grammarOn ? openGrammarMenu : undefined}
+    />
+  );
+
   return (
     <div
       ref={rootRef}
@@ -1051,45 +1182,64 @@ export function LineEditor({
           </span>
         </span>
       </div>
-      <textarea
-        // La clé inclut line.text (Corrigé 13/09/2026, sur demande) : sans ça, un champ non
-        // contrôlé (defaultValue) ne se remet pas à jour quand le texte change de l'extérieur
-        // (boîte à outils appliquée à la ligne actuellement ouverte dans l'éditeur), React ne
-        // réévaluant jamais defaultValue sur un champ déjà monté — même principe que
-        // l'inclusion de timeUnit dans la clé des champs Début/Fin/Durée ci-dessus.
-        // Correction (13/09/2026, même jour) : inclure line.text tel quel forçait aussi un
-        // remount après un changement "à soi" (Maj+Entrée -> \N, boutons de tags, saisie+Tab),
-        // ce qui perdait le focus et la position du curseur pourtant fraîchement posés par
-        // insertAtCursor/toggleOrInsertOverrideTag. La clé ne varie donc plus que pour un changement dont
-        // l'origine n'est PAS ce composant (voir lastOwnTextRef ci-dessus) : "own" tant que le
-        // texte affiché correspond au dernier texte poussé localement, sinon le texte lui-même
-        // (donc une vraie remise à jour, avec perte de focus assumée, uniquement pour un
-        // changement réellement externe).
-        key={`${line.id}-text-${line.text === lastOwnTextRef.current ? 'own' : line.text}`}
-        ref={textareaRef}
-        defaultValue={line.text}
-        disabled={disabled}
-        placeholder={noSelection ? t('lineEditor.selectPrompt') : undefined}
-        style={{
-          width: '100%',
-          boxSizing: 'border-box',
-          flex: 1,
-          minHeight: 64,
-          background: 'var(--ms-bg-panel-raised)',
-          color: 'var(--ms-text)',
-          border: '1px solid var(--ms-border)',
-          borderRadius: 4,
-          padding: 6,
-          fontFamily: 'var(--ms-font-mono)',
-          resize: 'none',
-        }}
-        onChange={(e) => {
-          setTyping({ lineId: currentLine.id, text: e.target.value });
-          previewLineText(currentLine.id, e.target.value);
-        }}
-        onBlur={(e) => commitText(e.target.value)}
-        onKeyDown={handleTextareaKeyDown}
-      />
+      {grammarOn && (
+        <div className="ms-gr-linebar">
+          <span className="ms-gr-chip is-on" style={{ cursor: 'default' }}>
+            ABC ✓ {t('grammar.lineBar', { language: grammarLanguageLabel })}
+          </span>
+          <span className="ms-gr-linebar__grow" />
+          {grammarIssues.length > 0 && (
+            <span>
+              {t('grammar.lineBar.count', { count: grammarIssues.length })}{' '}
+              <GrammarCounts issues={grammarIssues} />
+            </span>
+          )}
+          <span>{t('grammar.lineBar.next')}</span>
+        </div>
+      )}
+      {grammarOn ? (
+        <div className="ms-gr-field">
+          <div ref={backdropRef} className="ms-gr-backdrop" aria-hidden="true">
+            <GrammarHighlight text={shownText} issues={grammarIssues} />
+            {'\u200b'}
+          </div>
+          {textField}
+        </div>
+      ) : (
+        textField
+      )}
+      {grammarPop && selectedLine && (
+        <GrammarPopover
+          issue={grammarPop.issue}
+          lineId={selectedLine.id}
+          x={grammarPop.x}
+          y={grammarPop.y}
+          mode={grammarPop.mode}
+          onReplace={replaceGrammarIssue}
+          onClose={() => setGrammarPop(null)}
+          extra={
+            grammarPop.mode === 'menu'
+              ? [
+                  {
+                    label: t('grammar.menu.cut'),
+                    shortcut: 'Ctrl+X',
+                    onSelect: () => editCommand('cut'),
+                  },
+                  {
+                    label: t('grammar.menu.copy'),
+                    shortcut: 'Ctrl+C',
+                    onSelect: () => editCommand('copy'),
+                  },
+                  {
+                    label: t('grammar.menu.paste'),
+                    shortcut: 'Ctrl+V',
+                    onSelect: () => editCommand('paste'),
+                  },
+                ]
+              : undefined
+          }
+        />
+      )}
       <HistoryModal open={historyOpen} line={line} onClose={() => setHistoryOpen(false)} />
     </div>
   );
