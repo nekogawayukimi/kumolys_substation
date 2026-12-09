@@ -25,10 +25,32 @@ function resolveBeside(subtitle: string, relative: string): string {
   return path.resolve(path.dirname(subtitle), rel);
 }
 
+/** Serveur d'un chemin réseau Windows (deux barres au début : serveur, partage…) ; null sinon. */
+export function networkHost(p: string): string | null {
+  // \\?\UNC\serveur\… : chemin réseau long ; \\?\C:\… : disque local.
+  const unc = /^[\\/]{2}[?.][\\/]unc[\\/]([^\\/]+)/i.exec(p);
+  if (unc) return unc[1]!.toLowerCase();
+  if (/^[\\/]{2}[?.][\\/][a-z]:/i.test(p)) return null;
+  const m = /^[\\/]{2}([^\\/]+)/.exec(p);
+  return m ? m[1]!.toLowerCase() : null;
+}
+
+/**
+ * Un .ass reçu d'ailleurs ne doit pas pouvoir faire ouvrir un chemin réseau (UNC, SMB) :
+ * sous Windows, le simple fait de le lire envoie l'empreinte du mot de passe de la session à
+ * ce serveur (audit de sécurité du 09/12/2026). Seul le serveur du sous-titre est accepté.
+ */
+export function besideAllowed(subtitle: string, file: string): boolean {
+  const host = networkHost(file);
+  return host === null || host === networkHost(subtitle);
+}
+
 export async function openBeside(subtitle: string, relative: unknown): Promise<BesideMedia> {
   if (typeof relative !== 'string' || !relative || relative.length > 4096)
     throw new Error('Chemin invalide.');
   const file = resolveBeside(subtitle, relative);
+  if (!besideAllowed(subtitle, file))
+    return { id: null, name: path.basename(file), lastModified: 0, searchedIn: path.dirname(file) };
   const name = path.basename(file);
   const searchedIn = path.dirname(file);
   const info = await stat(file).catch(() => null);
