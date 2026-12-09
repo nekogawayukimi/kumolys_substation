@@ -13,6 +13,7 @@ import {
   type SubtitleStyle,
   type TimeUnit,
 } from '@kumolys/subtitle-core';
+import type { AssProjectSection } from '@kumolys/subtitle-formats';
 
 /**
  * Projet Substation dans un document Yjs (co-édition sans verrou).
@@ -36,6 +37,12 @@ export type ProjectMeta = {
   defaultTimeUnit: TimeUnit;
   cpsSettings: CpsSettings;
   videoUrl?: string;
+  /** Vidéo choisie dans Kumolys : espace et chemin (pour l'écrire relative au .ass). */
+  videoPath?: { space: string; path: string };
+  /** Section projet du fichier .ass ([Aegisub Project Garbage]), telle que lue. */
+  assProject?: AssProjectSection;
+  /** Ligne active d'après cette section (identifiant de ligne). */
+  assActiveLineId?: string;
 };
 
 /** Origine des modifications locales (suivies par le Y.UndoManager de la session). */
@@ -182,6 +189,9 @@ export function writeProject(
     meta.set('defaultTimeUnit', project.defaultTimeUnit ?? 'time');
     meta.set('cpsSettings', project.cpsSettings ?? DEFAULT_CPS_SETTINGS);
     if (project.videoUrl) meta.set('videoUrl', project.videoUrl);
+    if (project.videoPath) meta.set('videoPath', project.videoPath);
+    if (project.assProject) meta.set('assProject', project.assProject);
+    if (project.assActiveLineId) meta.set('assActiveLineId', project.assActiveLineId);
     const info = scriptInfoMap(doc);
     for (const [k, v] of Object.entries(project.scriptInfo)) info.set(k, v);
     for (const f of project.fonts ?? []) fontsMap(doc).set(f.name, f.data);
@@ -429,6 +439,9 @@ export class ProjectReader {
         defaultTimeUnit: m.defaultTimeUnit ?? 'time',
         cpsSettings: m.cpsSettings ?? DEFAULT_CPS_SETTINGS,
         ...(m.videoUrl ? { videoUrl: m.videoUrl } : {}),
+        ...(m.videoPath ? { videoPath: m.videoPath } : {}),
+        ...(m.assProject ? { assProject: m.assProject } : {}),
+        ...(m.assActiveLineId ? { assActiveLineId: m.assActiveLineId } : {}),
       };
     }
     return this.metaCache;

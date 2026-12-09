@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import {
+  HOST_FILE_TYPE,
   IPC,
   type DesktopBridge,
   type InstanceSummary,
@@ -68,8 +69,12 @@ async function job<R>(
  */
 function pathOf(file: File): string {
   const p = webUtils.getPathForFile(file);
-  if (!p) throw new Error('Ce fichier n’est pas sur l’ordinateur.');
-  return p;
+  if (p) return p;
+  // Média trouvé à côté du sous-titre (section projet des .ass) : le processus principal le
+  // retrouve par son identifiant.
+  if (file.type.startsWith(HOST_FILE_TYPE))
+    return `kumolys-host:${file.type.slice(HOST_FILE_TYPE.length)}`;
+  throw new Error('Ce fichier n’est pas sur l’ordinateur.');
 }
 
 /** Vidéo ou son à lire : chemin d'un fichier choisi, ou numéro d'un fichier d'instance. */
@@ -151,6 +156,8 @@ const bridge: DesktopBridge = {
   ...tools,
   ...fonts,
   info: () => ipcRenderer.invoke(IPC.info),
+  projectOpenBeside: (token, relative) => call(IPC.projectBeside, token, relative),
+  projectRelativePath: (token, file) => call(IPC.projectRelative, token, pathOf(file)),
   openFile: (newWindow) => ipcRenderer.invoke(IPC.open, newWindow),
   newWindow: (templateId) => ipcRenderer.send(IPC.newWindow, templateId),
   takePendingFile: () => ipcRenderer.invoke(IPC.pending),

@@ -181,6 +181,10 @@ export interface UpdateInfo {
 
 export interface DesktopBridge extends ToolsBridge, FontsBridge {
   info(): Promise<AppInfo>;
+  /** Vidéo (ou audio) `relative` au sous-titre ouvert sous ce jeton (section projet .ass). */
+  projectOpenBeside(token: string, relative: string): Promise<BesideMedia>;
+  /** Chemin de `file` relatif au sous-titre de ce jeton (barres « / »), ou null. */
+  projectRelativePath(token: string, file: File): Promise<string | null>;
   /**
    * Boîte « Ouvrir » du système ; `null` si la personne annule, ou si le fichier s'ouvre dans
    * une autre fenêtre (`newWindow`, ou fichier déjà ouvert ailleurs).
@@ -291,4 +295,23 @@ export const IPC = {
   updateDismiss: 'updates:dismiss',
   updateInstall: 'updates:install',
   updateReport: 'updates:report',
+  projectBeside: 'project:beside',
+  projectRelative: 'project:relative',
 } as const;
+
+/**
+ * Média de l'ordinateur trouvé à côté d'un sous-titre (section projet des .ass) : la page
+ * fabrique un `File` vide de ce type, que le pont traduit en fichier connu du processus
+ * principal (copie lisible, forme d'onde, Whisper, OCR) sans jamais voir son chemin.
+ */
+export const HOST_FILE_TYPE = 'application/x-kumolys-host;id=';
+
+/** Réponse de `projectOpenBeside`. */
+export interface BesideMedia {
+  /** Identifiant du média (null : introuvable). */
+  id: string | null;
+  name: string;
+  lastModified: number;
+  /** Dossier où il a été cherché (affiché dans « Vidéo introuvable »). */
+  searchedIn: string | null;
+}

@@ -3,6 +3,8 @@ import { Awareness } from 'y-protocols/awareness';
 import type { CollabSession } from '@kumolys-web/collab';
 import { parseFile, serializeFile } from '@kumolys-web/apps/substation/fileFormat';
 import { LOCAL, ProjectReader, writeProject } from '@kumolys-web/apps/substation/projectDoc';
+import { isAssFile, projectSectionForSave } from '@kumolys-web/apps/substation/projectSection';
+import type { AssProjectSection } from '@kumolys/subtitle-formats';
 import type { AppInfo, InstanceSummary } from '../../shared/ipc';
 
 /**
@@ -61,8 +63,27 @@ export class LocalDocument {
     return () => this.listeners.delete(listener);
   }
 
-  serialize(): string {
-    return serializeFile(this.name, this.reader.project());
+  /**
+   * Texte du fichier. `assProject` : section projet d'un .ass à écrire (voir
+   * projectSection.ts) ; par défaut celle lue dans le fichier, gardée telle quelle.
+   */
+  serialize(assProject: AssProjectSection | undefined = this.reader.meta().assProject): string {
+    return serializeFile(this.name, this.reader.project(), assProject);
+  }
+
+  /**
+   * Texte à enregistrer après Ctrl+S ou Enregistrer : section projet d'un .ass selon la
+   * réponse de la personne ; null si elle annule.
+   */
+  async serializeForSave(manual: boolean): Promise<string | null> {
+    if (!isAssFile(this.name)) return this.serialize();
+    const section = await projectSectionForSave(
+      this.doc,
+      this.reader.project(),
+      this.reader.meta(),
+      manual,
+    );
+    return section === null ? null : this.serialize(section);
   }
 
   destroy(): void {

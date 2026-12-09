@@ -12,6 +12,7 @@ import type { AppInfo, MenuCommand, OpenedFile } from '../../shared/ipc';
 import { errorText, HomeScreen, licenceUsable, LoginScreen, useConnection } from './Connection';
 import { LocalDocument, localAccount } from './localSession';
 import { UpdateDialog } from './Updates';
+import { setDocumentToken } from './host';
 import { KumolysOpenDialog } from './InstanceBrowser';
 
 const bridge = window.kumolysDesktop;
@@ -73,6 +74,7 @@ export function DesktopApp() {
         doc.setDirty(true);
       }
       fileRef.current?.doc.destroy();
+      setDocumentToken(doc.fileId, opened.token || null);
       setFile({ doc, token: opened.token || null });
       setError(null);
     } catch (err) {
@@ -124,8 +126,11 @@ export function DesktopApp() {
     const current = fileRef.current;
     if (!current) return;
     try {
-      const saved = await bridge.saveFileAs(current.doc.name, current.doc.serialize());
+      const text = await current.doc.serializeForSave(true);
+      if (text === null) return;
+      const saved = await bridge.saveFileAs(current.doc.name, text);
       if (!saved) return;
+      setDocumentToken(current.doc.fileId, saved.token);
       current.doc.name = saved.name;
       current.doc.setDirty(false);
       setFile({ doc: current.doc, token: saved.token });
@@ -139,7 +144,9 @@ export function DesktopApp() {
     if (!current) return;
     if (!current.token) return saveAs();
     try {
-      await bridge.saveFile(current.token, current.doc.serialize());
+      const text = await current.doc.serializeForSave(true);
+      if (text === null) return;
+      await bridge.saveFile(current.token, text);
       current.doc.setDirty(false);
       setError(null);
     } catch (err) {

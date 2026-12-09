@@ -1,8 +1,9 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '../../../i18n';
 import { useFontLibrary } from '../../../fonts/library';
 import { ImportDialog } from '../../fonts/ImportDialog';
+import { localSource, openImport, useImportJob } from '../../fonts/importJob';
 import { IMPORT_ACCEPT } from '../../fonts/badges';
 import { SubstationContext } from '../SubstationContext';
 import { substationHost } from '../hostServices';
@@ -39,12 +40,13 @@ export function FontPicker({
   const { catalog, ready } = useFontCatalog(attachments);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [importing, setImporting] = useState<File[] | null>(null);
   const [note, setNote] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; maxHeight: number }>();
   const { data: library } = useFontLibrary();
+  const job = useImportJob();
+  const owner = `ssf:${useId()}`;
 
   const current = useMemo(
     () => (value.trim() ? findFace(catalog, value, bold, italic) : undefined),
@@ -52,13 +54,38 @@ export function FontPicker({
   );
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return sections(catalog)
+    const all = sections(catalog);
+    // Favoris et collections de Kumolys Fonts en tête (familles présentes dans le catalogue).
+    const byFamily = new Map<string, { family: string; face: CatalogFace }>();
+    for (const s of all) for (const f of s.families) byFamily.set(f.family.toLowerCase(), f);
+    const collections = [...(library?.collections ?? [])]
+      .sort((a, b) => Number(b.favorites) - Number(a.favorites))
+      .map((c) => {
+        const seen = new Set<string>();
+        const families: { family: string; face: CatalogFace }[] = [];
+        for (const k of c.families) {
+          const name = k.split('|')[0] ?? '';
+          const f = byFamily.get(name);
+          if (f && !seen.has(name)) {
+            seen.add(name);
+            families.push(f);
+          }
+        }
+        families.sort((a, b) => a.family.localeCompare(b.family));
+        return {
+          key: `collection:${c.id}`,
+          origin: 'user' as const,
+          collection: c.favorites ? t('Favorites') : c.name,
+          families,
+        };
+      });
+    return [...collections, ...all]
       .map((s) => ({
         ...s,
         families: q ? s.families.filter((f) => f.family.toLowerCase().includes(q)) : s.families,
       }))
       .filter((s) => s.families.length > 0);
-  }, [catalog, query]);
+  }, [catalog, query, library, t]);
 
   useEffect(() => {
     if (!open || !button.current) return;
@@ -86,8 +113,16 @@ export function FontPicker({
     if (family.trim() && family !== value) onChange(family.trim());
   };
 
-  const sectionTitle = (s: { origin: CatalogFace['origin']; groupName?: string }) =>
-    s.origin === 'group' ? (s.groupName ?? '') : t(ORIGIN_LABELS[s.origin]);
+  const sectionTitle = (s: {
+    origin: CatalogFace['origin'];
+    groupName?: string;
+    collection?: string;
+  }) =>
+    s.collection !== undefined
+      ? `★ ${s.collection}`
+      : s.origin === 'group'
+        ? (s.groupName ?? '')
+        : t(ORIGIN_LABELS[s.origin]);
 
   const addLocal = async (face: CatalogFace) => {
     if (!face.local) return;
@@ -95,7 +130,7 @@ export function FontPicker({
     try {
       const bytes = await readLocalFont(face.local.key);
       const n = await addToMyFonts(bytes, `${face.local.postscriptName || face.family}.ttf`);
-      setNote(n > 0 ? t('Ajoutée à Mes polices.') : t('Déjà dans Kumolys Polices.'));
+      setNote(n > 0 ? t('Ajoutée à Mes polices.') : t('Déjà dans Kumolys Fonts.'));
     } catch (err) {
       setNote(err instanceof Error ? err.message : String(err));
     }
@@ -154,7 +189,7 @@ export function FontPicker({
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = '';
-          if (files.length) setImporting(files);
+          if (files.length) openImport(files.map(localSource), { kind: 'user' }, owner);
         }}
       />
       {open &&
@@ -250,15 +285,12 @@ export function FontPicker({
           </div>,
           document.body,
         )}
-      {importing &&
+      {job.open &&
+        job.owner === owner &&
         library &&
         createPortal(
           <div className="theme-app ssf-overlay">
-            <ImportDialog
-              seed={{ kind: 'local', files: importing }}
-              library={library}
-              onClose={() => setImporting(null)}
-            />
+            <ImportDialog library={library} />
           </div>,
           document.body,
         )}

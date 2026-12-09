@@ -3,7 +3,7 @@ import type { AssAttachment } from '@kumolys/subtitle-core';
 import { decodeAssAttachment } from '@kumolys/subtitle-formats';
 
 /**
- * Polices de Kumolys Polices pour le rendu ASS (JASSUB) : table `availableFonts` au format
+ * Polices de Kumolys Fonts pour le rendu ASS (JASSUB) : table `availableFonts` au format
  * de JASSUB (« famille » pour la graisse normale, « famille graisse » sinon, en minuscules).
  * `fonts` est déjà dans l'ordre de recherche (mes polices, groupes, instance, fournies) :
  * la première police qui prend une clé la garde. Les styles droits passent avant les

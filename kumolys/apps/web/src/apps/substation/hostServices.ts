@@ -251,7 +251,7 @@ export interface HostLocalFont {
   italic: boolean;
 }
 
-/** Polices de l'ordinateur (Kumolys Polices, app pour ordinateur seulement). */
+/** Polices de l'ordinateur (Kumolys Fonts, app pour ordinateur seulement). */
 export interface HostFonts {
   list(): Promise<HostLocalFont[]>;
   read(key: string): Promise<Uint8Array>;
@@ -271,7 +271,27 @@ export interface HostFonts {
   openSettings(): void;
 }
 
+/**
+ * Médias à côté d'un sous-titre de l'ordinateur (section projet des .ass), app pour ordinateur
+ * seulement : le fichier ouvert est désigné par son `fileId` local.
+ */
+export interface HostProjectFiles {
+  /**
+   * Fichier `relative` (chemin relatif au sous-titre, ou absolu) s'il existe : un `File` que
+   * l'app sait lire, copier et analyser comme un fichier choisi. `searchedIn` : le dossier où il
+   * a été cherché, pour le message « Vidéo introuvable ».
+   */
+  openBeside(
+    fileId: number,
+    relative: string,
+  ): Promise<{ file: File | null; searchedIn: string | null }>;
+  /** Chemin de `file` relatif au sous-titre (null : sous-titre pas encore enregistré). */
+  relativePath(fileId: number, file: File): Promise<string | null>;
+}
+
 export interface SubstationHostServices {
+  /** Vidéo et audio relatifs aux sous-titres de l'ordinateur (section projet des .ass). */
+  project?: HostProjectFiles;
   /** Polices de l'ordinateur, app pour ordinateur seulement. */
   fonts?: HostFonts;
   media?: HostMedia;

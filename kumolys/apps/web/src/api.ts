@@ -1,6 +1,10 @@
 import {
   type CodepointRanges,
   type FontAnalysisResponse,
+  type FontBulkRequest,
+  type FontBulkResponse,
+  type FontsAdminAccount,
+  type FontsAdminOverview,
   type FontCommitRequest,
   type FontCommitResponse,
   type FontsListResponse,
@@ -598,8 +602,21 @@ export async function writeBlobFile(
   return filesApi.completeUpload(status.id);
 }
 
-/** Kumolys Polices : bibliothèque de polices, import en deux temps, partage. */
+/** Kumolys Fonts : bibliothèque de polices, import en deux temps, actions en masse. */
 export const fontsApi = {
+  bulk: (req: FontBulkRequest) => call<FontBulkResponse>('POST', '/fonts/bulk', req),
+  createCollection: (name: string, families: string[] = []) =>
+    call<{ id: number }>('POST', '/fonts/collections', { name, families }),
+  renameCollection: (id: number, name: string) =>
+    call<void>('PATCH', `/fonts/collections/${id}`, { name }),
+  deleteCollection: (id: number) => call<void>('DELETE', `/fonts/collections/${id}`),
+  collectionItems: (id: number, families: string[], remove = false) =>
+    call<void>('POST', `/fonts/collections/${id}/items`, { families, remove }),
+  reportUsage: (file: string, label: string, families: string[]) =>
+    call<void>('POST', '/fonts/usage', { file, label, families }),
+  adminOverview: () => call<FontsAdminOverview>('GET', '/fonts/admin/overview'),
+  adminAccounts: () => call<FontsAdminAccount[]>('GET', '/fonts/admin/accounts'),
+  adminCsvUrl: () => `${API_PREFIX}/fonts/admin/export.csv`,
   list: () => call<FontsListResponse>('GET', '/fonts'),
   /** Analyse un fichier (police, collection ou .zip) ; `token` ajoute au même import. */
   analyze: (file: Blob, name: string, token?: string) =>

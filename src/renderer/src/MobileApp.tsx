@@ -89,14 +89,17 @@ export function MobileApp() {
     [t],
   );
 
-  const save = useCallback(async () => {
+  /** `manual` : Ctrl+S ou Enregistrer (question sur la section projet d'un .ass). */
+  const save = useCallback(async (manual = true) => {
     const current = fileRef.current;
     if (!current) return;
     try {
+      const text = await current.doc.serializeForSave(manual);
+      if (text === null) return;
       if (current.token) {
-        await bridge.saveFile(current.token, current.doc.serialize());
+        await bridge.saveFile(current.token, text);
       } else {
-        const saved = await bridge.saveFileAs(current.doc.name, current.doc.serialize());
+        const saved = await bridge.saveFileAs(current.doc.name, text);
         if (!saved) return;
         current.doc.name = saved.name;
         setFile({ doc: current.doc, token: saved.token });
@@ -113,7 +116,7 @@ export function MobileApp() {
     const current = fileRef.current;
     if (!current) return;
     if (current.doc.isDirty()) {
-      await save();
+      await save(false);
       if (
         current.doc.isDirty() &&
         !window.confirm(
@@ -144,7 +147,7 @@ export function MobileApp() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsub = file.doc.subscribe(() => {
       clearTimeout(timer);
-      if (file.doc.isDirty()) timer = setTimeout(() => void save(), AUTOSAVE_MS);
+      if (file.doc.isDirty()) timer = setTimeout(() => void save(false), AUTOSAVE_MS);
     });
     return () => {
       clearTimeout(timer);
@@ -167,7 +170,7 @@ export function MobileApp() {
     const sub = CapApp.addListener('backButton', () => back.current());
     // Mise en arrière-plan : on enregistre ce qui peut l'être.
     const pause = CapApp.addListener('pause', () => {
-      if (fileRef.current?.token && fileRef.current.doc.isDirty()) void save();
+      if (fileRef.current?.token && fileRef.current.doc.isDirty()) void save(false);
     });
     return () => {
       void sub.then((s) => s.remove());

@@ -1,5 +1,5 @@
 /**
- * Kumolys Polices : bibliothèque de polices de caractères partagée par les apps
+ * Kumolys Fonts : bibliothèque de polices de caractères partagée par les apps
  * (rendu ASS de Substation, choix de police de Code et Markdown…).
  *
  * Ce module ne dépend de rien : le serveur, l'app pour ordinateur (Electron) et les tests
@@ -22,6 +22,22 @@ export type FontSource = 'user' | 'group' | 'instance' | 'builtin';
  * - `restreinte` : la police interdit l'intégration (fsType), jamais partagée.
  */
 export type FontLicence = 'libre' | 'commerciale' | 'inconnue' | 'restreinte';
+
+/**
+ * Genre d'une police (Kumolys Fonts), lu dans la police (PANOSE, classe IBM de la table OS/2,
+ * chasse fixe, nom) et modifiable : sans/avec empattement, chasse fixe, manuscrite,
+ * décorative, pixel, autre.
+ */
+export const FONT_GENRES = [
+  'sans',
+  'serif',
+  'mono',
+  'script',
+  'display',
+  'pixel',
+  'autre',
+] as const;
+export type FontGenre = (typeof FONT_GENRES)[number];
 
 /** Écritures repérées dans la table des caractères d'une police. */
 export const FONT_SCRIPTS = [
@@ -58,8 +74,20 @@ export interface FontInfo {
   /** Nom court de la licence (« OFL 1.1 », « Apache 2.0 », « Adobe »…). */
   licenceName: string;
   scripts: FontScript[];
+  /** Genre (sans, serif…), détecté puis modifiable. */
+  genre: FontGenre;
+  /** Version écrite dans la police (« 2.37 »), vide si absente. */
+  version: string;
+  /** Éditeur ou dessinateur (recherche). */
+  publisher: string;
+  /** Début de l'empreinte SHA-256 du fichier (doublons) ; vide pour une police fournie. */
+  sha: string;
   /** Désactivée par la personne connectée (cachée des apps, gardée dans la bibliothèque). */
   enabled: boolean;
+  /** Désactivée pour toute l'instance par un administrateur (cachée de tout le monde). */
+  instanceDisabled?: boolean;
+  /** Dans la corbeille des polices depuis (supprimée, gardée 30 jours). */
+  deletedAt?: string;
   /** Ajoutée par (nom affiché) et quand. */
   addedBy?: string;
   addedAt?: string;
@@ -98,6 +126,95 @@ export interface FontsListResponse {
   /** Administrateur : peut ajouter des polices pour toute l'instance. */
   canManageInstance: boolean;
   settings: FontsSettings;
+  /** Mes collections (Favorites comprise), par familles (nom en minuscules). */
+  collections: FontCollection[];
+  /**
+   * Projets Substation qui demandent chaque famille (clé : nom en minuscules), relevés à
+   * l'ouverture et à l'enregistrement depuis 6 mois : nombre de projets (tous comptes) et
+   * noms de mes projets.
+   */
+  familyUsage: Record<string, { projects: number; mine: string[] }>;
+  /** Corbeille des polices que je peux gérer (gardées 30 jours). */
+  trash: FontInfo[];
+}
+
+export interface FontCollection {
+  id: number;
+  name: string;
+  favorites: boolean;
+  families: string[];
+}
+
+/** Actions de Kumolys Fonts sur plusieurs polices à la fois. */
+export type FontBulkOp =
+  | 'enable'
+  | 'disable'
+  | 'instance-disable'
+  | 'instance-enable'
+  | 'delete'
+  | 'restore'
+  | 'purge'
+  | 'move'
+  | 'genre';
+
+export interface FontBulkRequest {
+  ids: string[];
+  op: FontBulkOp;
+  /** `move` : destination. */
+  target?: FontTarget;
+  /** `move` : « J'ai le droit de les partager » (une case pour toute la sélection). */
+  confirmShare?: boolean;
+  /** `move` : garder aussi la police à sa place actuelle (copie). */
+  copy?: boolean;
+  /** `genre` : nouveau genre. */
+  genre?: FontGenre;
+}
+
+export interface FontBulkResponse {
+  /** Polices traitées. */
+  done: string[];
+  /** Restées à leur place à cause de leur licence (`move`). */
+  kept: string[];
+  /** Refusées : pas le droit de les gérer. */
+  refused: string[];
+  /** Copies créées (`move` avec `copy`). */
+  created: string[];
+}
+
+/** Administration de Kumolys Fonts : espace et usage. */
+export interface FontsAdminOverview {
+  /** Place réelle sur le disque (fichiers identiques comptés une fois, corbeille comprise). */
+  diskBytes: number;
+  /** Somme des polices, comme si chaque exemplaire avait son fichier. */
+  logicalBytes: number;
+  styles: number;
+  families: number;
+  /** Familles demandées par aucun projet depuis 6 mois. */
+  neverUsed: number;
+  /** Polices de groupes ou de l'instance sans licence lisible. */
+  toCheck: number;
+  trash: { styles: number; bytes: number };
+  owners: {
+    kind: 'instance' | 'group' | 'users' | 'builtin';
+    name: string;
+    families: number;
+    bytes: number;
+    /** Quota (octets, 0 = illimité). */
+    quota: number;
+    /** `users` : nombre de comptes. */
+    accounts?: number;
+  }[];
+  top: { family: string; projects: number; accounts: number }[];
+}
+
+export interface FontsAdminAccount {
+  userId: number;
+  name: string;
+  families: number;
+  styles: number;
+  bytes: number;
+  quota: number;
+  toCheck: number;
 }
 
 /** Destination d'un import ou d'un partage. */
@@ -110,12 +227,12 @@ export interface FontAnalysisItem {
   index: number;
   fileName: string;
   /** Police lue ; absente si le fichier n'en est pas une. */
-  font?: Omit<FontInfo, 'id' | 'source' | 'enabled' | 'canManage' | 'url' | 'size'> & {
+  font?: Omit<FontInfo, 'id' | 'source' | 'enabled' | 'canManage' | 'url' | 'size' | 'sha'> & {
     size: number;
   };
   error?: string;
   /** Même famille et même style déjà présents. */
-  duplicateOf?: { id: string; source: FontSource; groupName?: string };
+  duplicateOf?: { id: string; source: FontSource; groupName?: string; version?: string };
 }
 
 export interface FontAnalysisResponse {
@@ -131,6 +248,10 @@ export interface FontCommitRequest {
   /** Licences non libres : « J'ai le droit de partager » coché, police par police. */
   confirmShare: number[];
   actions: { index: number; action: FontImportAction }[];
+  /** Kumolys Fonts : n'ajouter que ces polices (envoi par lots). */
+  indices?: number[];
+  /** D'autres lots suivent : garder l'analyse. */
+  partial?: boolean;
 }
 
 export interface FontCommitResponse {
@@ -242,6 +363,16 @@ function builtin(
     licence,
     licenceName,
     scripts,
+    genre: /serif/i.test(family) ? 'serif' : 'sans',
+    version: '',
+    publisher: /kozuka/i.test(family)
+      ? 'Adobe'
+      : /roboto/i.test(family)
+        ? 'Google'
+        : /liberation/i.test(family)
+          ? 'Red Hat'
+          : '',
+    sha: '',
     url: `/substation/fonts/${file}`,
   };
 }
@@ -265,6 +396,9 @@ export interface ParsedFont {
   licenceName: string;
   coverage: CodepointRanges;
   scripts: FontScript[];
+  genre: FontGenre;
+  version: string;
+  publisher: string;
 }
 
 export interface Decompressors {
@@ -481,10 +615,14 @@ function readFont(t: Tables): ParsedFont {
   let weight = 400;
   let fsType = 0;
   let italic = false;
+  let familyClass = 0;
+  let panose: number[] = [];
   if (os2 && os2.length >= 64) {
     const v = view(os2);
     weight = v.getUint16(4) || 400;
     fsType = v.getUint16(8);
+    familyClass = v.getInt16(30) >> 8;
+    panose = [...os2.subarray(32, 42)];
     italic = (v.getUint16(62) & 1) !== 0;
   }
   if (!italic && head && head.length >= 46) italic = (view(head).getUint16(44) & 2) !== 0;
@@ -521,8 +659,65 @@ function readFont(t: Tables): ParsedFont {
     licenceName,
     coverage,
     scripts: scriptsOf(coverage),
+    genre: detectGenre({ family, monospace, familyClass, panose, scripts: scriptsOf(coverage) }),
+    version: cleanVersion(names.get(5) ?? ''),
+    publisher: (manufacturer || names.get(9) || '').trim(),
   };
 }
+
+/** « Version 2.37;hotconv 1.0 » → « 2.37 ». */
+export function cleanVersion(raw: string): string {
+  const m = /(\d+(?:\.\d+)+|\d+)/.exec(raw);
+  return m ? m[1]!.slice(0, 40) : raw.trim().slice(0, 40);
+}
+
+/** Compare deux versions (« 2.37 » > « 2.4 » > « 2.33 » au sens numérique). */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((x) => Number(x) || 0);
+  const pb = b.split('.').map((x) => Number(x) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/**
+ * Genre d'après le nom, PANOSE (type de famille, empattement, proportion) et la classe IBM
+ * (sFamilyClass) de la table OS/2. Le nom l'emporte pour les cas que les tables décrivent mal.
+ */
+export function detectGenre(f: {
+  family: string;
+  monospace: boolean;
+  familyClass: number;
+  panose: number[];
+  scripts?: FontScript[];
+}): FontGenre {
+  const name = f.family.toLowerCase();
+  if (/pixel|bitmap|unifont|8[- ]?bit|\bdot\b|press start/.test(name)) return 'pixel';
+  if (/\bmono|\bcode\b|courier|consol/.test(name)) return 'mono';
+  // Les polices japonaises, chinoises et coréennes se disent souvent à chasse fixe.
+  const cjk = f.scripts?.some((x) => x === 'kana' || x === 'kanji' || x === 'hangul');
+  if (!cjk && (f.monospace || f.panose[3] === 9)) return 'mono';
+  if (/script|hand|brush|marker|calligra|kaisho|gyosho/.test(name)) return 'script';
+  const [type, serif] = f.panose;
+  if (type === 3) return 'script';
+  if (type === 4 || type === 5) return 'display';
+  if (/sans|gothic|goth\b|hei\b|grotesk|grotesque|maru/.test(name)) return 'sans';
+  if (/serif|mincho|minchō|ming\b|song\b|antiqua/.test(name)) return 'serif';
+  // PANOSE : 11 à 15 = sans empattement (normal, obtus, perpendiculaire, évasé, arrondi).
+  if (type === 2 && serif !== undefined && serif > 1) return serif >= 11 ? 'sans' : 'serif';
+  if (f.familyClass >= 1 && f.familyClass <= 7 && f.familyClass !== 6) return 'serif';
+  if (f.familyClass === 8) return 'sans';
+  if (f.familyClass === 10) return 'script';
+  if (f.familyClass === 9 || f.familyClass === 12) return 'display';
+  // Polices courantes qui ne remplissent ni PANOSE ni la classe IBM.
+  if (KNOWN_SANS.test(name)) return 'sans';
+  return 'autre';
+}
+
+const KNOWN_SANS =
+  /^(roboto|inter|arial|helvetica|open sans|lato|montserrat|poppins|nunito|raleway|ubuntu|segoe|verdana|tahoma|calibri|carlito|source sans|work sans|rubik|manrope|figtree|outfit|mulish|oswald|barlow|fira sans|ibm plex sans|pt sans|noto sans)/;
 
 /** Table « name » : identifiant → texte (anglais Windows de préférence). */
 function readNames(b: Uint8Array | undefined): Map<number, string> {

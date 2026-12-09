@@ -51,7 +51,7 @@ export function sections(catalog: CatalogFace[]): FontSection[] {
   }));
 }
 
-/** Ajoute une police de l'ordinateur à Mes polices (Kumolys Polices). */
+/** Ajoute une police de l'ordinateur à Mes polices (Kumolys Fonts). */
 export async function addToMyFonts(bytes: Uint8Array, name: string): Promise<number> {
   const analysis = await fontsApi.analyze(new Blob([bytes.slice().buffer]), name);
   const items = analysis.items.filter((i) => i.font && !i.duplicateOf);

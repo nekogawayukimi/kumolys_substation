@@ -1,3 +1,5 @@
+import { openBeside, relativeTo } from './hostFiles';
+import { localPath } from './tools/ipc';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -487,6 +489,23 @@ function registerIpc(): void {
       app.addRecentDocument(res.filePath);
       await recents.add({ kind: 'local', path: res.filePath }, path.basename(res.filePath));
       return { token, name: path.basename(res.filePath) };
+    }),
+  );
+  // Section projet des .ass : vidéo à côté du sous-titre, et chemin relatif à l'enregistrement.
+  ipcMain.handle(
+    IPC.projectBeside,
+    guard('local', async (_w, token: unknown, relative: unknown) => {
+      const subtitle = typeof token === 'string' ? files.entry(token)?.path : undefined;
+      if (!subtitle) throw new Error('Fichier inconnu : rouvrez-le.');
+      return openBeside(subtitle, relative);
+    }),
+  );
+  ipcMain.handle(
+    IPC.projectRelative,
+    guard('local', async (_w, token: unknown, media: unknown) => {
+      const subtitle = typeof token === 'string' ? files.entry(token)?.path : undefined;
+      if (!subtitle) return null;
+      return relativeTo(subtitle, localPath(media));
     }),
   );
   ipcMain.on(IPC.documentState, (e, name: unknown, edited: unknown, file: unknown) => {

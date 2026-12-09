@@ -12,6 +12,7 @@ import type { AiStatus, MediaStatus, PreferencesSection, WhisperStatus } from '.
 import { errorText, InstancesPanel, useConnection } from './Connection';
 import { accelerationLabel, encoderLabel, ocrAccelerationLabel } from './host';
 import { UpdatesPanel } from './Updates';
+import { useUiStore, type ProjectSaveChoice } from '@kumolys-web/apps/substation/ui/state/uiStore';
 
 /**
  * Fenêtre des préférences (maquettes captures/maquettes-substation-bureau-ffmpeg-whisper-ia,
@@ -22,6 +23,7 @@ const bridge = window.kumolysDesktop;
 const SECTIONS: { id: PreferencesSection; label: string }[] = [
   { id: 'instances', label: N_('Instances') },
   { id: 'fonts', label: N_('Polices') },
+  { id: 'project', label: N_('Projet dans les fichiers .ass') },
   { id: 'video', label: N_('Vidéo et FFmpeg') },
   { id: 'whisper', label: N_('Whisper') },
   { id: 'ocr', label: N_('OCR des sous-titres') },
@@ -95,12 +97,69 @@ export function PreferencesApp({ ctx }: { ctx: WindowContext }) {
       <main className="dk-main">
         {section === 'instances' && <InstancesPanel instances={instances} />}
         {section === 'fonts' && <FontsSection />}
+        {section === 'project' && <ProjectSection />}
         {section === 'video' && <VideoSection />}
         {section === 'whisper' && <WhisperSection />}
         {section === 'ocr' && <OcrSection />}
         {section === 'ai' && <AiSection />}
         {section === 'updates' && <UpdatesSection />}
       </main>
+    </div>
+  );
+}
+
+/**
+ * Préférences › Projet dans les fichiers .ass : reprise de la vidéo, de la ligne active et de
+ * la position, et réponse à « Enregistrer l'emplacement de la vidéo et la ligne courante ».
+ * Réglages de l'éditeur (gardés par la fenêtre, relus par les autres fenêtres).
+ */
+function ProjectSection() {
+  const { t } = useT();
+  const s = useUiStore();
+  const set = (patch: Partial<typeof s>) => useUiStore.setState(patch);
+  const check = (
+    key: 'projectOpenVideo' | 'projectRestoreLine' | 'projectRestorePosition',
+    label: string,
+    detail: string,
+  ) => (
+    <label className="dk-check">
+      <input type="checkbox" checked={s[key]} onChange={() => set({ [key]: !s[key] })} />
+      {t(label)}
+      <span className="dk-muted"> — {t(detail)}</span>
+    </label>
+  );
+  const choices: [ProjectSaveChoice, string][] = [
+    ['ask', N_('Demander à chaque fois')],
+    ['always', N_('Toujours enregistrer')],
+    ['never', N_('Ne jamais enregistrer')],
+  ];
+  return (
+    <div className="dk-prefs__page">
+      <h1>{t('Projet dans les fichiers .ass')}</h1>
+      {check(
+        'projectOpenVideo',
+        N_('Ouvrir automatiquement la vidéo du projet'),
+        N_('Video File et Audio File, chemins relatifs au .ass'),
+      )}
+      {check(
+        'projectRestoreLine',
+        N_('Revenir à la ligne active'),
+        N_('Active Line et défilement de la grille (Scroll Position)'),
+      )}
+      {check('projectRestorePosition', N_('Revenir à la position vidéo'), N_('Video Position'))}
+      <h2>{t('À l’enregistrement, écrire l’emplacement de la vidéo et la ligne courante')}</h2>
+      <p className="dk-muted">{t('Choix du message « Ne plus afficher ce message »')}</p>
+      {choices.map(([value, label]) => (
+        <label key={value} className="dk-check">
+          <input
+            type="radio"
+            name="project-save"
+            checked={s.projectSaveSection === value}
+            onChange={() => set({ projectSaveSection: value })}
+          />
+          {t(label)}
+        </label>
+      ))}
     </div>
   );
 }

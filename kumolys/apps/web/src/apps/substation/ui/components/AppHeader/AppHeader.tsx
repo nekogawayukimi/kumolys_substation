@@ -23,6 +23,7 @@ import { useToolbarSlot } from '../../../toolbarSlot';
 import type { AppMenu, MenuItem as HostMenuItem } from '../../../../../desktop/menus';
 import { pickLocalMediaFile } from '../../lib/localMediaFileHandle';
 import { t } from '../../lib/i18n';
+import { useSubstationEnv } from '../../../SubstationContext';
 import { applyLayout, resetLayout, togglePanel } from '../../layout/EditorLayout';
 import { keyLabels } from '../ShortcutsModal/ShortcutsModal';
 import { displayCombo } from '../../shortcuts/keys';
@@ -73,7 +74,7 @@ interface Props {
   onExport?: (format: SubtitleFormat) => void;
   /** Définit le lien vidéo externe du projet (§5.3) — absent sur l'accueil. Une chaîne vide
    *  ferme la vidéo distante (voir `closeVideo` dans le menu Vidéo/Audio, Ajouté 14/09/2026). */
-  onSetVideoUrl?: (url: string) => void;
+  onSetVideoUrl?: (url: string, path?: { space: string; path: string }) => void;
   /** Renomme le projet (§5.1) — absent sur l'accueil. */
   onRenameProject?: (name: string) => void;
   /** Fichier vidéo local choisi (menu Vidéo/Audio → Import vidéo locale, Déplacé 12/09/2026
@@ -282,6 +283,7 @@ export function AppHeader({
   const panelsLocked = useUiStore((s) => s.panelsLocked);
   const visiblePanels = useUiStore((s) => s.visiblePanels);
   const { user } = useAuthStore();
+  const env = useSubstationEnv();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [cpsPresetsOpen, setCpsPresetsOpen] = useState(false);
   const [kumolysPickerOpen, setKumolysPickerOpen] = useState(false);
@@ -346,6 +348,17 @@ export function AppHeader({
   function triggerImport() {
     fileInputRef.current?.click();
   }
+
+  // « Choisir la vidéo… » du message « Vidéo du projet introuvable » (VideoPreview) : vidéo de
+  // l'ordinateur pour un fichier de l'ordinateur, sinon vidéo de Kumolys.
+  useEffect(() => {
+    const onChoose = () => {
+      if (env.file.space === 'local') void triggerLocalVideoImport();
+      else setKumolysPickerOpen(true);
+    };
+    document.addEventListener('ms:choose-project-video', onChoose);
+    return () => document.removeEventListener('ms:choose-project-video', onChoose);
+  });
 
   // Rechargement automatique (Ajouté 21/09/2026, sur demande : « mémoriser l'emplacement exact
   // de la vidéo [...] et la recharger automatiquement sur le lecteur ») : sur Chromium, on passe
@@ -1035,7 +1048,7 @@ export function AppHeader({
       <KumolysMediaPicker
         open={kumolysPickerOpen}
         onClose={() => setKumolysPickerOpen(false)}
-        onPick={(url) => onSetVideoUrl?.(url)}
+        onPick={(url, path) => onSetVideoUrl?.(url, path)}
       />
     </div>
   );

@@ -304,7 +304,7 @@ export const BUILTIN_APPS: readonly AppManifest[] = [
   },
   {
     id: 'fonts',
-    name: 'Kumolys Polices',
+    name: 'Kumolys Fonts',
     icon: 'fonts',
     colors: ['#8f72e6', '#2e2160'],
     kind: 'internal',

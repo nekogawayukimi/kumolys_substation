@@ -3,6 +3,13 @@ import { persist } from 'zustand/middleware';
 import type { TimeUnit } from '@kumolys/subtitle-core';
 import type { CustomShortcutProfile } from '../shortcuts/profiles';
 
+/** Écriture de la section projet d'un .ass à l'enregistrement. */
+export type ProjectSaveChoice = 'ask' | 'always' | 'never';
+
+export function isProjectSaveChoice(v: unknown): v is ProjectSaveChoice {
+  return v === 'ask' || v === 'always' || v === 'never';
+}
+
 export type LineEditorLayout = 'auto' | 'stacked' | 'inline';
 
 /** Disposition enregistrée par la personne (Affichage › Disposition, synchronisée avec le compte). */
@@ -138,6 +145,13 @@ interface UiState {
   /** Recentre automatiquement la lecture/waveform sur la sélection (§5.4). */
   autoSeek: boolean;
   setAutoSeek: (v: boolean) => void;
+  /** Section projet des .ass (vidéo, ligne active, position) : reprise à l'ouverture. */
+  projectOpenVideo: boolean;
+  projectRestoreLine: boolean;
+  projectRestorePosition: boolean;
+  /** À l'enregistrement d'un .ass : demander, toujours ou jamais écrire la section projet. */
+  projectSaveSection: ProjectSaveChoice;
+  setProjectSaveSection: (v: ProjectSaveChoice) => void;
   /** Hauteur (px) de la rangée vidéo + waveform, redimensionnable à la souris (EditorPage). */
   mediaRowHeight: number;
   setMediaRowHeight: (px: number) => void;
@@ -252,6 +266,11 @@ export const useUiStore = create<UiState>()(
       setLeadOutMs: (ms) => set({ leadOutMs: Math.max(0, ms) }),
       autoSeek: true,
       setAutoSeek: (v) => set({ autoSeek: v }),
+      projectOpenVideo: true,
+      projectRestoreLine: true,
+      projectRestorePosition: true,
+      projectSaveSection: 'ask',
+      setProjectSaveSection: (v) => set({ projectSaveSection: v }),
       mediaRowHeight: 320,
       setMediaRowHeight: (px) => set({ mediaRowHeight: px }),
       mediaColumnWidth: 620,
@@ -335,6 +354,21 @@ export const useUiStore = create<UiState>()(
           leadOutMs:
             typeof prefs.leadOutMs === 'number' ? Math.max(0, prefs.leadOutMs) : s.leadOutMs,
           autoSeek: typeof prefs.autoSeek === 'boolean' ? prefs.autoSeek : s.autoSeek,
+          projectOpenVideo:
+            typeof prefs.projectOpenVideo === 'boolean'
+              ? prefs.projectOpenVideo
+              : s.projectOpenVideo,
+          projectRestoreLine:
+            typeof prefs.projectRestoreLine === 'boolean'
+              ? prefs.projectRestoreLine
+              : s.projectRestoreLine,
+          projectRestorePosition:
+            typeof prefs.projectRestorePosition === 'boolean'
+              ? prefs.projectRestorePosition
+              : s.projectRestorePosition,
+          projectSaveSection: isProjectSaveChoice(prefs.projectSaveSection)
+            ? prefs.projectSaveSection
+            : s.projectSaveSection,
           mediaRowHeight:
             typeof prefs.mediaRowHeight === 'number'
               ? clamp(prefs.mediaRowHeight, MEDIA_ROW_MIN_HEIGHT, MEDIA_ROW_MAX_HEIGHT)
@@ -382,6 +416,10 @@ export const useUiStore = create<UiState>()(
         leadInMs: s.leadInMs,
         leadOutMs: s.leadOutMs,
         autoSeek: s.autoSeek,
+        projectOpenVideo: s.projectOpenVideo,
+        projectRestoreLine: s.projectRestoreLine,
+        projectRestorePosition: s.projectRestorePosition,
+        projectSaveSection: s.projectSaveSection,
         mediaRowHeight: s.mediaRowHeight,
         mediaColumnWidth: s.mediaColumnWidth,
         waveformHorizontalZoom: s.waveformHorizontalZoom,

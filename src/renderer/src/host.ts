@@ -13,6 +13,7 @@ import type { FontPrefs } from '../../shared/fonts';
 import { OCR_LANGUAGES, SPACING_LANGUAGES } from '../../shared/ocr';
 import { MODELS, requiredModels } from '../../shared/ocrModels';
 import type { EncoderInfo } from '../../shared/tools';
+import { HOST_FILE_TYPE } from '../../shared/ipc';
 
 /**
  * Services de l'app donnés à l'éditeur : FFmpeg (copies lisibles et formes d'onde des fichiers
@@ -21,6 +22,14 @@ import type { EncoderInfo } from '../../shared/tools';
  * préférences le permettent (comme dans le navigateur).
  */
 const bridge = window.kumolysDesktop;
+
+/** Jeton du fichier de l'ordinateur ouvert, par identifiant local (section projet des .ass). */
+const documentTokens = new Map<number, string>();
+
+export function setDocumentToken(fileId: number, token: string | null): void {
+  if (token) documentTokens.set(fileId, token);
+  else documentTokens.delete(fileId);
+}
 
 /** Nom lisible d'un encodeur FFmpeg. */
 export function encoderLabel(e: EncoderInfo | null): string | null {
@@ -94,6 +103,27 @@ export function installSubstationHost(options: { instance: boolean }): void {
   bridge.onToolsChange(loadFontPrefs);
 
   setSubstationHost({
+    project: {
+      openBeside: async (fileId, relative) => {
+        const token = documentTokens.get(fileId);
+        if (!token) return { file: null, searchedIn: null };
+        const found = await bridge.projectOpenBeside(token, relative);
+        return {
+          searchedIn: found.searchedIn,
+          // `File` vide que le pont sait retrouver (voir HOST_FILE_TYPE).
+          file: found.id
+            ? new File([], found.name, {
+                type: HOST_FILE_TYPE + found.id,
+                lastModified: found.lastModified,
+              })
+            : null,
+        };
+      },
+      relativePath: async (fileId, file) => {
+        const token = documentTokens.get(fileId);
+        return token ? bridge.projectRelativePath(token, file) : null;
+      },
+    },
     fonts: {
       list: () => bridge.fontsList(),
       read: (key) => bridge.fontsRead(key),
