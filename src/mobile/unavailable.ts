@@ -125,3 +125,17 @@ export const androidUpdates: Pick<
   installUpdate: unavailable,
   reportUpdateProblem: () => undefined,
 };
+
+/** Pas de Java sur Android : la grammaire passe par l'instance connectée (lib/grammar.ts). */
+export const androidGrammar: Pick<
+  DesktopBridge,
+  'grammarCheck' | 'grammarStatus' | 'grammarSetPrefs'
+> = {
+  grammarCheck: async () => ({ engine: 'none', results: [] }),
+  grammarStatus: async () => ({
+    available: false,
+    running: false,
+    prefs: { alwaysLocal: false },
+  }),
+  grammarSetPrefs: async () => ({ alwaysLocal: false }),
+};

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Correcteur de Kumolys Substation : petit serveur HTTP local autour de LanguageTool (LGPL-2.1+).
+     Construit par build.sh (mvn package + copie des dépendances) ; voir README.md. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>li.kumolys</groupId>
+  <artifactId>kumolys-grammar</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <languagetool.version>6.8</languagetool.version>
+  </properties>
+  <dependencies>
+    <dependency><groupId>org.languagetool</groupId><artifactId>languagetool-core</artifactId><version>${languagetool.version}</version></dependency>
+    <dependency><groupId>org.languagetool</groupId><artifactId>language-fr</artifactId><version>${languagetool.version}</version></dependency>
+    <dependency><groupId>org.languagetool</groupId><artifactId>language-en</artifactId><version>${languagetool.version}</version></dependency>
+    <dependency><groupId>org.languagetool</groupId><artifactId>language-es</artifactId><version>${languagetool.version}</version></dependency>
+    <dependency><groupId>org.languagetool</groupId><artifactId>language-it</artifactId><version>${languagetool.version}</version></dependency>
+  </dependencies>
+</project>

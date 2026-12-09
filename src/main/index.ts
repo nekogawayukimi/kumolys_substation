@@ -52,6 +52,7 @@ import { effectiveLanguage, languageOfTag } from '../shared/languages';
 import type { PreferencesSection } from '../shared/tools';
 import type { Caller } from './tools/ipc';
 import { setupTools } from './tools/setup';
+import { setupGrammar } from './grammar';
 import { setupFonts } from './fontsIpc';
 import { setupUpdates } from './updates/ipc';
 
@@ -926,6 +927,17 @@ if (!app.requestSingleInstanceLock()) {
       openPreferences,
     });
     app.on('before-quit', tools.stop);
+    const grammar = await setupGrammar({
+      windowKind: (e) => {
+        const w = sender(e);
+        return w ? (w.ctx.kind === 'instance' ? 'instance' : 'local') : undefined;
+      },
+      changed: () => {
+        for (const { win } of windows.values())
+          if (!win.isDestroyed()) win.webContents.send('tools:changed');
+      },
+    });
+    app.on('before-quit', grammar.stop);
     const fonts = await setupFonts({
       allowed: (e) => !!sender(e),
       changed: () => {

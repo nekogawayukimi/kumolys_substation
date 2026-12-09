@@ -1,3 +1,5 @@
+import type { RawGrammarMatch } from './ui/lib/grammar';
+
 /**
  * Services que l'hôte de l'éditeur peut lui donner en plus : l'app Kumolys Substation pour
  * ordinateur fournit FFmpeg, Whisper et la traduction IA avec la clé du trousseau. Le bureau
@@ -271,6 +273,22 @@ export interface HostFonts {
   openSettings(): void;
 }
 
+/** Correcteur (LanguageTool) de l'app pour ordinateur, hors ligne. */
+export interface HostGrammar {
+  check(
+    request: {
+      language: string;
+      texts: string[];
+      picky: boolean;
+      disabledRules: string[];
+    },
+    signal?: AbortSignal,
+  ): Promise<{
+    engine: 'languagetool' | 'hunspell' | 'none';
+    results: RawGrammarMatch[][];
+  }>;
+}
+
 /**
  * Médias à côté d'un sous-titre de l'ordinateur (section projet des .ass), app pour ordinateur
  * seulement : le fichier ouvert est désigné par son `fileId` local.
@@ -290,6 +308,8 @@ export interface HostProjectFiles {
 }
 
 export interface SubstationHostServices {
+  /** Correcteur local (app pour ordinateur) ; absent : celui de l'instance. */
+  grammar?: HostGrammar;
   /** Vidéo et audio relatifs aux sous-titres de l'ordinateur (section projet des .ass). */
   project?: HostProjectFiles;
   /** Polices de l'ordinateur, app pour ordinateur seulement. */

@@ -51,6 +51,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck && npx vitest run
       - run: scripts/build-ffmpeg-macos.sh && scripts/build-whisper.sh
+      # Correcteur (LanguageTool) : Java minimal de cette machine par jlink (scripts/build-grammar.sh).
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: scripts/build-grammar.sh
+        shell: bash
       - run: npx electron-vite build && npx electron-builder --mac --${{ matrix.arch }} --publish never
       # Aucune bibliothèque hors de macOS et de l'app (FFmpeg de la 1.1.0 lié à Homebrew).
       - run: node scripts/check-binaries.mjs release/mac*/*.app/Contents/Resources
@@ -81,6 +86,11 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools cmake
       - run: npm ci
       - run: node scripts/fetch-binaries.mjs && scripts/build-whisper.sh
+      # Correcteur (LanguageTool) : Java minimal de cette machine par jlink (scripts/build-grammar.sh).
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: scripts/build-grammar.sh
+        shell: bash
       - run: npx electron-vite build && npx electron-builder --linux --${{ matrix.arch }} --publish never
       - run: node scripts/check-binaries.mjs release/linux*-unpacked/resources
       - uses: actions/upload-artifact@v4
@@ -111,6 +121,11 @@ jobs:
       - run: scripts/build-whisper.sh
         shell: bash
       - run: scripts/copy-vcrt.sh ${{ matrix.arch }}
+        shell: bash
+      # Correcteur (LanguageTool) : Java minimal de cette machine par jlink (scripts/build-grammar.sh).
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: scripts/build-grammar.sh
         shell: bash
       - run: npx electron-vite build && npx electron-builder --win --${{ matrix.arch }} --publish never
       # Aucune DLL hors de Windows 10 et de l'app (ONNX Runtime demande Visual C++).

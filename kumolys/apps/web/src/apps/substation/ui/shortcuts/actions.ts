@@ -127,6 +127,8 @@ export const ACTIONS: ShortcutAction[] = [
     detail: { id: 'ass' },
     inText: true,
   }),
+  // Correcteur (F7) : affiche le panneau, puis passe à la détection suivante.
+  a('substation/grammar/next', 'global', 'ms:grammar-next', ['F7'], [], { inText: true }),
   a('substation/layout/relecture', 'global', 'ms:layout-apply', ['Alt+4'], [], {
     detail: { source: 'relecture' },
     inText: true,
@@ -239,4 +241,5 @@ export const PANEL_CONTEXT: Record<string, ShortcutContext> = {
   history: 'grid',
   line: 'line',
   ass: 'video',
+  grammar: 'line',
 };

@@ -28,6 +28,7 @@ const SECTIONS: { id: PreferencesSection; label: string }[] = [
   { id: 'whisper', label: N_('Whisper') },
   { id: 'ocr', label: N_('OCR des sous-titres') },
   { id: 'ai', label: N_('Traduction IA') },
+  { id: 'grammar', label: N_('Correcteur') },
   { id: 'updates', label: N_('Mises à jour') },
 ].filter((s) => s.id !== 'ocr' || bridge.ocrSupported) as {
   id: PreferencesSection;
@@ -102,6 +103,7 @@ export function PreferencesApp({ ctx }: { ctx: WindowContext }) {
         {section === 'whisper' && <WhisperSection />}
         {section === 'ocr' && <OcrSection />}
         {section === 'ai' && <AiSection />}
+        {section === 'grammar' && <GrammarSection />}
         {section === 'updates' && <UpdatesSection />}
       </main>
     </div>
@@ -260,6 +262,90 @@ function FontsSection() {
           'Pour ajouter des polices pour tous les appareils et les co-éditeurs, importez-les dans Kumolys Polices sur votre instance, ou depuis la liste des polices d’un style.',
         )}
       </p>
+      {error && <p className="dk-error">{error}</p>}
+    </div>
+  );
+}
+
+const GRAMMAR_LANGUAGE_NAMES = [N_('Français'), N_('Anglais'), N_('Espagnol'), N_('Italien')];
+
+/**
+ * Préférences › Correcteur (maquettes du correcteur, écran 5) : moteur livré avec l'app,
+ * hors ligne, et choix du moteur pour les fichiers d'une instance.
+ */
+function GrammarSection() {
+  const { t } = useT();
+  const [status, refresh] = useTool(bridge.grammarStatus);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    // L'état « en marche » change sans prévenir : relu toutes les 5 s pendant l'affichage.
+    const timer = setInterval(refresh, 5000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+  if (!status) return null;
+  const state = !status.available
+    ? { cls: 'dk-gr-state dk-gr-state--off', text: t('Indisponible') }
+    : status.running
+      ? { cls: 'dk-gr-state', text: t('En marche') }
+      : { cls: 'dk-gr-state', text: t('Prêt') };
+  return (
+    <div className="dk-prefs__page">
+      <h1>{t('Correcteur')}</h1>
+      <p className="dk-muted">
+        {t('Le correcteur tourne sur cet ordinateur, même sans connexion. Rien n’est envoyé.')}
+      </p>
+      <h2>{t('Moteur intégré')}</h2>
+      <div className="dk-gr-row">
+        <div>
+          <div>{t('État')}</div>
+          <div className="dk-muted dk-small">
+            {status.available
+              ? t('Démarré à la première vérification, arrêté après 10 min d’inactivité.')
+              : t(
+                  'Le moteur est absent de cette copie de l’app : le correcteur de l’instance est utilisé.',
+                )}
+          </div>
+        </div>
+        <span className={state.cls}>● {state.text}</span>
+      </div>
+      {status.available &&
+        GRAMMAR_LANGUAGE_NAMES.map((name) => (
+          <div className="dk-gr-row" key={name}>
+            <div>
+              <div>{t(name)}</div>
+              <div className="dk-muted dk-small">{t('Installé avec l’application')}</div>
+            </div>
+            <span className="dk-gr-state">✓</span>
+          </div>
+        ))}
+      <h2>{t('Fichiers d’une instance')}</h2>
+      <label className="dk-check">
+        <input
+          type="checkbox"
+          checked={status.prefs.alwaysLocal}
+          disabled={!status.available}
+          onChange={() => {
+            setError(null);
+            void bridge
+              .grammarSetPrefs({ alwaysLocal: !status.prefs.alwaysLocal })
+              .then(refresh)
+              .catch((err: unknown) => setError(errorText(err)));
+          }}
+        />
+        {t('Toujours utiliser le moteur de cet ordinateur')}
+        <span className="dk-muted">
+          {' '}
+          — {t('Sinon, le moteur de l’instance est utilisé quand le fichier vient d’elle.')}
+        </span>
+      </label>
+      <h2>{t('Mon dictionnaire')}</h2>
+      <p className="dk-muted">
+        {t(
+          'Gardé avec les préférences de l’éditeur ; dans la fenêtre d’une instance, synchronisé avec votre compte. Il se modifie dans Boîte à outils › Réglages du correcteur.',
+        )}
+      </p>
+      <h2>{t('Téléphone et tablette (Android)')}</h2>
+      <p className="dk-muted">{t('Sur Android, le correcteur passe par l’instance connectée.')}</p>
       {error && <p className="dk-error">{error}</p>}
     </div>
   );

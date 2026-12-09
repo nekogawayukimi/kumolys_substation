@@ -2,6 +2,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { TimeUnit } from '@kumolys/subtitle-core';
 import type { CustomShortcutProfile } from '../shortcuts/profiles';
+import {
+  DEFAULT_GRAMMAR_SETTINGS,
+  normalizeGrammarSettings,
+  type GrammarSettings,
+} from '../lib/grammar';
 
 /** Écriture de la section projet d'un .ass à l'enregistrement. */
 export type ProjectSaveChoice = 'ask' | 'always' | 'never';
@@ -111,6 +116,12 @@ interface UiState {
   /** Modale « Vérifier l'orthographe... » (§5.16). */
   spellcheckModalOpen: boolean;
   setSpellcheckModalOpen: (open: boolean) => void;
+  /** Réglages du correcteur (fenêtre ouverte). */
+  grammarSettingsOpen: boolean;
+  setGrammarSettingsOpen: (open: boolean) => void;
+  /** Réglages du correcteur, liés au compte (mon dictionnaire compris). */
+  grammarSettings: GrammarSettings;
+  setGrammarSettings: (patch: Partial<GrammarSettings>) => void;
   /** Modale « Traduction IA » (§5.16, Ajouté 14/09/2026, sur demande). */
   aiTranslateModalOpen: boolean;
   setAiTranslateModalOpen: (open: boolean) => void;
@@ -230,6 +241,13 @@ export const useUiStore = create<UiState>()(
       setStyleManagerOpen: (open) => set({ styleManagerOpen: open }),
       frenchCorrectionsModalOpen: false,
       setFrenchCorrectionsModalOpen: (open) => set({ frenchCorrectionsModalOpen: open }),
+      grammarSettingsOpen: false,
+      setGrammarSettingsOpen: (open) => set({ grammarSettingsOpen: open }),
+      grammarSettings: DEFAULT_GRAMMAR_SETTINGS,
+      setGrammarSettings: (patch) =>
+        set((s) => ({
+          grammarSettings: normalizeGrammarSettings({ ...s.grammarSettings, ...patch }),
+        })),
       spellcheckModalOpen: false,
       setSpellcheckModalOpen: (open) => set({ spellcheckModalOpen: open }),
       aiTranslateModalOpen: false,
@@ -286,6 +304,10 @@ export const useUiStore = create<UiState>()(
 
       hydrateFromAccount: (prefs) =>
         set((s) => ({
+          grammarSettings:
+            prefs.grammarSettings && typeof prefs.grammarSettings === 'object'
+              ? normalizeGrammarSettings(prefs.grammarSettings)
+              : s.grammarSettings,
           timeUnit:
             prefs.timeUnit === 'time' || prefs.timeUnit === 'frame' ? prefs.timeUnit : s.timeUnit,
           timeUnitChosen:
@@ -426,6 +448,7 @@ export const useUiStore = create<UiState>()(
         waveformVerticalZoom: s.waveformVerticalZoom,
         findLastQuery: s.findLastQuery,
         findLastReplacement: s.findLastReplacement,
+        grammarSettings: s.grammarSettings,
       }),
     },
   ),

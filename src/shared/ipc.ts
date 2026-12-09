@@ -1,4 +1,5 @@
 import type { FontsBridge } from './fonts';
+import type { GrammarCheckInput, GrammarCheckOutput, GrammarPrefs, GrammarStatus } from './grammar';
 import type { PreferencesSection, ToolsBridge } from './tools';
 
 /**
@@ -253,6 +254,10 @@ export interface DesktopBridge extends ToolsBridge, FontsBridge {
   installUpdate(now: boolean): Promise<void>;
   /** Ouvre une issue GitHub préremplie (signature refusée). */
   reportUpdateProblem(): void;
+  /** Correcteur livré avec l'app (LanguageTool hors ligne) ; `none` s'il ne peut pas servir. */
+  grammarCheck(input: GrammarCheckInput): Promise<GrammarCheckOutput>;
+  grammarStatus(): Promise<GrammarStatus>;
+  grammarSetPrefs(patch: Partial<GrammarPrefs>): Promise<GrammarPrefs>;
 }
 
 export const IPC = {

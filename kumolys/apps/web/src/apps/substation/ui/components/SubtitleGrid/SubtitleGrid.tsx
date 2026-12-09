@@ -1,5 +1,7 @@
 import { registerGridScroll } from '../../lib/gridScroll';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { GrammarIssue } from '../../lib/grammar';
+import { GrammarCounts, GrammarHighlight } from '../GrammarPanel/GrammarHighlight';
 import { createPortal } from 'react-dom';
 import { TOOLBAR_SLOT_ID } from '../../../toolbarSlot';
 import type { CSSProperties } from 'react';
@@ -50,6 +52,8 @@ interface Props {
   author: string;
   /** Vidéo chargée : active « au temps de la vidéo » et « Scinder … l'image en cours ». */
   videoLoaded?: boolean;
+  /** Détections du correcteur par ligne ; absent : panneau Correcteur fermé (pas de colonne). */
+  grammarIssues?: Record<string, GrammarIssue[]> | null;
 }
 
 interface FilterRowState {
@@ -234,6 +238,7 @@ export function SubtitleGrid({
   timeUnit,
   author,
   videoLoaded = false,
+  grammarIssues = null,
 }: Props) {
   const t = useT();
   // Raccourcis affichés dans le menu du clic droit : ceux du profil actif.
@@ -711,6 +716,11 @@ export function SubtitleGrid({
               <th style={theadThFitStyle}>{t('subtitleGrid.header.actor')}</th>
               <th style={theadThFitStyle}>{t('subtitleGrid.header.cps')}</th>
               <th style={theadThFitStyle}>{t('subtitleGrid.header.history')}</th>
+              {grammarIssues && (
+                <th style={theadThFitStyle} title={t('grammar.column.title')}>
+                  {t('grammar.column')}
+                </th>
+              )}
               <th style={theadThStyle}>{t('subtitleGrid.header.text')}</th>
             </tr>
           </thead>
@@ -801,6 +811,13 @@ export function SubtitleGrid({
                   >
                     {line.history.length}
                   </td>
+                  {grammarIssues && (
+                    <td style={{ padding: 4, whiteSpace: 'nowrap' }}>
+                      {grammarIssues[line.id] && displayText === line.text && (
+                        <GrammarCounts issues={grammarIssues[line.id]} />
+                      )}
+                    </td>
+                  )}
                   {/* Texte tronqué sur une seule ligne avec « … » (Ajouté 11/10/2026, sur demande) :
                       `maxWidth: 0` + `overflow: hidden` + `textOverflow: ellipsis` est la technique
                       standard pour qu'une cellule de <table> (table-layout: auto) occupe l'espace
@@ -819,14 +836,18 @@ export function SubtitleGrid({
                     {line.isComment && (
                       <span style={{ color: 'var(--ms-text-muted)' }}>[Comment] </span>
                     )}
-                    {displayText}
+                    {grammarIssues?.[line.id] && displayText === line.text ? (
+                      <GrammarHighlight text={displayText} issues={grammarIssues[line.id]} />
+                    ) : (
+                      displayText
+                    )}
                   </td>
                 </tr>
               );
             })}
             {project.lines.length === 0 && (
               <tr>
-                <td colSpan={9} className="ms-grid-empty">
+                <td colSpan={grammarIssues ? 10 : 9} className="ms-grid-empty">
                   <span>{t('subtitleGrid.empty')}</span>{' '}
                   <button
                     type="button"

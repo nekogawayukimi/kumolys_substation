@@ -38,7 +38,13 @@ const SERVER_FILES = [
   'apps/server/src/media/probe.ts',
   'apps/server/src/media/peaks.ts',
   'apps/server/src/substation/aiTranslate.ts',
+  'apps/server/src/grammar/service.ts',
 ];
+/**
+ * Sources du correcteur (LanguageTool + petit serveur Java) : scripts/build-grammar.sh les
+ * construit dans vendor/grammar avec le Java minimal de la machine.
+ */
+const GRAMMAR_FILES = ['pom.xml', 'build.sh', 'README.md', 'src'];
 /** Paquets repris en entier (sources TypeScript). */
 const PACKAGES = ['shared', 'subtitle-core', 'subtitle-formats'];
 
@@ -93,6 +99,11 @@ for (const rel of SERVER_FILES) {
   const dest = path.join(out, rel);
   mkdirSync(path.dirname(dest), { recursive: true });
   cpSync(path.join(src, rel), dest);
+}
+for (const rel of GRAMMAR_FILES) {
+  cpSync(path.join(src, 'vendor/grammar', rel), path.join(out, 'grammar-engine', rel), {
+    recursive: true,
+  });
 }
 // Fichiers publics de l'éditeur (polices du rendu ASS par JASSUB, logo) : servis à la racine
 // de l'interface (publicDir d'electron.vite.config.ts et vite.mobile.config.ts). Sans eux, les
