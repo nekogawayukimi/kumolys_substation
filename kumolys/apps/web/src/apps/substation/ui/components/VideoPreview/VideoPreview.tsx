@@ -94,6 +94,9 @@ interface Props {
   rememberedLocalMediaName: string | null;
   onReloadLocalMedia: () => void;
   onDismissRememberedLocalMedia: () => void;
+  /** Vidéo indiquée par la section projet du .ass, introuvable (voir useProjectRestore). */
+  missingProjectVideo?: { path: string; searchedIn: string | null } | null;
+  onDismissMissingProjectVideo?: () => void;
 }
 
 /** Ref imperative exposee par VideoPreview (Ajoute 14/09/2026, sur demande : "je veux que les
@@ -184,7 +187,7 @@ const EMPTY_ASS_DOCUMENT =
 // à l'API Google Fonts, cohérent avec le choix déjà documenté ailleurs pour ce logiciel
 // auto-hébergé, voir §9 « Hébergement vidéo »).
 //
-// Kumolys Polices (1.0.7) : `library` (polices de la bibliothèque, déjà dans l'ordre mes
+// Kumolys Fonts (1.0.7) : `library` (polices de la bibliothèque, déjà dans l'ordre mes
 // polices > groupes > instance > fournies) passe AVANT tout le reste. Les polices jointes au
 // script ([Fonts]) sont chargées d'emblée (option `fonts`) et gagnent donc sur tout. Les
 // polices de l'ordinateur ne viennent qu'ensuite (`queryFonts: 'local'`).
@@ -293,6 +296,8 @@ function VideoPreviewImpl(
     rememberedLocalMediaName,
     onReloadLocalMedia,
     onDismissRememberedLocalMedia,
+    missingProjectVideo = null,
+    onDismissMissingProjectVideo,
   }: Props,
   forwardedRef: Ref<VideoPreviewHandle>,
 ) {
@@ -324,7 +329,7 @@ function VideoPreviewImpl(
   // ci-dessous).
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const jassubRef = useRef<JASSUB | null>(null);
-  // Polices de Kumolys Polices et polices jointes au script : le rendu est reconstruit quand
+  // Polices de Kumolys Fonts et polices jointes au script : le rendu est reconstruit quand
   // elles changent (JASSUB ne permet pas de remplacer sa table de polices après coup).
   const { data: fontLibraryData } = useFontLibrary();
   const libraryFonts = useMemo(() => activeFonts(fontLibraryData), [fontLibraryData]);
@@ -1105,7 +1110,32 @@ function VideoPreviewImpl(
             )}
           </div>
         )}
-        {!hasMedia && (
+        {!hasMedia && missingProjectVideo && (
+          <div className="ms-project-missing" role="alert">
+            <div className="ms-project-missing__icon" aria-hidden="true">
+              ⚠
+            </div>
+            <b>{t('projectVideo.missingTitle')}</b>
+            <span>{t('projectVideo.fileSays')}</span>
+            <code>{missingProjectVideo.path}</code>
+            {missingProjectVideo.searchedIn && (
+              <small>{t('projectVideo.searchedIn', { dir: missingProjectVideo.searchedIn })}</small>
+            )}
+            <div className="ms-project-missing__actions">
+              <button
+                type="button"
+                className="ms-project-missing__choose"
+                onClick={() => document.dispatchEvent(new CustomEvent('ms:choose-project-video'))}
+              >
+                {t('projectVideo.choose')}
+              </button>
+              <button type="button" onClick={onDismissMissingProjectVideo}>
+                {t('projectVideo.continue')}
+              </button>
+            </div>
+          </div>
+        )}
+        {!hasMedia && !missingProjectVideo && (
           <div style={{ display: 'grid', gap: 8, width: '100%', maxWidth: 320 }}>
             {sharedIsFileUrl && (
               <span style={{ color: '#f88' }}>

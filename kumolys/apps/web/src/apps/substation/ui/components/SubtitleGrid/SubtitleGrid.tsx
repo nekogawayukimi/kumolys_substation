@@ -1,3 +1,4 @@
+import { registerGridScroll } from '../../lib/gridScroll';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TOOLBAR_SLOT_ID } from '../../../toolbarSlot';
@@ -353,6 +354,37 @@ export function SubtitleGrid({
       container.scrollTop += rowRect.bottom - containerRect.bottom;
     }
   }, [selectedLineIds]);
+
+  // Section projet des .ass (Scroll Position) : première ligne visible, et défilement qui met
+  // une ligne tout en haut (voir lib/gridScroll.ts).
+  useEffect(
+    () =>
+      registerGridScroll(
+        () => {
+          const container = tableWrapperRef.current;
+          if (!container) return null;
+          const top =
+            container.getBoundingClientRect().top +
+            (theadRef.current?.getBoundingClientRect().height ?? 0);
+          let best: { id: string; y: number } | null = null;
+          for (const [id, row] of rowRefs.current) {
+            const r = row.getBoundingClientRect();
+            if (r.bottom > top + 1 && (!best || r.top < best.y)) best = { id, y: r.top };
+          }
+          return best?.id ?? null;
+        },
+        (lineId) => {
+          const container = tableWrapperRef.current;
+          const row = rowRefs.current.get(lineId);
+          if (!container || !row) return;
+          const top =
+            container.getBoundingClientRect().top +
+            (theadRef.current?.getBoundingClientRect().height ?? 0);
+          container.scrollTop += row.getBoundingClientRect().top - top;
+        },
+      ),
+    [],
+  );
 
   const visibleLines = useMemo(() => {
     if (!project) return [];

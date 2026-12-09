@@ -1,4 +1,4 @@
-/* Kumolys Polices (thème des applications, accent violet de l'icône). */
+/* Kumolys Fonts (thème des applications, accent violet de l'icône). */
 .kfont {
   --kfont-accent: #8f72e6;
   --kfont-accent-soft: rgb(143 114 230 / 20%);
@@ -547,4 +547,874 @@
 
 .kfont-admin-import > .kfont-modal {
   position: absolute;
+}
+
+/* ---- Kumolys Fonts : bibliothèque de milliers de polices ---- */
+
+.kfont-side {
+  flex-basis: 220px;
+}
+
+.kfont-nav {
+  width: 100%;
+  font-size: 12.5px;
+  cursor: default;
+}
+
+.kfont-nav .kfont-nav-icon {
+  flex: 0 0 18px;
+}
+
+.kfont-nav .kfont-nav-label {
+  flex: 1;
+  width: auto;
+  font-size: inherit;
+  color: inherit;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kfont-nav small.is-warn {
+  padding: 0 6px;
+  color: #1b1b1b;
+  background: #e6b450;
+  border-radius: 8px;
+}
+
+.kfont-nav--add {
+  color: var(--app-text-muted);
+}
+
+.kfont-side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.kfont-side-foot .kfont-usage {
+  margin: 0 8px 4px;
+}
+
+.kfont-job {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 4px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  background: var(--app-raised);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+}
+
+.kfont-job span {
+  color: var(--app-text-muted);
+}
+
+.kfont-job-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.kfont-prog {
+  height: 5px;
+  overflow: hidden;
+  background: var(--app-border);
+  border-radius: 3px;
+}
+
+.kfont-prog i {
+  display: block;
+  height: 100%;
+  background: var(--kfont-accent);
+  border-radius: 3px;
+  transition: width 0.2s;
+}
+
+.kfont-search {
+  flex: 1;
+  max-width: 380px;
+}
+
+.kfont-seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+}
+
+.kfont-seg > button,
+.kfont-seg > label {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--app-text);
+  white-space: nowrap;
+  cursor: default;
+  background: transparent;
+  border: 0;
+}
+
+.kfont-seg > * + * {
+  border-left: 1px solid var(--app-border);
+}
+
+.kfont-seg > .is-on {
+  background: var(--kfont-accent-soft);
+}
+
+.kfont-toolbar .kfont-seg {
+  margin-left: auto;
+}
+
+.kfont-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.kfont-chipwrap {
+  position: relative;
+}
+
+.kfont-chip {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--app-text);
+  white-space: nowrap;
+  background: var(--app-raised);
+  border: 1px solid var(--app-border);
+  border-radius: 13px;
+}
+
+.kfont-chip.is-on {
+  background: var(--kfont-accent-soft);
+  border-color: var(--kfont-accent);
+}
+
+.kfont-chip-caret,
+.kfont-chip-x {
+  font-size: 10px;
+  color: var(--app-text-muted);
+}
+
+.kfont-chip-x:hover {
+  color: var(--app-text);
+}
+
+.kfont-popover {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  max-height: 320px;
+  padding: 4px;
+  overflow-y: auto;
+  background: var(--app-panel);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+}
+
+.kfont-popover-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  font-size: 12.5px;
+  border-radius: 5px;
+}
+
+.kfont-popover-item:hover {
+  background: var(--app-raised);
+}
+
+.kfont-popover-item small {
+  margin-left: auto;
+  color: var(--app-text-muted);
+}
+
+.kfont-sort {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+.kfont-sort select,
+.kfont-select {
+  height: 26px;
+  color: var(--app-text);
+  background: var(--app-raised);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+}
+
+.kfont-samplebar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.kfont-samplebar .kfont-input {
+  flex: 1;
+}
+
+.kfont-samplebar input[type='range'] {
+  width: 110px;
+}
+
+.kfont-muted {
+  color: var(--app-text-muted);
+}
+
+.kfont-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  background: var(--kfont-accent-soft);
+  border: 1px solid var(--kfont-accent);
+  border-radius: 8px;
+}
+
+.kfont-bulk > b {
+  margin-right: 6px;
+}
+
+.kfont-bulk-x {
+  margin-left: auto;
+}
+
+.kfont-btn--accent {
+  color: #fff;
+  background: var(--kfont-accent);
+  border-color: var(--kfont-accent);
+}
+
+.kfont-btn--danger-solid {
+  color: #fff;
+  background: #c8453f;
+  border-color: #c8453f;
+}
+
+/* Liste virtuelle : seules les lignes visibles sont dessinées. */
+.kfont-vlist {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+}
+
+.kfont-row {
+  position: absolute;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 34px minmax(140px, 1.1fr) minmax(160px, 2.4fr) 56px 120px 110px 92px;
+  gap: 8px;
+  align-items: center;
+  padding: 0 10px 0 6px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.kfont-row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kfont-row--head {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  height: 28px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--app-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--app-panel);
+}
+
+.kfont-row--family:hover {
+  background: var(--app-raised);
+}
+
+.kfont-row--family.is-selected {
+  background: var(--kfont-accent-soft);
+}
+
+.kfont-row--family.is-current {
+  box-shadow: inset 3px 0 0 var(--kfont-accent);
+}
+
+.kfont-row.is-off {
+  opacity: 0.5;
+}
+
+.kfont-row--face {
+  height: 30px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--app-panel) 60%, transparent);
+}
+
+.kfont-row .kfont-family {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.kfont-row .kfont-family b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.kfont-row .kfont-preview {
+  line-height: 1.25;
+}
+
+.kfont-face-name {
+  padding-left: 22px;
+}
+
+.kfont-face-name small {
+  color: #e6b450;
+}
+
+.kfont-disclose {
+  flex: 0 0 18px;
+  padding: 0;
+  font-size: 10px;
+  color: var(--app-text-muted);
+  background: transparent;
+  border: 0;
+}
+
+.kfont-more {
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+.kfont-state {
+  padding: 1px 8px;
+  font-size: 11.5px;
+  color: var(--app-text-muted);
+  background: transparent;
+  border: 1px solid var(--app-border);
+  border-radius: 9px;
+}
+
+.kfont-state.is-on {
+  color: #5cb87a;
+  border-color: color-mix(in srgb, #5cb87a 45%, transparent);
+}
+
+/* Grille de cartes */
+.kfont-grid {
+  padding: 6px 0;
+  border: 0;
+}
+
+.kfont-card {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  overflow: hidden;
+  background: var(--app-panel);
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+}
+
+.kfont-card:hover {
+  border-color: color-mix(in srgb, var(--kfont-accent) 50%, var(--app-border));
+}
+
+.kfont-card.is-selected {
+  background: var(--kfont-accent-soft);
+}
+
+.kfont-card.is-current {
+  border-color: var(--kfont-accent);
+}
+
+.kfont-card.is-off {
+  opacity: 0.5;
+}
+
+.kfont-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.kfont-card-top > span:last-child {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.kfont-card-glyph {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.kfont-card-sample {
+  flex: 1;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kfont-card-name {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+
+.kfont-card-name b,
+.kfont-card-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kfont-card-name small {
+  color: var(--app-text-muted);
+}
+
+.kfont-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  background: var(--kfont-accent-soft);
+  border-radius: 8px;
+}
+
+.kfont-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.kfont-foot {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding-top: 6px;
+  font-size: 11.5px;
+  color: var(--app-text-muted);
+}
+
+/* Panneau de détail */
+.kfont-detail .kfont-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kfont-projects {
+  margin: 4px 0 10px;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+.kfont-note {
+  margin: 8px 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--app-text-muted);
+  background: var(--app-raised);
+  border-radius: 6px;
+}
+
+.kfont-ok {
+  color: #5cb87a;
+}
+
+/* Tuiles (import, doublons, administration) */
+.kfont-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.kfont-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--app-raised);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+}
+
+.kfont-tile b {
+  font-size: 20px;
+}
+
+.kfont-tile span {
+  font-size: 11.5px;
+  color: var(--app-text-muted);
+}
+
+.kfont-tile.is-dim {
+  opacity: 0.7;
+}
+
+.kfont-tile.is-warn {
+  border-color: #e6b450;
+}
+
+.kfont-tile.is-bad {
+  border-color: #d9534f;
+}
+
+/* Fenêtre d'import */
+.kfont-modal-card.kfont-import {
+  width: min(860px, 96%);
+}
+
+.kfont-import-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.kfont-import-filters .kfont-input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.kfont-subrow td {
+  font-size: 12px;
+  background: var(--app-raised);
+}
+
+.kfont-subrow td:first-child {
+  padding-left: 28px;
+}
+
+.kfont-grouprow td {
+  font-weight: 600;
+  background: var(--app-raised);
+}
+
+/* Déplacer, renommer, confirmer */
+.kfont-modal-card.kfont-move {
+  width: min(560px, 94%);
+}
+
+.kfont-modal-card.kfont-small {
+  width: min(420px, 94%);
+}
+
+.kfont-move-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin: 8px 0 12px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.kfont-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--app-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.kfont-radio {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.kfont-indent {
+  margin-left: 24px;
+}
+
+.kfont-summary {
+  padding: 8px 10px;
+  background: var(--app-raised);
+  border-radius: 6px;
+}
+
+.kfont-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Doublons */
+.kfont-dups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.kfont-dups-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.kfont-dups-head > .kfont-btn {
+  align-self: flex-start;
+}
+
+/* Comparer */
+.kfont-compare {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.kfont-compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.kfont-compare-bar > .kfont-input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.kfont-compare-bar input[type='file'] {
+  display: none;
+}
+
+.kfont-compare-row {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.kfont-compare-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  font-size: 12.5px;
+}
+
+.kfont-compare-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.kfont-compare-stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 110px;
+  padding: 14px 18px;
+  overflow: hidden;
+  text-align: center;
+  background-position: center;
+  background-size: cover;
+  border-radius: 8px;
+}
+
+.kfont-stage--scene {
+  background: linear-gradient(160deg, #3d5a80 0%, #98c1d9 55%, #e0a96d 100%);
+}
+
+.kfont-stage--black {
+  background: #000;
+}
+
+.kfont-stage--white {
+  background: #fff;
+}
+
+.kfont-stage--image {
+  background-color: #222;
+}
+
+.kfont-compare-stage > span {
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+/* Approche du rendu d'un sous-titre : contour noir et ombre, comme le style Default. */
+.kfont-compare-stage > .kfont-ass {
+  text-shadow:
+    -2px -2px 0 #000,
+    2px -2px 0 #000,
+    -2px 2px 0 #000,
+    2px 2px 0 #000,
+    0 2px 0 #000,
+    0 -2px 0 #000,
+    2px 0 0 #000,
+    -2px 0 0 #000,
+    3px 3px 3px rgb(0 0 0 / 70%);
+}
+
+.kfont-stage--white > span:not(.kfont-ass) {
+  color: #111;
+}
+
+/* Administration */
+.kfont-admin {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.kfont-admin-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.kfont-admin-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+}
+
+.kfont-admin-head a.kfont-btn {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kfont-admin-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.kfont-admin-cols h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.kfont-bar {
+  display: flex;
+  height: 12px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  background: var(--app-border);
+  border-radius: 6px;
+}
+
+.kfont-bar i {
+  display: block;
+  height: 100%;
+}
+
+.kfont-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.kfont-quota {
+  display: inline-block;
+  width: 80px;
+  height: 5px;
+  overflow: hidden;
+  vertical-align: middle;
+  background: var(--app-border);
+  border-radius: 3px;
+}
+
+.kfont-quota i {
+  display: block;
+  height: 100%;
+  background: var(--kfont-accent);
+}
+
+.kfont-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 460px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.kfont-settings > label:not(.kfont-check) {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  gap: 2px 10px;
+  align-items: center;
+}
+
+.kfont-settings > label small {
+  grid-column: 1 / -1;
+  color: var(--app-text-muted);
+}
+
+.kfont-settings-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.kfont-import-list .kfont-table,
+.kfont-dups .kfont-table,
+.kfont-admin .kfont-table {
+  width: 100%;
+}
+
+.kfont-quota {
+  margin-right: 8px;
+}
+
+.kfont-admin-head a.kfont-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
 }

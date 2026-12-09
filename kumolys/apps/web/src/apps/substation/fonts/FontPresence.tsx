@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { SubtitleProject } from '@kumolys/subtitle-core';
+import { fontsApi } from '../../../api';
 import { useFontLibrary } from '../../../fonts/library';
 import { useT } from '../../../i18n';
 import { ShareDialog } from '../../fonts/ShareDialog';
@@ -40,6 +41,24 @@ export function FontPresence({ project }: { project: SubtitleProject | null }) {
     () => families.filter((f) => !mine.get(f.toLowerCase())).sort(),
     [families, mine],
   );
+
+  // Usage des familles (colonne « Usage » de Kumolys Fonts) : envoyé quelques secondes
+  // après le dernier changement, pour les fichiers de l'instance seulement.
+  const usageKey = families
+    .map((f) => f.toLowerCase())
+    .sort()
+    .join('|');
+  const fileId = env?.fileId ?? 0;
+  const fileName = env?.file.name ?? '';
+  const local = env?.file.space === 'local';
+  useEffect(() => {
+    if (!fileId || local || !project) return;
+    const timer = window.setTimeout(() => {
+      fontsApi.reportUsage(`file:${fileId}`, fileName, families).catch(() => undefined);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fileId, local, usageKey]);
 
   const key = myMissing.join('|');
   useEffect(() => {

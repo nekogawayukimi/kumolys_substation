@@ -8,7 +8,7 @@ import { kumolysMediaUrl } from './waveform/media';
 interface Props {
   open: boolean;
   onClose: () => void;
-  onPick: (videoUrl: string) => void;
+  onPick: (videoUrl: string, path: { space: string; path: string }) => void;
 }
 
 const isMedia = (e: FileEntry) => /^(video|audio)\//.test(e.mime);
@@ -38,9 +38,9 @@ export function KumolysMediaPicker({ open, onClose, onPick }: Props) {
       accept={isMedia}
       start={start}
       rememberKey="substation-video"
-      onPick={({ entries }) => {
+      onPick={({ entries, space }) => {
         const e = entries[0];
-        if (e) onPick(kumolysMediaUrl(e.id, e.name));
+        if (e) onPick(kumolysMediaUrl(e.id, e.name), { space, path: e.path });
         onClose();
       }}
       onClose={onClose}

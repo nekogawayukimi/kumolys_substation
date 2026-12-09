@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSubstationEnv } from '../../SubstationContext';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { VideoPreview } from '../components/VideoPreview/VideoPreview';
@@ -35,6 +35,9 @@ import { useVideoPlayback } from '../hooks/useVideoPlayback';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useLineCommands } from '../hooks/useLineCommands';
 import { PasteOverModal } from '../components/PasteOverModal/PasteOverModal';
+import { ProjectSaveDialog } from '../components/ProjectSection/ProjectSaveDialog';
+import { ProjectNoticeToast } from '../components/ProjectSection/ProjectNoticeToast';
+import { useProjectRestore } from '../hooks/useProjectRestore';
 import { effectiveTimeUnit, useUiStore } from '../state/uiStore';
 import { useT } from '../lib/i18n';
 import { importSubtitleFile, exportSubtitleFile } from '../lib/importExport';
@@ -234,7 +237,26 @@ export function EditorPage() {
   const rememberedLocalMediaHandleRef = useRef<FileSystemFileHandle | null>(null);
   const localMediaReloadInputRef = useRef<HTMLInputElement>(null);
 
-  function handleLocalVideoFileSelected(file: File, handle?: FileSystemFileHandle | null) {
+  // Section projet des .ass : vidéo ouverte seule, ligne active, défilement, position ; état
+  // courant écrit à l'enregistrement (voir useProjectRestore et projectSection.ts).
+  const projectRestore = useProjectRestore({
+    env,
+    project,
+    selectedLineIds,
+    setSelectedLineIds,
+    mediaLoaded: Boolean(project?.videoUrl) || Boolean(localVideo) || Boolean(localAudio),
+    playerReady: useCallback(() => Boolean(playerRef.current), [playerRef]),
+    seekTo,
+    currentTimeMs,
+    localMediaFile: localAudio?.file ?? localVideo?.file ?? null,
+    openLocalMedia: (file) => handleLocalVideoFileSelected(file, null, false),
+  });
+
+  function handleLocalVideoFileSelected(
+    file: File,
+    handle?: FileSystemFileHandle | null,
+    remember = true,
+  ) {
     if (localVideo) URL.revokeObjectURL(localVideo.url);
     // Un seul média local actif à la fois dans VideoPreview (§5.3/§10) : choisir une vidéo
     // locale retire un éventuel fichier audio local déjà chargé.
@@ -245,7 +267,8 @@ export function EditorPage() {
     setLocalVideo({ file, url: URL.createObjectURL(file), type: guessLocalVideoType(file) });
     setRememberedLocalMedia(null);
     rememberedLocalMediaHandleRef.current = null;
-    if (shareToken) {
+    // Vidéo ouverte depuis la section projet du fichier : rien à mémoriser en plus.
+    if (shareToken && remember) {
       void saveLocalMediaMemory(shareToken, {
         kind: 'video',
         name: file.name,
@@ -1283,6 +1306,8 @@ export function EditorPage() {
           rememberedLocalMediaName={rememberedLocalMedia?.name ?? null}
           onReloadLocalMedia={handleReloadLocalMediaClick}
           onDismissRememberedLocalMedia={handleDismissRememberedLocalMedia}
+          missingProjectVideo={projectRestore.missing}
+          onDismissMissingProjectVideo={projectRestore.dismissMissing}
         />
         {/* Sélecteur dédié au bouton "Recharger" du bandeau ci-dessus (Ajouté 21/09/2026) —
             cache, jamais affiché directement : voir handleReloadLocalMediaClick/
@@ -1533,6 +1558,8 @@ export function EditorPage() {
             onCancel={lineCommands.cancelPasteOver}
           />
         )}
+        <ProjectSaveDialog doc={env.session.doc} />
+        <ProjectNoticeToast notice={projectRestore.notice} onClose={projectRestore.dismissNotice} />
       </div>
       <Toast />
     </div>

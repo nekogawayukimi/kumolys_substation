@@ -1365,6 +1365,33 @@ export const fr = {
   'shortcuts.action.time/continuous/start': 'Temps continus (changer le début)',
   'shortcuts.action.time/continuous/end': 'Temps continus (changer la fin)',
   'shortcuts.action.edit/line/recombine': 'Recombiner les lignes',
+  // Section projet des .ass (vidéo, ligne active) à l'ouverture et à l'enregistrement.
+  'projectSave.title': "Enregistrer l'emplacement de la vidéo et la ligne courante ?",
+  'projectSave.hint':
+    'Ces informations sont écrites dans le fichier, pour rouvrir la vidéo et revenir à cette ligne à la prochaine ouverture.',
+  'projectSave.video': 'Vidéo',
+  'projectSave.noVideo': 'Aucune',
+  'projectSave.line': 'Ligne courante',
+  'projectSave.position': 'Position vidéo',
+  'projectSave.positionValue': 'image {frame} ({time})',
+  'projectSave.dontAsk': 'Ne plus afficher ce message',
+  'projectSave.dontAskHint': '(réglable dans les réglages de Substation)',
+  'projectSave.cancel': 'Annuler',
+  'projectSave.without': 'Enregistrer sans',
+  'projectSave.with': 'Enregistrer avec',
+  'projectNotice.restored': 'Projet repris',
+  'projectNotice.video': 'Vidéo ouverte : {path}',
+  'projectNotice.line': 'Ligne active {line}',
+  'projectNotice.position': 'position vidéo image {frame} ({time})',
+  'projectNotice.missingTitle': 'Vidéo introuvable',
+  'projectNotice.missingText': "{path} n'existe pas à côté du fichier.",
+  'projectNotice.lineKept': 'La ligne active {line} a quand même été reprise.',
+  'projectNotice.close': 'Fermer',
+  'projectVideo.missingTitle': 'Vidéo du projet introuvable',
+  'projectVideo.fileSays': 'Le fichier indique :',
+  'projectVideo.searchedIn': 'Cherchée dans : {dir}',
+  'projectVideo.choose': 'Choisir la vidéo…',
+  'projectVideo.continue': 'Continuer sans vidéo',
 } as const;
 
 export type StringKey = keyof typeof fr;

@@ -1992,3 +1992,118 @@ body {
   margin: 10px 0 0;
   font-size: 11px;
 }
+
+/* Section projet des .ass : boîte à l'enregistrement, message à l'ouverture, vidéo absente. */
+.ms-project-save {
+  padding: 18px 20px;
+  width: min(560px, 94vw);
+  font-size: 13px;
+}
+.ms-project-save h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.ms-project-save__hint {
+  color: var(--ms-text-muted);
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+.ms-project-save__details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--ms-bg-app);
+}
+.ms-project-save__details dt {
+  color: var(--ms-text-muted);
+}
+.ms-project-save__details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ms-project-save__remember {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ms-project-save__remember small {
+  color: var(--ms-text-muted);
+}
+.ms-project-save__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 14px;
+}
+.ms-project-save__ok {
+  background: var(--ms-accent);
+  color: #0a0a0a;
+}
+.ms-project-notice {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  max-width: min(460px, 90vw);
+  padding: 10px 34px 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--ms-accent);
+  border-left-width: 4px;
+  background: var(--ms-bg-panel-raised);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ms-project-notice b {
+  display: block;
+  margin-bottom: 2px;
+}
+.ms-project-notice--warn {
+  border-color: var(--ms-warning);
+}
+.ms-project-notice__close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: none;
+  border: 0;
+  color: var(--ms-text-muted);
+  cursor: pointer;
+}
+.ms-project-missing {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 90%;
+  text-align: center;
+}
+.ms-project-missing__icon {
+  font-size: 28px;
+  color: var(--ms-warning);
+}
+.ms-project-missing code {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fbbf24;
+  overflow-wrap: anywhere;
+}
+.ms-project-missing small {
+  color: var(--ms-text-muted);
+}
+.ms-project-missing__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.ms-project-missing__choose {
+  background: var(--ms-accent);
+  color: #0a0a0a;
+}

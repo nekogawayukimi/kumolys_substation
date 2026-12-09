@@ -1,133 +1,131 @@
-import { useEffect, useRef, useState } from 'react';
-import type {
-  FontAnalysisItem,
-  FontImportAction,
-  FontsListResponse,
-  FontTarget,
-} from '@kumolys/shared';
-import { filesApi, fontsApi } from '../../api';
-import type { WindowFile } from '../../desktop/windows';
+import { useMemo, useState } from 'react';
+import type { FontAnalysisItem, FontImportAction, FontsListResponse } from '@kumolys/shared';
 import { useT } from '../../i18n';
 import { FilePickerDialog } from '../files/FilePickerDialog';
 import { isFontName, LicenceBadge } from './badges';
+import {
+  addedIndices,
+  cancelImport,
+  categoryOf,
+  closeImportDialog,
+  commitImport,
+  kumolysSource,
+  openImport,
+  setImport,
+  useImportJob,
+  type ImportCategory,
+} from './importJob';
 
-export type ImportSeed =
-  | { kind: 'local'; files: File[] }
-  | { kind: 'kumolys'; entries: WindowFile[] }
-  | { kind: 'picker' };
+type Tab = 'all' | ImportCategory | 'check';
 
-/** Fichier à envoyer : nom et lecture du contenu. */
-interface Source {
-  name: string;
-  read: () => Promise<Blob>;
-}
-
-async function kumolysSource(e: WindowFile): Promise<Blob> {
-  const entry = await filesApi.stat(e.space, e.path);
-  const res = await fetch(filesApi.contentUrl(entry.id), { credentials: 'same-origin' });
-  if (!res.ok) throw new Error(`${e.name} : ${res.status}`);
-  return res.blob();
+interface Row {
+  family: string;
+  items: FontAnalysisItem[];
 }
 
 /**
- * Import de polices en deux temps : les fichiers sont lus par le serveur (nom, styles,
- * licence, doublons), puis la personne choisit où les ranger avant l'ajout.
+ * Fenêtre d'import de Kumolys Fonts : une ligne par famille (dépliable), tri d'avance
+ * (nouvelles, nouvelles versions, déjà présentes, illisibles), une seule case de licence,
+ * destination et collection. L'import continue si on la ferme.
  */
 export function ImportDialog({
-  seed,
   library,
-  onClose,
-  defaultTarget,
+  picker = false,
 }: {
-  seed: ImportSeed;
   library: FontsListResponse;
-  /** `added` : nombre de polices ajoutées (0 ou absent : rien). */
-  onClose: (added?: number) => void;
-  defaultTarget?: FontTarget;
+  /** Ouvrir d'abord le sélecteur de Fichiers. */
+  picker?: boolean;
 }) {
   const { t } = useT();
-  const [picking, setPicking] = useState(seed.kind === 'picker');
-  const [sources, setSources] = useState<Source[]>(() =>
-    seed.kind === 'local'
-      ? seed.files.map((f) => ({ name: f.name, read: () => Promise.resolve(f) }))
-      : seed.kind === 'kumolys'
-        ? seed.entries.map((e) => ({ name: e.name, read: () => kumolysSource(e) }))
-        : [],
-  );
-  const [token, setToken] = useState('');
-  const [items, setItems] = useState<FontAnalysisItem[]>([]);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [error, setError] = useState('');
-  const [target, setTarget] = useState<FontTarget>(defaultTarget ?? { kind: 'user' });
-  // Une seule case pour tout l'envoi (Idriss, 1.0.10) : vaut aussi pour les polices lues ensuite.
-  const [shareAll, setShareAll] = useState(false);
-  const [actions, setActions] = useState<Record<number, FontImportAction>>({});
-  const [busy, setBusy] = useState(false);
-  const started = useRef(0);
+  const job = useImportJob();
+  const [picking, setPicking] = useState(picker);
+  const [tab, setTab] = useState<Tab>('all');
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    if (!sources.length || started.current === sources.length) return;
-    const from = started.current;
-    started.current = sources.length;
-    let cancelled = false;
-    void (async () => {
-      let tok = token;
-      setProgress({ done: from, total: sources.length });
-      for (let i = from; i < sources.length && !cancelled; i++) {
-        const s = sources[i]!;
-        try {
-          const r = await fontsApi.analyze(await s.read(), s.name, tok || undefined);
-          tok = r.token;
-          setToken(r.token);
-          setItems((prev) => [...prev, ...r.items]);
-          // Doublons : ignorés par défaut.
-          setActions((prev) => {
-            const next = { ...prev };
-            for (const it of r.items) if (it.duplicateOf) next[it.index] = 'skip';
-            return next;
-          });
-        } catch (err) {
-          setError(`${s.name} : ${err instanceof Error ? err.message : String(err)}`);
-        }
-        setProgress({ done: i + 1, total: sources.length });
-      }
-      setProgress(null);
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sources]);
-
-  const fonts = items.filter((i) => i.font);
-  const unfree = fonts.filter(
-    (i) => i.font!.licence !== 'libre' && (actions[i.index] ?? 'add') !== 'skip',
+  const fonts = job.items.filter((i) => i.font);
+  const count = (c: ImportCategory) => job.items.filter((i) => categoryOf(i) === c).length;
+  const toCheck = (i: FontAnalysisItem) => !!i.font && i.font.licence !== 'libre';
+  const action = (i: FontAnalysisItem): FontImportAction => job.actions[i.index] ?? 'add';
+  const adding = addedIndices(job);
+  const sharing = job.target.kind !== 'user';
+  const unfree = job.items.filter(
+    (i) => i.font && i.font.licence !== 'libre' && action(i) !== 'skip',
   );
-  const sharing = target.kind !== 'user';
   const shareable = library.settings.allowUnfreeShare
     ? unfree.filter((i) => i.font!.licence !== 'restreinte')
     : [];
   const restricted = unfree.filter((i) => i.font!.licence === 'restreinte');
-  const adding = fonts.filter((i) => (actions[i.index] ?? 'add') !== 'skip').length;
 
-  const commit = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const r = await fontsApi.commit({
-        token,
-        target,
-        confirmShare: shareAll ? shareable.map((i) => i.index) : [],
-        actions: Object.entries(actions).map(([index, action]) => ({
-          index: Number(index),
-          action,
-        })),
-      });
-      onClose(r.added.length);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      setBusy(false);
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const map = new Map<string, Row>();
+    for (const it of job.items) {
+      if (tab === 'check' ? !toCheck(it) : tab !== 'all' && categoryOf(it) !== tab) continue;
+      const name = it.font?.family ?? it.fileName;
+      if (q && !`${name} ${it.fileName}`.toLowerCase().includes(q)) continue;
+      const k = name.toLowerCase();
+      const r = map.get(k) ?? { family: name, items: [] };
+      r.items.push(it);
+      map.set(k, r);
     }
+    return [...map.values()].sort((a, b) => a.family.localeCompare(b.family));
+  }, [job.items, tab, query]);
+
+  const setActions = (items: FontAnalysisItem[], a: FontImportAction) =>
+    setImport({
+      actions: { ...job.actions, ...Object.fromEntries(items.map((i) => [i.index, a])) },
+    });
+
+  const summary = (r: Row): string => {
+    const cats = r.items.map(categoryOf);
+    const n = (c: ImportCategory) => cats.filter((x) => x === c).length;
+    const parts: string[] = [];
+    if (n('new'))
+      parts.push(n('new') > 1 ? t('{n} nouvelles', { n: String(n('new')) }) : t('Nouvelle'));
+    if (n('newer'))
+      parts.push(
+        n('newer') > 1
+          ? t('{n} nouvelles versions', { n: String(n('newer')) })
+          : t('Nouvelle version'),
+      );
+    if (n('present'))
+      parts.push(
+        n('present') > 1
+          ? t('{n} déjà présentes', { n: String(n('present')) })
+          : t('Déjà présente'),
+      );
+    if (n('bad')) parts.push(t('Illisible'));
+    return parts.join(' · ');
+  };
+
+  const verdict = (it: FontAnalysisItem) => {
+    if (!it.font) return <span className="kfont-bad">{it.error}</span>;
+    const d = it.duplicateOf;
+    if (d)
+      return (
+        <label className="kfont-dup">
+          {categoryOf(it) === 'newer'
+            ? t('{new} remplace {old}', { new: it.font.version, old: d.version ?? '?' })
+            : d.source === 'builtin'
+              ? t('Déjà fournie par Kumolys :')
+              : t('Déjà présente :')}{' '}
+          <select
+            value={action(it)}
+            onChange={(e) => setActions([it], e.target.value as FontImportAction)}
+          >
+            <option value="skip">{t('ignorer')}</option>
+            {d.source !== 'builtin' && <option value="replace">{t('remplacer')}</option>}
+            <option value="keep-both">{t('garder les deux')}</option>
+          </select>
+        </label>
+      );
+    if (!sharing || it.font.licence === 'libre') return sharing ? t('Partageable') : t('Nouvelle');
+    if (it.font.licence === 'restreinte')
+      return (
+        <span className="kfont-bad">{t('Pour moi seul (la police interdit le partage)')}</span>
+      );
+    return <span className="kfont-warn-text">{t('Pour moi seul, sauf confirmation')}</span>;
   };
 
   if (picking)
@@ -139,115 +137,179 @@ export function ImportDialog({
         rememberKey="import-fonts"
         accept={(e) => isFontName(e.name)}
         acceptLabel={t('Polices (.ttf, .otf, .ttc, .woff, .woff2) et archives .zip')}
-        onClose={() => (sources.length ? setPicking(false) : onClose())}
+        onClose={() => (job.sources.length ? setPicking(false) : cancelImport())}
         onPick={({ entries }) => {
           setPicking(false);
-          setSources((prev) => [
-            ...prev,
-            ...entries.map((e) => ({
-              name: e.name,
-              read: () => kumolysSource({ space: e.space, path: e.path, name: e.name }),
-            })),
-          ]);
+          openImport(
+            entries.map((e) => kumolysSource({ space: e.space, path: e.path, name: e.name })),
+          );
         }}
       />
     );
+
+  const chip = (k: Tab, label: string, n: number) => (
+    <button
+      key={k}
+      type="button"
+      className={`kfont-chip${tab === k ? ' is-on' : ''}`}
+      onClick={() => setTab(k)}
+    >
+      {label} · {n}
+    </button>
+  );
 
   return (
     <div className="kfont-modal" role="dialog" aria-modal="true">
       <div className="kfont-modal-card kfont-import">
         <h2>
-          {progress
+          {job.reading
             ? t('Lecture des polices… ({done} sur {total})', {
-                done: String(progress.done),
-                total: String(progress.total),
+                done: String(job.reading.done),
+                total: String(job.reading.total),
               })
             : fonts.length > 1
               ? t('Importer {n} polices', { n: String(fonts.length) })
               : t('Importer {n} police', { n: String(fonts.length) })}
+          {job.sources.length > 0 && (
+            <small>
+              {' '}
+              ·{' '}
+              {job.sources.length > 1
+                ? t('{n} fichiers', { n: String(job.sources.length) })
+                : t('{n} fichier', { n: String(job.sources.length) })}
+            </small>
+          )}
         </h2>
+        {job.reading && (
+          <div className="kfont-prog">
+            <i style={{ width: `${(100 * job.reading.done) / Math.max(1, job.reading.total)}%` }} />
+          </div>
+        )}
+        <div className="kfont-tiles">
+          <div className="kfont-tile">
+            <b>{count('new')}</b>
+            <span>{t('nouvelles')}</span>
+          </div>
+          <div className="kfont-tile">
+            <b>{count('newer')}</b>
+            <span>{t('nouvelles versions')}</span>
+          </div>
+          <div className="kfont-tile is-dim">
+            <b>{count('present')}</b>
+            <span>{t('déjà présentes, ignorées')}</span>
+          </div>
+          <div className={`kfont-tile${count('bad') ? ' is-bad' : ''}`}>
+            <b>{count('bad')}</b>
+            <span>{t('illisibles')}</span>
+          </div>
+        </div>
+        <div className="kfont-import-filters">
+          {chip('all', t('Toutes'), job.items.length)}
+          {chip('new', t('Nouvelles'), count('new'))}
+          {chip('newer', t('Nouvelles versions'), count('newer'))}
+          {chip('present', t('Déjà présentes'), count('present'))}
+          {chip('check', t('Licence à vérifier'), job.items.filter(toCheck).length)}
+          {chip('bad', t('Illisibles'), count('bad'))}
+          <input
+            className="kfont-input"
+            type="search"
+            placeholder={t('Filtrer')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
         <div className="kfont-import-list">
           <table className="kfont-table kfont-table--compact">
             <thead>
               <tr>
-                <th>{t('Fichier')}</th>
-                <th>{t('Famille · style')}</th>
+                <th />
+                <th>{t('Famille')}</th>
+                <th>{t('Styles')}</th>
                 <th>{t('Licence')}</th>
                 <th>{t('Résultat')}</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((it) => (
-                <tr key={it.index}>
-                  <td>{it.fileName}</td>
-                  {it.font ? (
-                    <>
-                      <td>
-                        {it.font.family} · {it.font.subfamily}
-                      </td>
-                      <td>
-                        <LicenceBadge font={it.font} />
-                      </td>
-                      <td>
-                        {it.duplicateOf ? (
-                          <label className="kfont-dup">
-                            {it.duplicateOf.source === 'builtin'
-                              ? t('Déjà fournie par Kumolys :')
-                              : t('Déjà présente :')}{' '}
-                            <select
-                              value={actions[it.index] ?? 'skip'}
-                              onChange={(e) =>
-                                setActions((a) => ({
-                                  ...a,
-                                  [it.index]: e.target.value as FontImportAction,
-                                }))
-                              }
-                            >
-                              <option value="skip">{t('ignorer')}</option>
-                              {it.duplicateOf.source !== 'builtin' && (
-                                <option value="replace">{t('remplacer')}</option>
-                              )}
-                              <option value="keep-both">{t('garder les deux')}</option>
-                            </select>
-                          </label>
-                        ) : it.font.licence === 'libre' || !sharing ? (
-                          sharing ? (
-                            t('Partageable')
-                          ) : (
-                            t('Ajoutée')
-                          )
-                        ) : it.font.licence === 'restreinte' ? (
-                          <span className="kfont-bad">
-                            {t('Pour moi seul (la police interdit le partage)')}
-                          </span>
-                        ) : (
-                          <span className="kfont-warn-text">
-                            {t('Pour moi seul, sauf confirmation')}
-                          </span>
-                        )}
-                      </td>
-                    </>
-                  ) : (
-                    <td colSpan={3} className="kfont-bad">
-                      {it.error}
+              {rows.slice(0, 400).map((r) => {
+                const fontsOf = r.items.filter((i) => i.font);
+                const on = fontsOf.some((i) => action(i) !== 'skip');
+                const expanded = open.has(r.family);
+                const first = fontsOf[0];
+                return [
+                  <tr key={r.family} className={on || !first ? '' : 'is-off'}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        disabled={!first}
+                        checked={on}
+                        aria-label={r.family}
+                        onChange={(e) => setActions(fontsOf, e.target.checked ? 'add' : 'skip')}
+                      />
                     </td>
-                  )}
+                    <td>
+                      <button
+                        type="button"
+                        className="kfont-disclose"
+                        aria-expanded={expanded}
+                        onClick={() =>
+                          setOpen((o) => {
+                            const n = new Set(o);
+                            if (n.has(r.family)) n.delete(r.family);
+                            else n.add(r.family);
+                            return n;
+                          })
+                        }
+                      >
+                        {expanded ? '▾' : '▸'}
+                      </button>{' '}
+                      <b className={first ? '' : 'kfont-bad'}>{r.family}</b>
+                    </td>
+                    <td>{fontsOf.length || '—'}</td>
+                    <td>{first ? <LicenceBadge font={first.font!} /> : '—'}</td>
+                    <td>
+                      {first ? summary(r) : <span className="kfont-bad">{r.items[0]!.error}</span>}
+                    </td>
+                  </tr>,
+                  ...(expanded
+                    ? r.items.map((it) => (
+                        <tr key={`${r.family}-${it.index}`} className="kfont-subrow">
+                          <td />
+                          <td>
+                            {it.font ? it.font.subfamily : ''} <small>{it.fileName}</small>
+                          </td>
+                          <td />
+                          <td />
+                          <td>{verdict(it)}</td>
+                        </tr>
+                      ))
+                    : []),
+                ];
+              })}
+              {rows.length > 400 && (
+                <tr>
+                  <td colSpan={5} className="kfont-more">
+                    {t('+ {n} autres familles : filtrez pour les voir.', {
+                      n: String(rows.length - 400),
+                    })}
+                  </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
         <div className="kfont-import-bottom">
-          {/* Liste déroulante (Kumolys 1.0.10) : avec beaucoup de groupes, les boutons radio
-              poussaient la liste des polices hors de la fenêtre. */}
           <label className="kfont-import-target">
             <span>{t('Ajouter à')}</span>
             <select
-              value={target.kind === 'group' ? `group:${target.groupId}` : target.kind}
+              value={job.target.kind === 'group' ? `group:${job.target.groupId}` : job.target.kind}
               onChange={(e) => {
                 const v = e.target.value;
-                if (v === 'user' || v === 'instance') setTarget({ kind: v });
-                else setTarget({ kind: 'group', groupId: Number(v.slice(6)) });
+                setImport({
+                  target:
+                    v === 'user' || v === 'instance'
+                      ? { kind: v }
+                      : { kind: 'group', groupId: Number(v.slice(6)) },
+                });
               }}
             >
               <option value="user">{t('Mes polices')}</option>
@@ -261,53 +323,64 @@ export function ImportDialog({
               </option>
             </select>
           </label>
-          {sharing && unfree.length > 0 && (
-            <div className="kfont-warn">
-              <p>
-                {unfree.length > 1
+          <label className="kfont-import-target">
+            <span>{t('Collection')}</span>
+            <select
+              value={job.collectionId}
+              onChange={(e) => setImport({ collectionId: Number(e.target.value) })}
+            >
+              <option value={0}>{t('Aucune')}</option>
+              {library.collections.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.favorites ? t('Favorites') : c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {sharing && unfree.length > 0 && (
+          <div className="kfont-warn">
+            {shareable.length > 0 && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={job.shareAll}
+                  onChange={(e) => setImport({ shareAll: e.target.checked })}
+                />
+                {shareable.length > 1
                   ? t(
-                      '{n} polices sans licence libre : elles iront dans Mes polices et resteront visibles de vous seul.',
-                      { n: String(unfree.length) },
+                      'J’ai le droit de partager ces {n} polices (licence d’entreprise, accord de l’éditeur…).',
+                      { n: String(shareable.length) },
                     )
                   : t(
-                      '1 police sans licence libre : elle ira dans Mes polices et restera visible de vous seul.',
+                      'J’ai le droit de partager « {name} » (licence d’entreprise, accord de l’éditeur…).',
+                      { name: shareable[0]!.font!.fullName },
+                    )}
+              </label>
+            )}
+            {!job.shareAll && shareable.length > 0 && (
+              <p>
+                {t(
+                  'Sans cette case, elles iront dans Mes polices et resteront visibles de vous seul.',
+                )}
+              </p>
+            )}
+            {restricted.length > 0 && (
+              <p className="kfont-bad">
+                {restricted.length > 1
+                  ? t(
+                      '{n} polices interdisent le partage dans leurs droits d’intégration : elles iront dans Mes polices.',
+                      { n: String(restricted.length) },
+                    )
+                  : t(
+                      '« {name} » interdit le partage dans ses droits d’intégration : elle ira dans Mes polices.',
+                      { name: restricted[0]!.font!.fullName },
                     )}
               </p>
-              {shareable.length > 0 && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={shareAll}
-                    onChange={(e) => setShareAll(e.target.checked)}
-                  />
-                  {shareable.length > 1
-                    ? t(
-                        'J’ai le droit de partager ces {n} polices (licence d’entreprise, accord de l’éditeur…).',
-                        { n: String(shareable.length) },
-                      )
-                    : t(
-                        'J’ai le droit de partager « {name} » (licence d’entreprise, accord de l’éditeur…).',
-                        { name: shareable[0]!.font!.fullName },
-                      )}
-                </label>
-              )}
-              {restricted.length > 0 && (
-                <p className="kfont-bad">
-                  {restricted.length > 1
-                    ? t(
-                        '{n} polices interdisent le partage dans leurs droits d’intégration : elles ne peuvent pas être partagées.',
-                        { n: String(restricted.length) },
-                      )
-                    : t(
-                        '« {name} » interdit le partage dans ses droits d’intégration : elle ne peut pas être partagée.',
-                        { name: restricted[0]!.font!.fullName },
-                      )}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-        {error && <p className="kfont-error">{error}</p>}
+            )}
+          </div>
+        )}
+        {job.error && <p className="kfont-error">{job.error}</p>}
         <div className="kfont-modal-actions">
           <span className="kfont-hint">
             {t('Glissez d’autres fichiers ici ·')}{' '}
@@ -315,16 +388,23 @@ export function ImportDialog({
               {t('Depuis Fichiers…')}
             </button>
           </span>
-          <button type="button" className="kfont-btn" onClick={() => onClose()}>
+          <button type="button" className="kfont-btn" onClick={() => cancelImport()}>
             {t('Annuler')}
           </button>
+          {job.reading && (
+            <button type="button" className="kfont-btn" onClick={() => closeImportDialog()}>
+              {t('Continuer en arrière-plan')}
+            </button>
+          )}
           <button
             type="button"
             className="kfont-btn kfont-btn--primary"
-            disabled={busy || !!progress || !token || adding === 0}
-            onClick={() => void commit()}
+            disabled={!!job.reading || !job.token || adding.length === 0}
+            onClick={() => void commitImport(library.settings.allowUnfreeShare)}
           >
-            {t('Importer')}
+            {adding.length > 1
+              ? t('Importer {n} polices', { n: String(adding.length) })
+              : t('Importer')}
           </button>
         </div>
       </div>

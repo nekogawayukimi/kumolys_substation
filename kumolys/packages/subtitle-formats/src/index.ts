@@ -26,3 +26,4 @@ export function detectFormatFromFilename(filename: string): SubtitleFormat | nul
       return null;
   }
 }
+export * from './assProject.js';

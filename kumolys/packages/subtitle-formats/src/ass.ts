@@ -11,9 +11,19 @@ import {
   generateId,
   parseAssTime,
 } from '@kumolys/subtitle-core';
+import {
+  ASS_PROJECT_SECTION,
+  parseAssProjectSection,
+  serializeAssProjectSection,
+  type AssProjectSection,
+} from './assProject.js';
 
 type ParsedAss = Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines'> &
-  Pick<Partial<SubtitleProject>, 'fonts'>;
+  Pick<Partial<SubtitleProject>, 'fonts'> & {
+    /** Section projet ([Aegisub Project Garbage]), voir assProject.ts. Lignes dans l'ordre du
+     *  fichier : « Active Line » est un rang dans `lines` tel que rendu par parseAss. */
+    project?: AssProjectSection;
+  };
 
 function splitSections(content: string): Record<string, string[]> {
   const sections: Record<string, string[]> = {};
@@ -265,7 +275,14 @@ export function parseAss(content: string): ParsedAss {
   const styles = parseStyles(sections['V4+ Styles'] || sections['V4 Styles+'] || []);
   const lines = parseEvents(sections['Events'] || []);
   const fonts = parseAttachments(sections['Fonts'] || []);
-  return { scriptInfo, styles, lines, ...(fonts.length ? { fonts } : {}) };
+  const project = parseAssProjectSection(sections[ASS_PROJECT_SECTION] || []);
+  return {
+    scriptInfo,
+    styles,
+    lines,
+    ...(fonts.length ? { fonts } : {}),
+    ...(project.length ? { project } : {}),
+  };
 }
 
 /** Section [Fonts] : « fontname: nom » puis les lignes de données encodées. */
@@ -333,7 +350,10 @@ function serializeScriptInfo(info: ScriptInfo): string {
     `ScaledBorderAndShadow: ${info.scaledBorderAndShadow ? 'yes' : 'no'}`,
     `PlayResX: ${info.playResX}`,
     `PlayResY: ${info.playResY}`,
-    ...Object.entries(info.rawExtra).map(([k, v]) => `${k}: ${v}`),
+    // « ScriptType » est déjà écrit plus haut : le reprendre de l'en-tête lu le doublait.
+    ...Object.entries(info.rawExtra)
+      .filter(([k]) => k.toLowerCase() !== 'scripttype')
+      .map(([k, v]) => `${k}: ${v}`),
   ];
   return rows.join('\n');
 }
@@ -433,6 +453,8 @@ export function serializeAss(project: ParsedAss): string {
   return [
     serializeScriptInfo(project.scriptInfo),
     '',
+    // Même place que chez Aegisub : juste après l'en-tête.
+    ...(project.project?.length ? [serializeAssProjectSection(project.project), ''] : []),
     serializeStyles(project.styles),
     '',
     ...(project.fonts?.length ? [serializeAttachments(project.fonts), ''] : []),

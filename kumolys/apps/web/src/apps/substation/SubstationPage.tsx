@@ -5,7 +5,10 @@ import type { SessionUser } from '@kumolys/shared';
 import { baseName } from '@kumolys/shared';
 import { api, ApiError, filesApi } from '../../api';
 import { useCollabDoc, type CollabSession, type CollabState } from '../../collab';
-import { parseFile, serializeFile } from './fileFormat';
+import { readAssProjectInfo, resolveMediaPath } from '@kumolys/subtitle-formats';
+import { parseFile, serializeFile, type ParsedFile } from './fileFormat';
+import { kumolysMediaUrl } from './waveform/media';
+import { isAssFile, projectSectionForSave } from './projectSection';
 import { LOCAL, ProjectReader, SEED, writeProject } from './projectDoc';
 import { useToolbarSlot } from './toolbarSlot';
 import { SubstationContext, type SubstationEnv } from './SubstationContext';
@@ -80,6 +83,31 @@ function Message({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Vidéo de la section projet d'un .ass (« Video File », relative au fichier) : cherchée à côté
+ * du fichier dans Kumolys et ouverte pour tout le monde. Introuvable, l'éditeur le signale
+ * (voir ProjectRestore) et garde l'éventuel lien « Video URL » du fichier.
+ */
+async function withProjectVideo(parsed: ParsedFile, space: string, path: string) {
+  if (!useUiStore.getState().projectOpenVideo || path === '/') return parsed;
+  // Sans vidéo, l'audio du projet (Audio File) est lu à sa place.
+  const info = readAssProjectInfo(parsed.assProject);
+  const rel = info.videoFile ?? info.audioFile;
+  const abs = rel ? resolveMediaPath(path, rel) : null;
+  if (!abs) return parsed;
+  try {
+    const entry = await filesApi.stat(space, abs);
+    if (entry.isDir) return parsed;
+    return {
+      ...parsed,
+      videoUrl: kumolysMediaUrl(entry.id, entry.name),
+      videoPath: { space, path: abs },
+    };
+  } catch {
+    return parsed;
+  }
+}
+
 /** L'état d'enregistrement va dans la barre de la grille dès qu'elle est affichée. */
 function SaveStatus({ slot, children }: { slot: HTMLElement | null; children: ReactNode }) {
   return slot ? createPortal(children, slot) : <>{children}</>;
@@ -108,15 +136,21 @@ function SubstationFile({ space, path, name, user, onClose }: Props & { user: Se
   );
 
   const save = useCallback(
-    async (s: CollabSession, r: ProjectReader) => {
+    async (s: CollabSession, r: ProjectReader, manual = false) => {
       if (savingSessions.has(s) || !s.canWrite || s.replaced) return;
-      const project = r.project();
       savingSessions.add(s);
-      setSaving(true);
-      setError(null);
       try {
+        // Section projet d'un .ass (vidéo, ligne courante) : la question n'est posée que sur
+        // Ctrl+S ; l'enregistrement automatique reprend la dernière réponse.
+        const assProject = isAssFile(name)
+          ? await projectSectionForSave(s.doc, r.project(), r.meta(), manual)
+          : undefined;
+        if (assProject === null) return;
+        setSaving(true);
+        setError(null);
+        const project = r.project();
         await s.beginSave();
-        await filesApi.writeContent(s.fileId, new Blob([serializeFile(name, project)]));
+        await filesApi.writeContent(s.fileId, new Blob([serializeFile(name, project, assProject)]));
         await s.markSaved();
       } catch (err) {
         setError(
@@ -142,9 +176,10 @@ function SubstationFile({ space, path, name, user, onClose }: Props & { user: Se
           throw new Error(t('Lecture du fichier impossible ({status}).', { status: res.status }));
         return res.text();
       })
-      .then((text) => {
+      .then(async (text) => {
         if (cancelled) return;
-        const parsed = parseFile(name, text);
+        const parsed = await withProjectVideo(parseFile(name, text), space, path);
+        if (cancelled) return;
         // Le document est alors le fichier lui-même : rien à enregistrer tant que personne ne
         // le modifie (avant : « Modifications non enregistrées » dès l'ouverture).
         session.seed((doc) => writeProject(doc, parsed, user.displayName, SEED), { clean: true });
@@ -155,7 +190,7 @@ function SubstationFile({ space, path, name, user, onClose }: Props & { user: Se
     return () => {
       cancelled = true;
     };
-  }, [session, state.needsSeed, name, user.displayName, t]);
+  }, [session, state.needsSeed, name, space, path, user.displayName, t]);
 
   // Enregistrement automatique après ses propres modifications, et à la fermeture.
   useEffect(() => {
@@ -212,7 +247,7 @@ function SubstationFile({ space, path, name, user, onClose }: Props & { user: Se
               isAdmin: user.isAdmin,
               avatarVersion: user.avatarVersion ?? null,
             },
-            save: () => save(session, reader),
+            save: () => save(session, reader, true),
             onClose,
           }
         : null,

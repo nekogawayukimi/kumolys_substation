@@ -9,7 +9,7 @@ import { fontsApi } from '../api';
 import { realtime } from '../realtime';
 
 /**
- * Bibliothèque de polices de la personne connectée (Kumolys Polices), partagée par toutes
+ * Bibliothèque de polices de la personne connectée (Kumolys Fonts), partagée par toutes
  * les apps de la page : chargée une fois, rechargée quand le serveur annonce un changement
  * (`fonts:changed`, import d'un membre du groupe par exemple).
  */
@@ -56,6 +56,9 @@ export function builtinOnly(): FontsListResponse {
     groups: [],
     canManageInstance: false,
     settings: { userQuotaMb: 0, groupQuotaMb: 0, maxFileMb: 50, allowUnfreeShare: true },
+    collections: [],
+    familyUsage: {},
+    trash: [],
   });
 }
 

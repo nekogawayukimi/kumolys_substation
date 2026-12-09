@@ -1,3 +1,4 @@
+import { HOST_PREFIX, hostFilePath } from '../hostFiles';
 import { randomUUID } from 'node:crypto';
 import { existsSync, statSync } from 'node:fs';
 import { cpus } from 'node:os';
@@ -71,7 +72,30 @@ export class MediaTokens {
 }
 
 /** Chemin d'un fichier de l'ordinateur passé par le pont (tiré d'un `File` choisi). */
+/** Type donné au lecteur pour un original lu tel quel (même choix que l'éditeur). */
+function playerType(file: string): string {
+  const ext = path.extname(file).slice(1).toLowerCase();
+  const audio: Record<string, string> = {
+    mp3: 'audio/mpeg',
+    m4a: 'audio/mp4',
+    aac: 'audio/mp4',
+    flac: 'audio/flac',
+    wav: 'audio/wav',
+    ogg: 'audio/ogg',
+    oga: 'audio/ogg',
+    opus: 'audio/ogg',
+  };
+  if (audio[ext]) return audio[ext];
+  return ext === 'webm' ? 'video/webm' : 'video/mp4';
+}
+
 export function localPath(v: unknown): string {
+  // Média trouvé à côté d'un sous-titre (section projet des .ass), voir hostFiles.ts.
+  if (typeof v === 'string' && v.startsWith(HOST_PREFIX)) {
+    const file = hostFilePath(v);
+    if (!file) throw new Error('Fichier introuvable.');
+    return file;
+  }
   if (typeof v !== 'string' || !path.isAbsolute(v) || v.length > 4096)
     throw new Error('Fichier invalide.');
   const s = statSync(v, { throwIfNoEntry: false });
@@ -177,8 +201,18 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): ToolsIpc
   });
   handle(TOOLS_IPC.mediaPrepare, (caller, e, id, file, caps) =>
     job(e, id, async (progress, signal) => {
-      const out = await deps.media.prepare(localPath(file), cleanCaps(caps), progress, signal);
-      if (!out) return null;
+      const original = localPath(file);
+      const out = await deps.media.prepare(original, cleanCaps(caps), progress, signal);
+      if (!out) {
+        // La page n'a qu'un `File` vide pour un média trouvé à côté du sous-titre : elle lit
+        // alors l'original servi par l'app.
+        if (typeof file !== 'string' || !file.startsWith(HOST_PREFIX)) return null;
+        const type = playerType(original);
+        return {
+          src: `kumolys-app://${caller.pageHost}/__media/${tokens.add(original, type, caller.pageHost)}`,
+          type,
+        };
+      }
       const type = out.container === 'webm' ? 'video/webm' : 'video/mp4';
       const token = tokens.add(out.file, type, caller.pageHost);
       return { src: `kumolys-app://${caller.pageHost}/__media/${token}`, type };
@@ -373,7 +407,7 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): ToolsIpc
 
   ipcMain.on(TOOLS_IPC.preferences, (e, section: unknown) => {
     if (!deps.caller(e)) return;
-    const ok = ['instances', 'video', 'whisper', 'ocr', 'ai'] as const;
+    const ok = ['instances', 'project', 'video', 'whisper', 'ocr', 'ai'] as const;
     deps.openPreferences(
       ok.includes(section as (typeof ok)[number]) ? (section as PreferencesSection) : undefined,
     );

@@ -6,6 +6,8 @@ import {
 } from '@kumolys/subtitle-core';
 import {
   detectFormatFromFilename,
+  readAssProjectInfo,
+  type AssProjectSection,
   parseAss,
   parseSrt,
   parseTtml2,
@@ -50,7 +52,9 @@ export function parseFile(fileName: string, content: string): ParsedFile {
   if (content.trim() === '')
     return { scriptInfo: { ...EMPTY_INFO, title: name }, styles: [], lines: [], name };
   const format = formatOf(fileName);
-  let parsed: Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines' | 'fonts'>;
+  let parsed: Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines' | 'fonts'> & {
+    project?: AssProjectSection;
+  };
   switch (format) {
     case 'ass':
       parsed = parseAss(content);
@@ -71,6 +75,9 @@ export function parseFile(fileName: string, content: string): ParsedFile {
       throw new Error(`Format non pris en charge : ${format}.`);
   }
   const { [VIDEO_URL_KEY]: videoUrl, ...rawExtra } = parsed.scriptInfo.rawExtra;
+  // « Active Line » : rang dans [Events] dans l'ordre du fichier, avant le tri par temps.
+  const activeLine = readAssProjectInfo(parsed.project).activeLine;
+  const assActiveLineId = activeLine !== undefined ? parsed.lines[activeLine]?.id : undefined;
   return {
     scriptInfo: { ...parsed.scriptInfo, rawExtra },
     styles: parsed.styles,
@@ -78,11 +85,20 @@ export function parseFile(fileName: string, content: string): ParsedFile {
     name,
     ...(parsed.fonts?.length ? { fonts: parsed.fonts } : {}),
     ...(videoUrl ? { videoUrl } : {}),
+    ...(parsed.project?.length ? { assProject: parsed.project } : {}),
+    ...(assActiveLineId ? { assActiveLineId } : {}),
   };
 }
 
-/** Écrit le projet dans le format du fichier ouvert (enregistrement). */
-export function serializeFile(fileName: string, project: SubtitleProject): string {
+/**
+ * Écrit le projet dans le format du fichier ouvert (enregistrement). `assProject` : section
+ * projet à écrire dans un .ass (voir projectSection.ts), absente : pas de section.
+ */
+export function serializeFile(
+  fileName: string,
+  project: SubtitleProject,
+  assProject?: AssProjectSection,
+): string {
   const format = formatOf(fileName);
   const lines = renumberLines(project.lines);
   switch (format) {
@@ -94,6 +110,7 @@ export function serializeFile(fileName: string, project: SubtitleProject): strin
         styles: project.styles,
         lines,
         ...(project.fonts?.length ? { fonts: project.fonts } : {}),
+        ...(assProject?.length ? { project: assProject } : {}),
       });
     }
     case 'xml':

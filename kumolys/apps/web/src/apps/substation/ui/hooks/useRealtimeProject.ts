@@ -337,11 +337,16 @@ export function useRealtimeProject(_shareToken: string) {
 
   /** Lien vidéo du projet : http(s) seulement (le serveur le revérifie avant tout usage). */
   const setVideoUrl = useCallback(
-    (videoUrl: string) => {
+    (videoUrl: string, videoPath?: { space: string; path: string }) => {
       if (!guard()) return;
       const trimmed = videoUrl.trim();
       if (trimmed !== '' && !isAllowedVideoUrl(trimmed)) return;
-      applyMeta(doc, { videoUrl: trimmed === '' ? undefined : trimmed });
+      // Espace et chemin de la vidéo choisie dans Kumolys : écrits relatifs au .ass (section
+      // projet du fichier). Retirés avec la vidéo ou pour un lien sans chemin connu.
+      applyMeta(doc, {
+        videoUrl: trimmed === '' ? undefined : trimmed,
+        videoPath: trimmed === '' ? undefined : videoPath,
+      });
     },
     [doc, guard],
   );

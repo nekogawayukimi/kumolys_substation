@@ -81,6 +81,16 @@ export function createMobileBridge(tr: (text: string) => string): DesktopBridge 
     ...androidTools,
     ...androidFonts,
     ...androidUpdates,
+    // Pas d'accès aux fichiers voisins d'un document choisi sur Android : la section projet
+    // d'un .ass y garde sa vidéo telle quelle (seule la ligne active est reprise).
+    projectOpenBeside: (_token, relative) =>
+      Promise.resolve({
+        id: null,
+        name: relative.split(/[\\/]/).pop() ?? relative,
+        lastModified: 0,
+        searchedIn: null,
+      }),
+    projectRelativePath: () => Promise.resolve(null),
     async info() {
       const d = await KumolysNative.deviceInfo();
       return { version: __KUMOLYS_VERSION__, platform: 'android', arch: d.os };
