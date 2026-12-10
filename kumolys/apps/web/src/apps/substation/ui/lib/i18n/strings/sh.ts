@@ -48,9 +48,6 @@ export const sh: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Uvezi udaljeni video',
   'menu.video.close': 'Zatvori video/audio',
   'menu.video.exportKeyframes': 'Izvezi ključne kadrove',
   'menu.video.importKeyframes': 'Uvezi datoteku ključnih kadrova',
@@ -82,7 +79,6 @@ export const sh: Record<StringKey, string> = {
   'menu.language.detectSystem': 'Otkrij jezik sistema ({language})',
   'appHeader.about': 'O aplikaciji',
   'appHeader.prompt.renameAuthor': 'Prikazano ime za vaše izmene (istorija, prisustvo uživo):',
-  'appHeader.prompt.importVideoUrl': 'URL videa (direktan link .mp4/.mkv/… ili HLS tok .m3u8):',
   'appHeader.prompt.renameProject': 'Novi naziv projekta:',
   'appHeader.confirm.importReplace':
     'Uvoz „{file}“ će zameniti redove (i stilove, ako ih format sadrži) trenutnog projekta. Nastaviti?',
@@ -249,11 +245,8 @@ export const sh: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.mergeConcatenate': 'Spoji (nadoveži sve tekstove)',
   'subtitleGrid.contextMenu.deleteSelectionCount': 'Obriši izbor ({count})',
   'subtitleGrid.contextMenu.deleteLine': 'Obriši red',
-  'videoPreview.localFileWarning.text':
-    'Video link projekta („{url}“) je putanja do lokalne datoteke (file://): pregledači ne dozvoljavaju veb-stranicama direktan pristup. Koristite meni Datoteka → Uvezi lokalni video da izaberete datoteku sa svog uređaja (vidljivo samo vama), ili',
-  'videoPreview.localFileWarning.clearLink': 'obrišite ovaj link',
   'videoPreview.noVideo':
-    'Nema videa. Meni Datoteka → Uvezi udaljeni video (direktan link ili HLS tok .m3u8) ili Uvezi lokalni video',
+    'Nema videa. Meni Video/Audio → Open a video from Kumolys ili Uvezi lokalni video',
   'videoPreview.rememberedLocalMedia.text':
     'Ranije korišćen lokalni fajl za ovaj projekat: „{name}“.',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Ponovo učitaj',
@@ -262,8 +255,6 @@ export const sh: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Sačuvaj sliku (bez titlova)',
   'videoPreview.screenshot.copySuccess': 'Slika je kopirana u privremenu memoriju.',
   'videoPreview.screenshot.saveSuccess': 'Slika je sačuvana.',
-  'videoPreview.screenshot.error.tainted':
-    'Snimanje nije uspelo: udaljeni video ne šalje potrebna CORS zaglavlja (ograničenje pregledača, nema zaobilaženja bez podešavanja video servera). Umesto toga probajte lokalnu video datoteku.',
   'videoPreview.screenshot.error.generic':
     'Snimak ekrana nije uspeo (privremena memorija nedostupna, ili greška pregledača).',
   'timeUnitToggle.time': 'Vreme',
@@ -522,7 +513,7 @@ export const sh: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Greška {status}',
   'waveform.history.adjusted': 'Podešeno na vremenskoj traci (prevlačenjem)',
   'waveform.noVideo':
-    'Nema videa — podesite video link ili izaberite lokalnu datoteku (panel iznad) da generišete talasni oblik.',
+    'Nema videa — otvorite video iz Kumolysa ili izaberite lokalnu datoteku (meni Video/Audio) da generišete talasni oblik.',
   'waveform.loading.local': 'Generisanje talasnog oblika u toku (lokalno dekodiranje zvuka)…',
   'waveform.loading.server': 'Generisanje talasnog oblika u toku (ffmpeg)…',
   'waveform.error.unavailable': 'Talasni oblik nije dostupan: {error}',

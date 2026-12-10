@@ -69,9 +69,6 @@ export const ru: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Импорт удалённого видео',
   'menu.video.close': 'Закрыть видео/аудио',
   'menu.video.exportKeyframes': 'Экспорт ключевых кадров',
   'menu.video.importKeyframes': 'Импорт файла ключевых кадров',
@@ -109,8 +106,6 @@ export const ru: Record<StringKey, string> = {
   'appHeader.about': 'О программе',
   'appHeader.prompt.renameAuthor':
     'Имя, отображаемое для ваших правок (история, присутствие в реальном времени):',
-  'appHeader.prompt.importVideoUrl':
-    'Ссылка на видео (прямая ссылка .mp4/.mkv/… или поток HLS .m3u8):',
   'appHeader.prompt.renameProject': 'Новое название проекта:',
   'appHeader.confirm.importReplace':
     'Импорт «{file}» заменит строки (и стили, если формат их содержит) текущего проекта. Продолжить?',
@@ -297,11 +292,8 @@ export const ru: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'Удалить строку',
 
   // --- Видеоплеер (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    'Ссылка на видео проекта («{url}») — это путь к локальному файлу (file://): браузеры запрещают веб-страницам обращаться к нему напрямую. Используйте меню Файл → Импорт локального видео, чтобы выбрать файл с вашего устройства (виден только вам), или',
-  'videoPreview.localFileWarning.clearLink': 'удалите эту ссылку',
   'videoPreview.noVideo':
-    'Видео отсутствует. Меню Файл → Импорт удалённого видео (прямая ссылка или поток HLS .m3u8) или Импорт локального видео',
+    'Видео отсутствует. Меню Видео/Аудио → Open a video from Kumolys или Импорт локального видео',
   'videoPreview.rememberedLocalMedia.text':
     'Локальный файл, ранее использованный для этого проекта: «{name}».',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Перезагрузить',
@@ -314,8 +306,6 @@ export const ru: Record<StringKey, string> = {
     'Сохранить изображение (без субтитров)',
   'videoPreview.screenshot.copySuccess': 'Изображение скопировано в буфер обмена.',
   'videoPreview.screenshot.saveSuccess': 'Изображение сохранено.',
-  'videoPreview.screenshot.error.tainted':
-    'Не удалось сделать снимок: удалённое видео не отправляет необходимые заголовки CORS (ограничение браузера, обойти которое без настройки видеосервера невозможно). Попробуйте вместо этого локальный видеофайл.',
   'videoPreview.screenshot.error.generic':
     'Не удалось сделать снимок экрана (буфер обмена недоступен, либо ошибка браузера).',
 
@@ -580,7 +570,7 @@ export const ru: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Ошибка {status}',
   'waveform.history.adjusted': 'Скорректировано на шкале времени (перетаскивание)',
   'waveform.noVideo':
-    'Видео отсутствует — укажите ссылку на видео или выберите локальный файл (панель выше), чтобы построить волновую форму.',
+    'Видео отсутствует — откройте видео из Kumolys или выберите локальный файл (меню Видео/Аудио), чтобы построить волновую форму.',
   'waveform.loading.local': 'Построение волновой формы (локальное декодирование аудио)…',
   'waveform.loading.server': 'Построение волновой формы (ffmpeg)…',
   'waveform.error.unavailable': 'Волновая форма недоступна: {error}',

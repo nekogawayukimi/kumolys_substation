@@ -59,9 +59,6 @@ export const it: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Importa video remoto',
   'menu.video.close': 'Chiudi video/audio',
   'menu.video.exportKeyframes': 'Esporta i fotogrammi chiave',
   'menu.video.importKeyframes': 'Importa file di fotogrammi chiave',
@@ -99,7 +96,6 @@ export const it: Record<StringKey, string> = {
   'appHeader.about': 'Informazioni',
   'appHeader.prompt.renameAuthor':
     'Nome visualizzato per le tue modifiche (cronologia, presenza in tempo reale):',
-  'appHeader.prompt.importVideoUrl': 'URL del video (link diretto .mp4/.mkv/… o stream HLS .m3u8):',
   'appHeader.prompt.renameProject': 'Nuovo nome del progetto:',
   'appHeader.confirm.importReplace':
     'Importare «{file}» sostituirà le righe (e gli stili, se il formato li fornisce) del progetto attuale. Continuare?',
@@ -285,11 +281,8 @@ export const it: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'Elimina riga',
 
   // --- Anteprima video (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    'Il link video del progetto («{url}») è un percorso di file locale (file://): i browser non permettono alle pagine web di accedervi direttamente. Usa il menu File → Importa video locale per scegliere il file dal tuo dispositivo (visibile solo a te), oppure',
-  'videoPreview.localFileWarning.clearLink': 'cancella questo link',
   'videoPreview.noVideo':
-    'Nessun video. Menu File → Importa video remoto (link diretto o stream HLS .m3u8) oppure Importa video locale',
+    'Nessun video. Menu Video/Audio → Open a video from Kumolys oppure Importa video locale',
   'videoPreview.rememberedLocalMedia.text':
     'File locale usato in precedenza per questo progetto: «{name}».',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Ricarica',
@@ -300,8 +293,6 @@ export const it: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Salva immagine (senza sottotitoli)',
   'videoPreview.screenshot.copySuccess': 'Immagine copiata negli appunti.',
   'videoPreview.screenshot.saveSuccess': 'Immagine salvata.',
-  'videoPreview.screenshot.error.tainted':
-    'Cattura non riuscita: il video remoto non invia le intestazioni CORS necessarie (limitazione del browser, nessuna soluzione possibile senza configurare il server video). Prova invece con un file video locale.',
   'videoPreview.screenshot.error.generic':
     'Lo screenshot non è riuscito (appunti non disponibili, o errore del browser).',
 
@@ -569,7 +560,7 @@ export const it: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Errore {status}',
   'waveform.history.adjusted': 'Regolato sulla timeline (trascina e rilascia)',
   'waveform.noVideo':
-    'Nessun video — imposta un link video o scegli un file locale (pannello sopra) per generare la forma d’onda.',
+    'Nessun video — apri un video da Kumolys o scegli un file locale (menu Video/Audio) per generare la forma d’onda.',
   'waveform.loading.local': 'Generazione della forma d’onda in corso (decodifica audio locale)…',
   'waveform.loading.server': 'Generazione della forma d’onda in corso (ffmpeg)…',
   'waveform.error.unavailable': 'Forma d’onda non disponibile: {error}',

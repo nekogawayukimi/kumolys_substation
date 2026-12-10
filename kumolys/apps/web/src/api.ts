@@ -11,6 +11,15 @@ import {
   type FontsSettings,
   type FontTarget,
   type JsmydataOpenRequest,
+  type TerminalAdminResponse,
+  type TerminalAdminSettings,
+  type TerminalConnectionInput,
+  type TerminalKey,
+  type TerminalKnownHost,
+  type TerminalOpenRequest,
+  type TerminalOpenResponse,
+  type TerminalSharedServerInput,
+  type TerminalStatus,
   type JsmydataServerInput,
   type JsmydataStatus,
   type NginxActionResult,
@@ -202,7 +211,18 @@ import {
   type TorrentRule,
   type TorrentSearchResponse,
   type TorrentSummary,
+  type MfaMethodAddedResponse,
+  type MfaMethods,
+  type MfaRequirement,
+  type MfaStatusResponse,
+  type RecoveryCodesResponse,
 } from '@kumolys/shared';
+import type {
+  AuthenticationResponseJSON,
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+  RegistrationResponseJSON,
+} from '@simplewebauthn/browser';
 
 /** Erreur renvoyée par l'API, avec son code stable. */
 export class ApiError extends Error {
@@ -283,14 +303,33 @@ export const api = {
     }
   },
   /** Connexion : le compte, ou une étape de double authentification. */
+  /** Compte connecté et double authentification exigée, ou `null` sans session. */
+  session: async (): Promise<MeResponse | null> => {
+    try {
+      return await call<MeResponse>('GET', '/auth/me');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return null;
+      throw err;
+    }
+  },
   login: async (credentials: LoginRequest): Promise<LoginResult> => {
     const res = await call<MeResponse | TotpChallengeResponse>('POST', '/auth/login', credentials);
-    return 'totpRequired' in res ? { challenge: res.challenge } : { user: res.user };
+    return 'totpRequired' in res
+      ? {
+          challenge: res.challenge,
+          methods: res.methods ?? { totp: true, passkey: false, recovery: false },
+        }
+      : { user: res.user, requirement: res.mfaRequirement ?? null };
   },
-  loginTotp: async (challenge: string, code: string): Promise<SessionUser> =>
-    (await call<MeResponse>('POST', '/auth/totp', { challenge, code })).user,
-  register: async (input: RegisterRequest): Promise<SessionUser> =>
-    (await call<MeResponse>('POST', '/auth/register', input)).user,
+  loginTotp: (challenge: string, code: string, remember = false) =>
+    call<MeResponse>('POST', '/auth/totp', { challenge, code, remember }),
+  loginRecovery: (challenge: string, code: string) =>
+    call<MeResponse>('POST', '/auth/recovery', { challenge, code }),
+  loginPasskeyOptions: (challenge: string) =>
+    call<PublicKeyCredentialRequestOptionsJSON>('POST', '/auth/passkey/options', { challenge }),
+  loginPasskey: (challenge: string, response: AuthenticationResponseJSON, remember = false) =>
+    call<MeResponse>('POST', '/auth/passkey', { challenge, response, remember }),
+  register: (input: RegisterRequest) => call<MeResponse>('POST', '/auth/register', input),
   logout: () => call<void>('POST', '/auth/logout'),
   apps: async () => (await call<AppsResponse>('GET', '/apps')).apps,
   setupStatus: () => call<SetupStatusResponse>('GET', '/setup/status'),
@@ -306,8 +345,22 @@ export const api = {
     (await call<{ devices: DeviceInfo[] }>('GET', '/me/devices')).devices,
   revokeDevice: (id: number) => call<void>('DELETE', `/me/devices/${id}`),
   totpSetup: (password: string) => call<TotpSetupResponse>('POST', '/me/totp/setup', { password }),
-  totpEnable: (code: string) => call<void>('POST', '/me/totp/enable', { code }),
-  totpDisable: (password: string) => call<void>('POST', '/me/totp/disable', { password }),
+  totpEnable: (code: string) => call<MfaMethodAddedResponse>('POST', '/me/totp/enable', { code }),
+  totpRemove: (password: string) => call<void>('POST', '/me/totp/remove', { password }),
+  /** Double authentification : état, codes de secours, appareils de confiance, clés d'accès. */
+  mfa: () => call<MfaStatusResponse>('GET', '/me/mfa'),
+  mfaDisable: (password: string) => call<void>('POST', '/me/mfa/disable', { password }),
+  recoveryCodes: (password: string) =>
+    call<RecoveryCodesResponse>('POST', '/me/mfa/recovery-codes', { password }),
+  forgetTrustedDevice: (id: number) => call<void>('DELETE', `/me/mfa/trusted-devices/${id}`),
+  forgetTrustedDevices: () => call<void>('DELETE', '/me/mfa/trusted-devices'),
+  passkeyOptions: (password: string) =>
+    call<PublicKeyCredentialCreationOptionsJSON>('POST', '/me/passkeys/options', { password }),
+  addPasskey: (response: RegistrationResponseJSON, name?: string) =>
+    call<MfaMethodAddedResponse>('POST', '/me/passkeys', { response, name }),
+  renamePasskey: (id: number, name: string) => call<void>('PATCH', `/me/passkeys/${id}`, { name }),
+  removePasskey: (id: number, password: string) =>
+    call<void>('POST', `/me/passkeys/${id}/remove`, { password }),
   appPasswords: async (): Promise<AppPasswordInfo[]> =>
     (await call<AppPasswordsResponse>('GET', '/me/app-passwords')).appPasswords,
   createAppPassword: (input: AppPasswordCreateRequest) =>
@@ -337,7 +390,9 @@ export const api = {
     ).user,
 };
 
-export type LoginResult = { user: SessionUser } | { challenge: string };
+export type LoginResult =
+  | { user: SessionUser; requirement: MfaRequirement | null }
+  | { challenge: string; methods: MfaMethods };
 
 /** Application Administration. */
 /** Rôles : apps réservées (Kumolys NGINX, JSMyData, Torrent) et accès d'une session. */
@@ -418,6 +473,44 @@ export const jsmydataApi = {
   forget: (id: number) => call<void>('DELETE', `/jsmydata/servers/${id}/credentials`),
   open: (id: number, body: JsmydataOpenRequest = {}) =>
     call<{ url: string }>('POST', `/jsmydata/servers/${id}/open`, body),
+};
+
+export const terminalApi = {
+  status: () => call<TerminalStatus>('GET', '/terminal/status'),
+  addConnection: (input: TerminalConnectionInput) =>
+    call<{ id: number }>('POST', '/terminal/connections', input),
+  updateConnection: (id: number, input: TerminalConnectionInput) =>
+    call<{ id: number }>('PUT', `/terminal/connections/${id}`, input),
+  removeConnection: (id: number) => call<void>('DELETE', `/terminal/connections/${id}`),
+  open: (body: TerminalOpenRequest) =>
+    call<TerminalOpenResponse>('POST', '/terminal/sessions', body),
+  attach: (id: string) => call<{ attach: string }>('POST', `/terminal/sessions/${id}/attach`),
+  share: (id: string, shared: boolean) =>
+    call<void>('POST', `/terminal/sessions/${id}/share`, { shared }),
+  close: (id: string) => call<void>('DELETE', `/terminal/sessions/${id}`),
+  upload: (id: string, file: File) =>
+    call<{ path: string }>('POST', `/terminal/sessions/${id}/upload`, file, {
+      'X-File-Name': encodeURIComponent(file.name),
+    }),
+  keys: () => call<TerminalKey[]>('GET', '/terminal/keys'),
+  generateKey: (name: string, passphrase?: string) =>
+    call<{ path: string }>('POST', '/terminal/keys', passphrase ? { name, passphrase } : { name }),
+  authorizeKey: (path: string, unixUser: string) =>
+    call<void>('POST', '/terminal/keys/authorize', { path, unixUser }),
+  cancelAuthorize: (unixUser: string) =>
+    call<void>('DELETE', `/terminal/keys/authorize/${encodeURIComponent(unixUser)}`),
+  knownHosts: () => call<TerminalKnownHost[]>('GET', '/terminal/known-hosts'),
+  forgetHost: (host: string, port: number) =>
+    call<void>('DELETE', '/terminal/known-hosts', { host, port }),
+  admin: () => call<TerminalAdminResponse>('GET', '/admin/terminal'),
+  saveAdmin: (settings: TerminalAdminSettings) =>
+    call<TerminalAdminResponse>('PUT', '/admin/terminal/settings', settings),
+  addShared: (input: TerminalSharedServerInput) =>
+    call<{ id: number }>('POST', '/admin/terminal/shared', input),
+  updateShared: (id: number, input: TerminalSharedServerInput) =>
+    call<{ id: number }>('PUT', `/admin/terminal/shared/${id}`, input),
+  removeShared: (id: number) => call<void>('DELETE', `/admin/terminal/shared/${id}`),
+  recordingUrl: (logId: number) => `${API_PREFIX}/admin/terminal/log/${logId}/recording`,
 };
 
 export const adminApi = {

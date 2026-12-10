@@ -59,9 +59,6 @@ export const fr = {
   'kumolysMedia.title': 'Vidéo ou audio dans Kumolys',
   'kumolysMedia.pick': 'Importer',
   'kumolysMedia.hint': 'Vidéos et audios · enregistrée avec le projet pour chaque co-éditeur',
-  'waveform.remote.unsupported':
-    'La forme d’onde d’un lien externe n’est pas disponible : ouvrez la vidéo depuis Kumolys ou depuis l’appareil',
-  'menu.video.importRemote': 'Import vidéo distante',
   'menu.video.close': "Fermer la vidéo / l'audio",
   'menu.video.exportKeyframes': 'Exporter les keyframes',
   'menu.video.importKeyframes': 'Importer un fichier de keyframes',
@@ -99,8 +96,6 @@ export const fr = {
   'appHeader.about': 'À propos',
   'appHeader.prompt.renameAuthor':
     'Nom affiché pour vos modifications (historique, présence temps réel) :',
-  'appHeader.prompt.importVideoUrl':
-    'URL de la vidéo (lien direct .mp4/.mkv/… ou flux HLS .m3u8) :',
   'appHeader.prompt.renameProject': 'Nouveau nom du projet :',
   'appHeader.confirm.importReplace':
     'Importer « {file} » remplacera les lignes (et les styles, si le format en fournit) du projet actuel. Continuer ?',
@@ -285,11 +280,8 @@ export const fr = {
   'subtitleGrid.contextMenu.deleteLine': 'Supprimer la ligne',
 
   // --- Lecteur vidéo (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    "Le lien vidéo du projet (« {url} ») est un chemin de fichier local (file://) : les navigateurs interdisent aux pages web d'y accéder directement. Utilisez le menu Fichier → Import vidéo locale pour choisir le fichier depuis votre appareil (visible uniquement par vous), ou",
-  'videoPreview.localFileWarning.clearLink': 'effacez ce lien',
   'videoPreview.noVideo':
-    'Aucune vidéo. Menu Fichier → Import vidéo distante (lien direct ou flux HLS .m3u8) ou Import vidéo locale',
+    'Aucune vidéo. Menu Vidéo/Audio → Ouvrir une vidéo de Kumolys ou Import vidéo locale',
   'videoPreview.rememberedLocalMedia.text':
     'Fichier local précédemment utilisé pour ce projet : « {name} ».',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Recharger',
@@ -302,8 +294,6 @@ export const fr = {
     "Enregistrer l'image (sans les sous-titres)",
   'videoPreview.screenshot.copySuccess': 'Image copiée dans le presse-papiers.',
   'videoPreview.screenshot.saveSuccess': 'Image enregistrée.',
-  'videoPreview.screenshot.error.tainted':
-    'Capture impossible : la vidéo distante ne fournit pas les en-têtes CORS nécessaires (limitation du navigateur, aucun contournement possible sans configurer le serveur vidéo). Essayez avec un fichier vidéo local à la place.',
   'videoPreview.screenshot.error.generic':
     "La capture d'écran a échoué (presse-papiers indisponible, ou erreur du navigateur).",
 
@@ -572,7 +562,7 @@ export const fr = {
   'waveform.error.statusCode': 'Erreur {status}',
   'waveform.history.adjusted': 'Ajusté sur la timeline (glisser-déposer)',
   'waveform.noVideo':
-    'Aucune vidéo — définissez un lien vidéo ou choisissez un fichier local (panneau ci-dessus) pour générer la waveform.',
+    'Aucune vidéo — ouvrez une vidéo de Kumolys ou choisissez un fichier local (menu Vidéo/Audio) pour générer la waveform.',
   'waveform.loading.local': 'Génération de la waveform en cours (décodage audio local)…',
   'waveform.loading.server': 'Génération de la waveform en cours (ffmpeg)…',
   'waveform.error.unavailable': 'Waveform indisponible : {error}',

@@ -33,7 +33,6 @@
     "@capacitor/core": "^9.1.1",
     "@vidstack/react": "^1.15.7",
     "dockview-react": "^8.11.1",
-    "hls.js": "^1.7.4",
     "jassub": "^2.5.38",
     "mediabunny": "^1.66.5",
     "onnxruntime-node": "^1.31.1",
@@ -47,6 +46,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.1.1",
+    "@simplewebauthn/browser": "^14.2.0",
     "@types/node": "^22.19.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

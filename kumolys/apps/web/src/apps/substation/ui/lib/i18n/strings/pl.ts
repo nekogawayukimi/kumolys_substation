@@ -74,9 +74,6 @@ export const pl: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Importuj wideo zdalne',
   'menu.video.close': 'Zamknij wideo/audio',
   'menu.video.exportKeyframes': 'Eksportuj klatki kluczowe',
   'menu.video.importKeyframes': 'Importuj plik klatek kluczowych',
@@ -114,8 +111,6 @@ export const pl: Record<StringKey, string> = {
   'appHeader.about': 'O programie',
   'appHeader.prompt.renameAuthor':
     'Nazwa wyświetlana przy Twoich zmianach (historia, obecność w czasie rzeczywistym):',
-  'appHeader.prompt.importVideoUrl':
-    'Adres URL wideo (bezpośredni link .mp4/.mkv/… lub strumień HLS .m3u8):',
   'appHeader.prompt.renameProject': 'Nowa nazwa projektu:',
   'appHeader.confirm.importReplace':
     'Import „{file}” zastąpi linie (i style, jeśli format je zawiera) bieżącego projektu. Kontynuować?',
@@ -300,11 +295,8 @@ export const pl: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'Usuń linię',
 
   // --- Lecteur vidéo (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    'Link wideo projektu („{url}”) jest lokalną ścieżką pliku (file://): przeglądarki zabraniają stronom internetowym bezpośredniego dostępu do niej. Użyj menu Plik → Importuj wideo lokalne, aby wybrać plik z urządzenia (widoczny tylko dla Ciebie), lub',
-  'videoPreview.localFileWarning.clearLink': 'usuń ten link',
   'videoPreview.noVideo':
-    'Brak wideo. Menu Plik → Importuj wideo zdalne (bezpośredni link lub strumień HLS .m3u8) lub Importuj wideo lokalne',
+    'Brak wideo. Menu Wideo/Audio → Open a video from Kumolys lub Importuj wideo lokalne',
   'videoPreview.rememberedLocalMedia.text':
     'Poprzednio użyty plik lokalny dla tego projektu: „{name}”.',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Wczytaj ponownie',
@@ -315,8 +307,6 @@ export const pl: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Zapisz obraz (bez napisów)',
   'videoPreview.screenshot.copySuccess': 'Obraz skopiowany do schowka.',
   'videoPreview.screenshot.saveSuccess': 'Obraz zapisany.',
-  'videoPreview.screenshot.error.tainted':
-    'Przechwytywanie nie powiodło się: zdalne wideo nie wysyła wymaganych nagłówków CORS (ograniczenie przeglądarki, którego nie da się obejść bez skonfigurowania serwera wideo). Spróbuj zamiast tego z lokalnym plikiem wideo.',
   'videoPreview.screenshot.error.generic':
     'Zrzut ekranu nie powiódł się (schowek niedostępny lub błąd przeglądarki).',
 
@@ -579,7 +569,7 @@ export const pl: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Błąd {status}',
   'waveform.history.adjusted': 'Dostosowano na osi czasu (przeciągnij i upuść)',
   'waveform.noVideo':
-    'Brak wideo — ustaw link do wideo lub wybierz plik lokalny (panel powyżej), aby wygenerować falę dźwiękową.',
+    'Brak wideo — otwórz wideo z Kumolys lub wybierz plik lokalny (menu Wideo/Audio), aby wygenerować falę dźwiękową.',
   'waveform.loading.local': 'Generowanie fali dźwiękowej (lokalne dekodowanie audio)…',
   'waveform.loading.server': 'Generowanie fali dźwiękowej (ffmpeg)…',
   'waveform.error.unavailable': 'Fala dźwiękowa niedostępna: {error}',

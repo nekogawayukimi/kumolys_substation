@@ -60,7 +60,79 @@ export interface TotpSetupResponse {
 export interface TotpChallengeResponse {
   totpRequired: true;
   challenge: string;
+  /** Moyens proposés pour la deuxième étape (absent : code seulement, anciennes versions). */
+  methods?: MfaMethods;
 }
+
+/** Moyens de deuxième étape enregistrés sur un compte. */
+export interface MfaMethods {
+  totp: boolean;
+  passkey: boolean;
+  recovery: boolean;
+}
+
+/** Double authentification exigée (groupe ou administrateurs) mais pas encore activée. */
+export interface MfaRequirement {
+  /** Date limite (ISO) ; au-delà, la connexion ne sert plus qu'à l'activer. */
+  deadline: string;
+  /** Délai dépassé : la session ne permet que d'activer la double authentification. */
+  blocked: boolean;
+  /** Noms affichés des groupes qui l'exigent. */
+  groups: string[];
+  /** Exigée parce que le compte administre l'instance. */
+  admin: boolean;
+}
+
+export interface PasskeyInfo {
+  id: number;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  /** Synchronisée entre appareils (trousseau iCloud, Google…). */
+  synced: boolean;
+}
+
+export interface TrustedDeviceInfo {
+  id: number;
+  label: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  /** Le navigateur de la requête. */
+  current: boolean;
+}
+
+/** GET /me/mfa : état de la double authentification du compte. */
+export interface MfaStatusResponse {
+  enabled: boolean;
+  totp: { enabled: boolean; enabledAt: string | null; usedAt: string | null };
+  passkeys: PasskeyInfo[];
+  recovery: { remaining: number; total: number };
+  trustedDevices: TrustedDeviceInfo[];
+  requirement: MfaRequirement | null;
+}
+
+/** Codes de secours affichés une seule fois (activation ou renouvellement). */
+export interface RecoveryCodesResponse {
+  codes: string[];
+}
+
+/**
+ * Méthode ajoutée (application ou clé d'accès). `recoveryCodes` : la première méthode
+ * active la double authentification et crée les codes de secours, montrés une fois.
+ */
+export interface MfaMethodAddedResponse {
+  recoveryCodes: string[] | null;
+  passkey?: PasskeyInfo;
+}
+
+/** Durée d'un appareil de confiance. */
+export const MFA_TRUST_DAYS = 30;
+/** Nombre de codes de secours d'une série. */
+export const RECOVERY_CODE_COUNT = 10;
+
+/** État de la double authentification d'un compte, vu par l'administration. */
+export type AdminMfaState = 'active' | 'off' | 'pending' | 'blocked';
 
 export interface AdminGroupRef {
   id: number;
@@ -82,6 +154,10 @@ export interface AdminUser {
   quotaBytes: number | null;
   quota: QuotaInfo;
   totpEnabled: boolean;
+  /** Double authentification : active, facultative et absente, à activer, ou bloquée. */
+  mfa: AdminMfaState;
+  /** Date limite quand `mfa` vaut `pending` ou `blocked`. */
+  mfaDeadline: string | null;
   lastLoginAt: string | null;
   createdAt: string;
   groups: AdminGroupRef[];
@@ -114,8 +190,13 @@ export interface AdminUserUpdate {
   password?: string;
   groupIds?: number[];
   groupAdminIds?: number[];
-  /** Désactive la double authentification (téléphone perdu). */
+  /**
+   * Retire toute la double authentification (téléphone perdu) : application, clés d'accès,
+   * codes de secours, appareils de confiance. Les sessions sont fermées.
+   */
   resetTotp?: boolean;
+  /** Relance le délai pour activer la double authentification exigée. */
+  grantMfaGrace?: boolean;
 }
 
 export interface AdminGroup {
@@ -135,6 +216,10 @@ export interface AdminGroup {
   appearancePriority: number;
   /** Un fond d'écran a été envoyé pour ce groupe. */
   hasWallpaper: boolean;
+  /** Double authentification exigée pour les membres. */
+  requireMfa: boolean;
+  /** Jours laissés aux membres pour l'activer. */
+  mfaGraceDays: number;
 }
 
 export interface AdminGroupsResponse {
@@ -156,6 +241,8 @@ export interface AdminGroupInput {
   disabledApps?: string[];
   appearance?: AppearanceSettings;
   appearancePriority?: number;
+  requireMfa?: boolean;
+  mfaGraceDays?: number;
 }
 
 /**
@@ -182,6 +269,8 @@ export interface AdminSettings {
   /** Thème et couleur d'accent par défaut du bureau. */
   theme: DesktopThemeId;
   accent: string;
+  /** Double authentification exigée pour les administrateurs de l'instance. */
+  requireMfaAdmins: boolean;
 }
 
 export type AdminSettingsUpdate = Partial<Omit<AdminSettings, 'hasLogo' | 'hasWallpaper'>>;

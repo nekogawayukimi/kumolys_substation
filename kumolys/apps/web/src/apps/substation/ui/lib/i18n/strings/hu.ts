@@ -47,9 +47,6 @@ export const hu: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Távoli videó importálása',
   'menu.video.close': 'Videó/Audió bezárása',
   'menu.video.exportKeyframes': 'Kulcskockák exportálása',
   'menu.video.importKeyframes': 'Kulcskocka-fájl importálása',
@@ -82,8 +79,6 @@ export const hu: Record<StringKey, string> = {
   'appHeader.about': 'Névjegy',
   'appHeader.prompt.renameAuthor':
     'Megjelenített név az Ön módosításaihoz (előzmények, valós idejű jelenlét):',
-  'appHeader.prompt.importVideoUrl':
-    'Videó URL-je (közvetlen link .mp4/.mkv/… vagy HLS .m3u8 stream):',
   'appHeader.prompt.renameProject': 'A projekt új neve:',
   'appHeader.confirm.importReplace':
     'A(z) „{file}” importálása lecseréli az aktuális projekt sorait (és stílusait, ha a formátum tartalmaz ilyet). Folytatja?',
@@ -251,11 +246,8 @@ export const hu: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.mergeConcatenate': 'Összevonás (minden szöveg összefűzése)',
   'subtitleGrid.contextMenu.deleteSelectionCount': 'Kijelölés törlése ({count})',
   'subtitleGrid.contextMenu.deleteLine': 'Sor törlése',
-  'videoPreview.localFileWarning.text':
-    'A projekt videólinkje („{url}”) egy helyi fájl elérési útja (file://): a böngészők nem engedik, hogy a weboldalak közvetlenül hozzáférjenek. Használja a Fájl → Helyi videó importálása menüt, hogy fájlt válasszon a készülékéről (csak Ön számára látható), vagy',
-  'videoPreview.localFileWarning.clearLink': 'törölje ezt a linket',
   'videoPreview.noVideo':
-    'Nincs videó. Fájl menü → Távoli videó importálása (közvetlen link vagy HLS .m3u8 stream) vagy Helyi videó importálása',
+    'Nincs videó. Videó/Audió menü → Open a video from Kumolys vagy Helyi videó importálása',
   'videoPreview.rememberedLocalMedia.text':
     'Ehhez a projekthez korábban használt helyi fájl: „{name}”.',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Újratöltés',
@@ -264,8 +256,6 @@ export const hu: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Kép mentése (feliratok nélkül)',
   'videoPreview.screenshot.copySuccess': 'A kép a vágólapra másolva.',
   'videoPreview.screenshot.saveSuccess': 'A kép elmentve.',
-  'videoPreview.screenshot.error.tainted':
-    'A rögzítés nem sikerült: a távoli videó nem küldi el a szükséges CORS-fejléceket (böngészőkorlátozás, a videószerver beállítása nélkül nem kerülhető meg). Próbálkozzon inkább egy helyi videófájllal.',
   'videoPreview.screenshot.error.generic':
     'A képernyőkép készítése nem sikerült (a vágólap nem érhető el, vagy böngészőhiba történt).',
   'timeUnitToggle.time': 'Idő',
@@ -525,7 +515,7 @@ export const hu: Record<StringKey, string> = {
   'waveform.error.statusCode': '{status} hiba',
   'waveform.history.adjusted': 'Az idővonalon módosítva (húzással)',
   'waveform.noVideo':
-    'Nincs videó — állítson be egy videólinket, vagy válasszon helyi fájlt (fenti panel) a hullámforma előállításához.',
+    'Nincs videó — nyisson meg egy videót a Kumolysből, vagy válasszon helyi fájlt (Videó/Audió menü) a hullámforma előállításához.',
   'waveform.loading.local': 'Hullámforma előállítása folyamatban (helyi hangdekódolás)…',
   'waveform.loading.server': 'Hullámforma előállítása folyamatban (ffmpeg)…',
   'waveform.error.unavailable': 'A hullámforma nem érhető el: {error}',

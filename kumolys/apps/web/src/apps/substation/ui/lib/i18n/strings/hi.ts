@@ -77,9 +77,6 @@ export const hi: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'रिमोट वीडियो आयात करें',
   'menu.video.close': 'वीडियो/ऑडियो बंद करें',
   'menu.video.exportKeyframes': 'कीफ़्रेम निर्यात करें',
   'menu.video.importKeyframes': 'कीफ़्रेम फ़ाइल आयात करें',
@@ -116,7 +113,6 @@ export const hi: Record<StringKey, string> = {
 
   'appHeader.about': 'परिचय',
   'appHeader.prompt.renameAuthor': 'आपके संपादनों के लिए प्रदर्शित नाम (इतिहास, रीयल-टाइम उपस्थिति):',
-  'appHeader.prompt.importVideoUrl': 'वीडियो का URL (.mp4/.mkv/… का सीधा लिंक या HLS .m3u8 स्ट्रीम):',
   'appHeader.prompt.renameProject': 'प्रोजेक्ट का नया नाम:',
   'appHeader.confirm.importReplace':
     '« {file} » आयात करने से वर्तमान प्रोजेक्ट की पंक्तियां (और स्टाइल, यदि फॉर्मेट में उपलब्ध हों) बदल जाएंगी। जारी रखें?',
@@ -296,11 +292,8 @@ export const hi: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'पंक्ति हटाएं',
 
   // --- Lecteur vidéo (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    'प्रोजेक्ट का वीडियो लिंक (« {url} ») एक स्थानीय फ़ाइल पथ (file://) है: ब्राउज़र वेब पेजों को इन तक सीधे पहुंचने की अनुमति नहीं देते। अपने डिवाइस से फ़ाइल चुनने के लिए फ़ाइल → स्थानीय वीडियो आयात करें मेनू का उपयोग करें (केवल आपको दिखाई देगा), या',
-  'videoPreview.localFileWarning.clearLink': 'यह लिंक हटाएं',
   'videoPreview.noVideo':
-    'कोई वीडियो नहीं। मेनू फ़ाइल → रिमोट वीडियो आयात करें (सीधा लिंक या HLS .m3u8 स्ट्रीम) या स्थानीय वीडियो आयात करें',
+    'कोई वीडियो नहीं। मेनू वीडियो/ऑडियो → Open a video from Kumolys या स्थानीय वीडियो आयात करें',
   'videoPreview.rememberedLocalMedia.text':
     'इस प्रोजेक्ट के लिए पहले इस्तेमाल की गई स्थानीय फ़ाइल: "{name}"।',
   'videoPreview.rememberedLocalMedia.reloadButton': 'फिर से लोड करें',
@@ -311,8 +304,6 @@ export const hi: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'छवि सहेजें (उपशीर्षक रहित)',
   'videoPreview.screenshot.copySuccess': 'छवि क्लिपबोर्ड पर कॉपी की गई।',
   'videoPreview.screenshot.saveSuccess': 'छवि सहेजी गई।',
-  'videoPreview.screenshot.error.tainted':
-    'कैप्चर विफल: रिमोट वीडियो आवश्यक CORS हेडर नहीं भेज रहा है (ब्राउज़र की सीमा, वीडियो सर्वर को कॉन्फ़िगर किए बिना इसे दरकिनार करना संभव नहीं है)। इसके बजाय एक लोकल वीडियो फ़ाइल आज़माएँ।',
   'videoPreview.screenshot.error.generic':
     'स्क्रीनशॉट विफल रहा (क्लिपबोर्ड उपलब्ध नहीं है, या ब्राउज़र में त्रुटि है)।',
 
@@ -576,7 +567,7 @@ export const hi: Record<StringKey, string> = {
   'waveform.error.statusCode': 'त्रुटि {status}',
   'waveform.history.adjusted': 'टाइमलाइन पर समायोजित (ड्रैग एंड ड्रॉप)',
   'waveform.noVideo':
-    'कोई वीडियो नहीं — वेवफ़ॉर्म जनरेट करने के लिए वीडियो लिंक सेट करें या स्थानीय फ़ाइल चुनें (ऊपर पैनल)।',
+    'कोई वीडियो नहीं — वेवफ़ॉर्म जनरेट करने के लिए Kumolys से वीडियो खोलें या स्थानीय फ़ाइल चुनें (वीडियो/ऑडियो मेनू)।',
   'waveform.loading.local': 'वेवफ़ॉर्म जनरेट हो रहा है (स्थानीय ऑडियो डिकोडिंग)…',
   'waveform.loading.server': 'वेवफ़ॉर्म जनरेट हो रहा है (ffmpeg)…',
   'waveform.error.unavailable': 'वेवफ़ॉर्म उपलब्ध नहीं: {error}',

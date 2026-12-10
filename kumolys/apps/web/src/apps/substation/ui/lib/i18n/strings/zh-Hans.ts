@@ -70,9 +70,6 @@ export const zhHans: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': '导入远程视频',
   'menu.video.close': '关闭视频/音频',
   'menu.video.exportKeyframes': '导出关键帧',
   'menu.video.importKeyframes': '导入关键帧文件',
@@ -109,7 +106,6 @@ export const zhHans: Record<StringKey, string> = {
 
   'appHeader.about': '关于',
   'appHeader.prompt.renameAuthor': '为您的修改显示的名称（历史记录、实时在线状态）：',
-  'appHeader.prompt.importVideoUrl': '视频链接（直链 .mp4/.mkv/… 或 HLS 流 .m3u8）：',
   'appHeader.prompt.renameProject': '新的项目名称：',
   'appHeader.confirm.importReplace':
     '导入「{file}」将替换当前项目的所有字幕行（若该格式提供样式，也会替换样式）。是否继续？',
@@ -284,11 +280,8 @@ export const zhHans: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': '删除该行',
 
   // --- 视频播放器 (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    '项目的视频链接（「{url}」）是一个本地文件路径 (file://)：浏览器禁止网页直接访问此类路径。请使用「文件 → 导入本地视频」菜单，从您的设备中选择文件（仅您可见），或',
-  'videoPreview.localFileWarning.clearLink': '清除该链接',
   'videoPreview.noVideo':
-    '暂无视频。请使用「文件 → 导入远程视频」（直链或 HLS 流 .m3u8）或「导入本地视频」',
+    '暂无视频。请使用「视频/音频 → Open a video from Kumolys」或「导入本地视频」',
   'videoPreview.rememberedLocalMedia.text': '此项目此前使用过的本地文件:“{name}”。',
   'videoPreview.rememberedLocalMedia.reloadButton': '重新加载',
   'videoPreview.rememberedLocalMedia.dismissTitle': '不再提示此文件',
@@ -298,8 +291,6 @@ export const zhHans: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': '保存图像（不含字幕）',
   'videoPreview.screenshot.copySuccess': '图像已复制到剪贴板。',
   'videoPreview.screenshot.saveSuccess': '图像已保存。',
-  'videoPreview.screenshot.error.tainted':
-    '截图失败：远程视频未发送所需的 CORS 头（浏览器限制，若不配置视频服务器则无法绕过）。请改用本地视频文件。',
   'videoPreview.screenshot.error.generic': '截图失败（剪贴板不可用，或浏览器出错）。',
 
   'timeUnitToggle.time': '时间',
@@ -558,7 +549,8 @@ export const zhHans: Record<StringKey, string> = {
   // --- 波形与时间轴 (WaveformTimeline) ---
   'waveform.error.statusCode': '错误 {status}',
   'waveform.history.adjusted': '已在时间轴上调整（拖放）',
-  'waveform.noVideo': '暂无视频 — 请设置视频链接，或选择本地文件（见上方面板）以生成波形。',
+  'waveform.noVideo':
+    '暂无视频 — 请打开 Kumolys 中的视频，或选择本地文件（视频/音频菜单）以生成波形。',
   'waveform.loading.local': '正在生成波形（本地音频解码）…',
   'waveform.loading.server': '正在生成波形（ffmpeg）…',
   'waveform.error.unavailable': '波形不可用：{error}',

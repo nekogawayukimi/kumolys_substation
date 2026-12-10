@@ -37,6 +37,15 @@ body,
   pointer-events: none;
 }
 
+/* Téléphone : l'état passe sous la barre du haut, à gauche, pour ne pas cacher ⋯. */
+@media (max-width: 640px), (max-height: 520px) and (pointer: coarse) {
+  .kumolys-substation__status {
+    top: 58px;
+    right: auto;
+    left: 10px;
+  }
+}
+
 .kumolys-substation__status--warn {
   background: rgb(160 70 20 / 85%);
 }
