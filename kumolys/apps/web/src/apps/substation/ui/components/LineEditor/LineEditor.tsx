@@ -943,7 +943,7 @@ export function LineEditor({
         <div className="ms-lock-banner">{t('lineEditor.lockBanner', { name: lockedBy })}</div>
       )}
       {/* Disposition de Ligne en cours (Substation 1.1.3, Kumolys 1.0.8, maquette validée par
-          Idriss) : 1re ligne Calque, durées et marges, avec Commentaire et Historique à droite ;
+          Yukimi) : 1re ligne Calque, durées et marges, avec Commentaire et Historique à droite ;
           2e ligne Gras, Italique, Couleur, Alignement, Style, Acteur, Effet et CPS ; le texte en
           dessous, sur toute la largeur. */}
       <div
@@ -1068,7 +1068,7 @@ export function LineEditor({
           <option value="2">{t('lineEditor.alignment.opt2')}</option>
           <option value="3">{t('lineEditor.alignment.opt3')}</option>
         </select>
-        {/* Style, Acteur, Effet et CPS à droite de la rangée (retouche d'Idriss, 08/12/2026). */}
+        {/* Style, Acteur, Effet et CPS à droite de la rangée (retouche de Yukimi, 08/12/2026). */}
         <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           {/* Champ CONTRÔLÉ (Corrigé 14/09/2026, sur demande — « lorsqu'on change l'ordre des
             styles dans le gestionnaire, ne pas mettre un autre style dans le champ des styles de

@@ -1,5 +1,5 @@
 /**
- * Actions raccourcissables de l'éditeur (Kumolys 1.1, demande d'Idriss du 07/12/2026 : tous
+ * Actions raccourcissables de l'éditeur (Kumolys 1.1, demande de Yukimi du 07/12/2026 : tous
  * les raccourcis par défaut de Moetomo ET d'Aegisub, Moetomo prioritaire en cas de conflit,
  * sauf Ctrl+S et F2 qui enregistrent vraiment).
  *

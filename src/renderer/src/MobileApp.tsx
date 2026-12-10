@@ -27,7 +27,7 @@ interface OpenFile {
 let nextId = 1;
 
 /**
- * Kumolys Substation pour Android (maquettes validées par Idriss le 07/12/2026) : accueil avec
+ * Kumolys Substation pour Android (maquettes validées par Yukimi le 07/12/2026) : accueil avec
  * les sources (appareil et instances) et les récents, puis l'éditeur, disposé pour le téléphone
  * ou la tablette par l'éditeur lui-même.
  */

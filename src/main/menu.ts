@@ -241,7 +241,7 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
         },
         { label: tr('Accueil'), accelerator: 'CmdOrCtrl+Shift+H', click: showHome },
         { type: 'separator' },
-        // Ctrl+S et F2 enregistrent vraiment (demande d'Idriss).
+        // Ctrl+S et F2 enregistrent vraiment (demande de Yukimi).
         { label: tr('Enregistrer'), accelerator: 'CmdOrCtrl+S', click: send('save') },
         {
           label: tr('Enregistrer sous…'),

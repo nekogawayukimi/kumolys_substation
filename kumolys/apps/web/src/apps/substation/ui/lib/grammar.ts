@@ -4,7 +4,7 @@ import { apiFetch } from './http';
 import { getLanguage } from './language';
 
 /**
- * Correcteur de Substation (maquettes validées par Idriss le 09/12/2026) : orthographe,
+ * Correcteur de Substation (maquettes validées par Yukimi le 09/12/2026) : orthographe,
  * grammaire, typographie et style, façon Antidote. Le moteur est LanguageTool, sur l'instance
  * (POST /api/v1/substation/grammar) ou dans l'app pour ordinateur (hostServices.grammar).
  *

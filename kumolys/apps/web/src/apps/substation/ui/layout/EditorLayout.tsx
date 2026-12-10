@@ -36,7 +36,7 @@ import {
 } from './presets';
 
 /**
- * Panneaux déplaçables de l'éditeur (Kumolys 1.1, maquettes validées par Idriss le 07/12/2026) :
+ * Panneaux déplaçables de l'éditeur (Kumolys 1.1, maquettes validées par Yukimi le 07/12/2026) :
  * chaque panneau se glisse par son onglet vers un bord d'un autre panneau, en onglet, ou hors de
  * la fenêtre en panneau flottant. Dispositions prêtes, dispositions personnelles synchronisées
  * avec le compte, réinitialisation et verrouillage depuis Affichage › Disposition.

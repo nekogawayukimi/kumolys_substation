@@ -190,7 +190,7 @@ function useLogin(onDone?: () => void) {
   return { form, waiting, waitingScreen };
 }
 
-/** Certificat non reconnu : l'empreinte SHA-256 ne s'affiche qu'avec « Détails » (Idriss). */
+/** Certificat non reconnu : l'empreinte SHA-256 ne s'affiche qu'avec « Détails » (Yukimi). */
 function CertificateDialog({
   host,
   fingerprint,

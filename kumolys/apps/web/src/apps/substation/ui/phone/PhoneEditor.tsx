@@ -10,7 +10,7 @@ import { usePhoneLandscape } from './usePhoneLayout';
 import './phone.css';
 
 /**
- * Substation sur téléphone (maquettes Android validées par Idriss le 07/12/2026) : vidéo et
+ * Substation sur téléphone (maquettes Android validées par Yukimi le 07/12/2026) : vidéo et
  * forme d'onde toujours en haut, lignes en cartes, écran « Ligne N » pour éditer et caler, et
  * mode calage en paysage (vidéo à gauche, grande forme d'onde à droite, « Suivante »).
  * Les mêmes éléments (lecteur, forme d'onde, Ligne en cours) que sur ordinateur sont réutilisés :

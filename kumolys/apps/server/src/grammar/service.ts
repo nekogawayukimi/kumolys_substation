@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * Correcteur de Kumolys Substation (maquettes validées par Idriss le 09/12/2026) : LanguageTool
+ * Correcteur de Kumolys Substation (maquettes validées par Yukimi le 09/12/2026) : LanguageTool
  * (LGPL-2.1+) dans un petit serveur Java local (vendor/grammar), lancé comme processus enfant à
  * la première vérification et arrêté après 10 minutes sans demande. N'écoute que sur 127.0.0.1
  * et exige un jeton tiré au hasard à chaque lancement.

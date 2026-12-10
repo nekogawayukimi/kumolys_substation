@@ -1,5 +1,5 @@
 /**
- * Correcteur de Substation dans l'app (maquettes validées par Idriss le 09/12/2026) :
+ * Correcteur de Substation dans l'app (maquettes validées par Yukimi le 09/12/2026) :
  * LanguageTool livré avec l'app et son Java minimal, hors ligne. Mêmes requêtes et réponses
  * que la route /api/v1/substation/grammar de Kumolys.
  */

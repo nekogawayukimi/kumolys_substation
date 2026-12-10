@@ -1,7 +1,7 @@
 import type { DockviewApi } from 'dockview-react';
 
 /**
- * Panneaux de l'éditeur et dispositions prêtes (Kumolys 1.1, maquettes validées par Idriss le
+ * Panneaux de l'éditeur et dispositions prêtes (Kumolys 1.1, maquettes validées par Yukimi le
  * 07/12/2026). Chaque panneau a un identifiant stable : il sert de clé dans les dispositions
  * enregistrées (compte), dans le menu Affichage › Panneaux et dans la traduction du titre
  * (`layout.panel.<id>`).
@@ -87,7 +87,7 @@ export function applyPreset(api: DockviewApi, preset: PresetId, title: Title): v
       setHeight(api, 'video', Math.round(H * 0.56));
       setWidth(api, 'video', Math.round(W * 0.46));
       // Ligne en cours plus haute que la forme d'onde (qui suit la hauteur de son panneau) :
-      // ses deux rangées de champs et toute la zone de texte restent visibles (Idriss, 1.1.1).
+      // ses deux rangées de champs et toute la zone de texte restent visibles (Yukimi, 1.1.1).
       setHeight(api, 'waveform', Math.max(PANEL_MIN.waveform.height, Math.round(H * 0.56 * 0.4)));
       break;
     }

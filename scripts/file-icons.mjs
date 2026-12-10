@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Icônes des fichiers de sous-titres (piste A validée par Idriss le 2026-12-08) : depuis
+ * Icônes des fichiers de sous-titres (piste A validée par Yukimi le 2026-12-08) : depuis
  * build/file-icons/<ext>.svg, produit build/<ext>.icns (macOS), build/<ext>.ico (Windows) et
  * build/mime-icons/hicolor/<taille>/mimetypes/<type>.png (Linux).
  *
