@@ -335,7 +335,7 @@ export function useRealtimeProject(_shareToken: string) {
     [doc, guard, pushUndoSnapshot],
   );
 
-  /** Média du projet : seulement une vidéo ou un audio choisi dans Kumolys. */
+  /** Lien vidéo du projet : http(s) seulement (le serveur le revérifie avant tout usage). */
   const setVideoUrl = useCallback(
     (videoUrl: string, videoPath?: { space: string; path: string }) => {
       if (!guard()) return;

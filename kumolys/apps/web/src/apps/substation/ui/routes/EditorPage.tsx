@@ -174,7 +174,7 @@ export function EditorPage() {
   // VideoPreview) car trois modules en ont besoin — le menu Fichier (choisir/retirer), la
   // waveform (générée côté client, un lien blob: n'étant pas accessible au serveur pour ffmpeg,
   // voir WaveformTimeline) et les contrôles de lecture (créneau/continu/pause, actifs même sans
-  // média Kumolys partagé sur le projet) — voir §5.3, §5.4, §5.5.
+  // lien externe partagé sur le projet) — voir §5.3, §5.4, §5.5.
   const [localVideo, setLocalVideo] = useState<{
     file: File;
     url: string;
@@ -1340,6 +1340,7 @@ export function EditorPage() {
           playerRef={playerRef}
           onPlayerAttach={onPlayerAttach}
           currentTimeMs={currentTimeMs}
+          onSetVideoUrl={setVideoUrl}
           localVideoUrl={localVideo?.url ?? null}
           localVideoType={localVideo?.type ?? null}
           localVideoFile={localVideo?.file ?? null}

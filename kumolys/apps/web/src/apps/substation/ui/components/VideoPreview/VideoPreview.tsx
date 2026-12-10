@@ -9,8 +9,9 @@ import {
   useState,
 } from 'react';
 import type { MutableRefObject, ReactNode, Ref } from 'react';
-import { MediaPlayer, MediaProvider, isVideoProvider } from '@vidstack/react';
+import { MediaPlayer, MediaProvider, isHLSProvider, isVideoProvider } from '@vidstack/react';
 import type { MediaPlayerInstance, MediaProviderAdapter, AudioMimeType } from '@vidstack/react';
+import Hls from 'hls.js';
 import {
   guessMediaType,
   isAudioName,
@@ -68,6 +69,7 @@ interface Props {
    *  de ce mécanisme). */
   onPlayerAttach?: () => void;
   currentTimeMs: number;
+  onSetVideoUrl: (url: string) => void;
   /** Fichier vidéo local en cours (choisi/retiré depuis le menu Fichier → Import vidéo locale,
    *  voir AppHeader/EditorPage), sous forme d'URL `blob:` déjà créée — VideoPreview n'en est plus
    *  propriétaire depuis le déplacement du sélecteur dans le menu (Déplacé 12/09/2026, §5.3). */
@@ -109,6 +111,10 @@ export interface VideoPreviewHandle {
   refreshSubtitleOverlay: () => void;
 }
 
+function isFileUrl(url: string): boolean {
+  return /^file:\/\//i.test(url.trim());
+}
+
 // Capture d'écran de la vidéo (§5.3, Ajouté 15/09/2026, sur demande : « La fonctionnalité de
 // capture d'écran de la vidéo (selon la résolution réelle de celle-ci et pas son
 // redimensionnement), en faisant un clic-droit sur la vidéo arrêtée... »). Livré d'abord sans
@@ -126,6 +132,13 @@ function buildScreenshotFilename(projectName: string | undefined, currentTimeMs:
   const safeName = (projectName || 'capture').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'capture';
   const timecode = formatAssTime(Math.max(0, currentTimeMs)).replace(/[:.]/g, '-');
   return `${safeName}_${timecode}.png`;
+}
+
+// Distingue le cas "canvas tainted" (lien vidéo distant chargé sans en-têtes CORS appropriés,
+// voir plus bas) d'une autre erreur, pour afficher un message dédié plutôt qu'un message
+// générique dans ce cas précis.
+function isCanvasSecurityError(err: unknown): boolean {
+  return err instanceof DOMException && err.name === 'SecurityError';
 }
 
 // Cadre du lecteur toujours en 16:9 (Décidé 12/09/2026), quel que soit le ratio natif de la
@@ -221,14 +234,21 @@ async function resolveAvailableFonts(
   return withLibrary();
 }
 
-// Lecteur vidéo (§5.3) : basé sur Vidstack (`@vidstack/react`). Deux sources : un média choisi
-// dans Kumolys (partagé avec les co-éditeurs, lu avec les droits de chacun) ou un fichier de
-// l'appareil. L'import par lien externe (lien direct, flux HLS .m3u8) a été retiré, ainsi que
-// `hls.js`.
-// **Fichier vidéo local (Ajouté 12/09/2026)** : le menu Vidéo/Audio → Import vidéo locale
-// propose de choisir un fichier depuis l'appareil (URL `blob:`, valable uniquement dans cet
+// Lecteur vidéo (§5.3) : basé sur Vidstack (`@vidstack/react`) — source externe uniquement (lien
+// direct ou flux HLS .m3u8), pas d'upload serveur (voir docs/CAHIER_DES_CHARGES.md §9
+// "Hébergement vidéo"). Vidstack détecte automatiquement le type de flux à partir de l'URL et
+// choisit le lecteur natif ou `hls.js` en conséquence. `hls.js` est ici installé en dépendance
+// locale du projet et fourni explicitement à Vidstack via `onProviderChange` (voir
+// `handleProviderChange` ci-dessous) plutôt que de laisser Vidstack le charger dynamiquement
+// depuis un CDN public à l'exécution dans le navigateur des utilisateurs — évite une dépendance
+// réseau externe non maîtrisée pour un logiciel auto-hébergé.
+// **Fichier vidéo local (Ajouté 12/09/2026, choix/retrait déplacés dans le menu Fichier le même
+// jour)** : les navigateurs refusent systématiquement de charger un chemin `file://` depuis une
+// page web (message « Not allowed to load local resource »), donc un tel lien saisi via le menu
+// Fichier → Import vidéo distante ne fonctionnera jamais. Le menu Fichier → Import vidéo locale
+// propose à la place de choisir un fichier depuis l'appareil (URL `blob:`, valable uniquement dans cet
 // onglet/navigateur — le fichier n'est ni envoyé au serveur ni synchronisé aux autres
-// collaborateurs, contrairement au média Kumolys du projet, qui lui est partagé). Chaque
+// collaborateurs, contrairement au lien externe du projet, qui lui est partagé). Chaque
 // collaborateur souhaitant utiliser un fichier local doit donc charger sa propre copie. L'état
 // (URL blob + type MIME, voir apps/web/src/lib/localVideo.ts) vit dans EditorPage, qui pilote à
 // la fois ce menu, VideoPreview (lecture) et WaveformTimeline (waveform générée côté client).
@@ -267,6 +287,7 @@ function VideoPreviewImpl(
     playerRef,
     onPlayerAttach,
     currentTimeMs,
+    onSetVideoUrl,
     localVideoUrl,
     localVideoType,
     localVideoFile = null,
@@ -337,8 +358,9 @@ function VideoPreviewImpl(
   const [assRenderFailed, setAssRenderFailed] = useState(false);
   // Kumolys : une vidéo choisie dans Fichiers est lue directement (même origine, par morceaux).
   const kumolysMedia = parseKumolysMedia(project?.videoUrl);
-  // Seule source partagée : un média choisi dans Kumolys (l'import par lien externe a été retiré).
-  const sharedVideoUrl = kumolysMedia ? kumolysContentUrl(kumolysMedia.id) : '';
+  const sharedVideoUrl = kumolysMedia
+    ? kumolysContentUrl(kumolysMedia.id)
+    : (project?.videoUrl ?? '');
   // Capture d'écran (§5.3, Ajouté 15/09/2026) : position du menu contextuel (clic droit sur la
   // vidéo à l'arrêt uniquement, voir plus bas) — même principe que le menu contextuel de la
   // grille (SubtitleGrid.tsx), y compris le recalage via clampMenuPosition pour ne jamais
@@ -381,9 +403,13 @@ function VideoPreviewImpl(
     return { width: Math.floor(w), height: Math.floor(h) };
   }, [containerSize]);
 
+  const sharedIsFileUrl = isFileUrl(sharedVideoUrl);
   // Le fichier local choisi via le menu Vidéo/Audio a priorité (il n'a de sens que dans ce
-  // navigateur) ; sinon on retombe sur le média Kumolys partagé du projet. Le type MIME est
-  // fourni explicitement (voir guessLocalVideoType/guessLocalAudioType et guessMediaType).
+  // navigateur) ; sinon on retombe sur le lien externe partagé du projet — sauf s'il s'agit d'un
+  // chemin `file://`, qu'aucun navigateur ne charge depuis une page web (voir message d'erreur
+  // ci-dessous). Pour un fichier local, le type MIME est fourni explicitement (voir
+  // guessLocalVideoType/guessLocalAudioType) ; pour le lien partagé, une simple chaîne suffit —
+  // Vidstack déduit le type depuis son extension.
   // Audio local (Ajouté 15/09/2026, §10) : mutuellement exclusif avec la vidéo locale (voir
   // EditorPage.tsx), donc prioritaire par construction ici plutôt que par un choix arbitraire —
   // au plus l'un des deux est jamais défini en pratique. Vidstack determine tout seul, à partir
@@ -393,7 +419,10 @@ function VideoPreviewImpl(
   const isAudioOnly =
     Boolean(localAudioUrl) ||
     (!localVideoUrl && Boolean(kumolysMedia) && isAudioName(kumolysMedia?.name ?? ''));
-  const hasMedia = Boolean(localAudioUrl) || Boolean(localVideoUrl) || Boolean(sharedVideoUrl);
+  const hasMedia =
+    Boolean(localAudioUrl) ||
+    Boolean(localVideoUrl) ||
+    (Boolean(sharedVideoUrl) && !sharedIsFileUrl);
   // `as AudioMimeType` (Ajouté 15/09/2026) : le type Vidstack `AudioMimeType` officiel est plus
   // étroit que `LocalAudioMimeType` (ex. il ne connaît ni `audio/wav` ni `audio/mp4`/`audio/aac`,
   // pourtant bien lus nativement par tout navigateur via l'élément <audio>) — la valeur RÉELLE
@@ -485,6 +514,9 @@ function VideoPreviewImpl(
   }, [videoEl, isAudioOnly, readableFailed]);
 
   const handleProviderChange = useCallback((provider: MediaProviderAdapter | null) => {
+    if (isHLSProvider(provider)) {
+      provider.library = Hls;
+    }
     // Récupère le véritable élément <video> du DOM (Vidstack l'expose sur tout provider basé
     // vidéo — natif, HLS, DASH...) pour y attacher JASSUB ci-dessous. `null` quand il n'y a
     // (plus) de provider vidéo (voir le nettoyage de l'effet de création de JASSUB plus bas).
@@ -835,6 +867,10 @@ function VideoPreviewImpl(
         return;
       }
       try {
+        // Lien externe (§9) chargé sans en-têtes CORS appropriés : le canvas devient "tainted"
+        // (origine non homogène), et toBlob ci-dessous lève alors un SecurityError — voir
+        // isCanvasSecurityError, utilisé par les deux gestionnaires ci-dessous pour distinguer ce
+        // cas précis d'une autre erreur et afficher un message dédié.
         ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
         canvas.toBlob((blob) => {
           if (blob) resolve(blob);
@@ -857,7 +893,11 @@ function VideoPreviewImpl(
       showToast(t('videoPreview.screenshot.copySuccess'));
     } catch (err) {
       console.error("[VideoPreview] Capture d'ecran (copie) echouee :", err);
-      showToast(t('videoPreview.screenshot.error.generic'));
+      showToast(
+        isCanvasSecurityError(err)
+          ? t('videoPreview.screenshot.error.tainted')
+          : t('videoPreview.screenshot.error.generic'),
+      );
     }
   }, [captureNativeFrameBlob, showToast, t]);
 
@@ -869,7 +909,11 @@ function VideoPreviewImpl(
       showToast(t('videoPreview.screenshot.saveSuccess'));
     } catch (err) {
       console.error("[VideoPreview] Capture d'ecran (enregistrement) echouee :", err);
-      showToast(t('videoPreview.screenshot.error.generic'));
+      showToast(
+        isCanvasSecurityError(err)
+          ? t('videoPreview.screenshot.error.tainted')
+          : t('videoPreview.screenshot.error.generic'),
+      );
     }
   }, [captureNativeFrameBlob, showToast, t, project?.name, currentTimeMs]);
 
@@ -1093,7 +1137,16 @@ function VideoPreviewImpl(
         )}
         {!hasMedia && !missingProjectVideo && (
           <div style={{ display: 'grid', gap: 8, width: '100%', maxWidth: 320 }}>
-            <span>{t('videoPreview.noVideo')}</span>
+            {sharedIsFileUrl && (
+              <span style={{ color: '#f88' }}>
+                {t('videoPreview.localFileWarning.text', { url: sharedVideoUrl })}{' '}
+                <button type="button" onClick={() => onSetVideoUrl('')} style={{ fontSize: 12 }}>
+                  {t('videoPreview.localFileWarning.clearLink')}
+                </button>
+                .
+              </span>
+            )}
+            {!sharedIsFileUrl && <span>{t('videoPreview.noVideo')}</span>}
             {/* Proposition de rechargement du fichier local mémorisé pour ce projet (§9, Ajouté
                 21/09/2026, sur demande) — voir le commentaire sur `rememberedLocalMediaName` dans
                 les Props ci-dessus. Un clic sur « Recharger » ouvre le sélecteur de fichier dédié

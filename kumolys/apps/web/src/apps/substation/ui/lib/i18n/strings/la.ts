@@ -82,6 +82,9 @@ export const la: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
+  'waveform.remote.unsupported':
+    'No waveform for an external link: open the video from Kumolys or from this device',
+  'menu.video.importRemote': 'Importare Pelliculam Longinquam',
   'menu.video.close': 'Claudere Pelliculam/Sonum',
   'menu.video.exportKeyframes': 'Exportare Keyframes',
   'menu.video.importKeyframes': 'Importare Fasciculum Keyframes',
@@ -119,6 +122,8 @@ export const la: Record<StringKey, string> = {
   'appHeader.about': 'De Programmate',
   'appHeader.prompt.renameAuthor':
     'Nomen quod pro emendationibus tuis monstrabitur (in historia, in praesentia temporis realis):',
+  'appHeader.prompt.importVideoUrl':
+    'Vinculum pelliculae (nexus directus .mp4/.mkv/… vel fluxus HLS .m3u8):',
   'appHeader.prompt.renameProject': 'Novum nomen incepti:',
   'appHeader.confirm.importReplace':
     'Si « {file} » importabis, lineae (et formae, si formatus eas praebet) incepti actualis substituentur. Pergere?',
@@ -302,8 +307,11 @@ export const la: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'Lineam Delere',
 
   // --- Lector pelliculae (VideoPreview) ---
+  'videoPreview.localFileWarning.text':
+    'Vinculum pelliculae incepti (« {url} ») semita fasciculi localis est (file://): latores interretiales paginis vetant ne directe accedant. Utere indice Fasciculus → Importare Pelliculam Localem ut fasciculum ex instrumento tuo eligas (soli tibi visibilem), vel',
+  'videoPreview.localFileWarning.clearLink': 'hoc vinculum dele',
   'videoPreview.noVideo':
-    'Nulla pellicula. Index Pellicula/Sonus → Open a video from Kumolys vel Importare Pelliculam Localem',
+    'Nulla pellicula. Index Fasciculus → Importare Pelliculam Longinquam (nexus directus vel fluxus HLS .m3u8) vel Importare Pelliculam Localem',
   'videoPreview.rememberedLocalMedia.text':
     'Fasciculus localis antea pro hoc consilio usus: «{name}».',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Denuo Onerare',
@@ -315,6 +323,8 @@ export const la: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Imaginem serva (sine subtitulis)',
   'videoPreview.screenshot.copySuccess': 'Imago in latibulum transcripta est.',
   'videoPreview.screenshot.saveSuccess': 'Imago servata est.',
+  'videoPreview.screenshot.error.tainted':
+    'Captura non successit: pellicula remota capita CORS necessaria non mittit (limitatio navigatri, nulla effugia sine moderatore videonis configurato). Plica videonis locali potius conare.',
   'videoPreview.screenshot.error.generic':
     'Captura imaginis non successit (latibulum non praesto, aut error navigatri).',
 
@@ -578,7 +588,7 @@ export const la: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Error {status}',
   'waveform.history.adjusted': 'In linea temporis aptatum (trahere et ponere)',
   'waveform.noVideo':
-    'Nulla pellicula — pelliculam ex Kumolys aperi vel fasciculum localem elige (index Pellicula/Sonus) ut unda sonora generetur.',
+    'Nulla pellicula — vinculum pelliculae define vel fasciculum localem elige (tabula supra) ut unda sonora generetur.',
   'waveform.loading.local': 'Unda sonora generatur (decodatio audio localis)…',
   'waveform.loading.server': 'Unda sonora generatur (ffmpeg)…',
   'waveform.error.unavailable': 'Unda sonora non suppetit: {error}',

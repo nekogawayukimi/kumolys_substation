@@ -1,8 +1,8 @@
 // Fichier audio local (§5.3/§10, Ajouté 15/09/2026, sur demande) : miroir de localVideo.ts pour
 // un import AUDIO SEUL depuis le menu Vidéo/Audio → Importer un fichier audio — permet d'écouter
 // la piste et de voir sa waveform (§5.5) sans fichier vidéo. Un seul média local actif à la fois
-// dans VideoPreview (voir EditorPage.tsx : choisir l'un retire l'autre, comme pour la
-// vidéo locale déjà en place) ; sans calque vidéo sur lequel superposer le rendu ASS stylé
+// dans VideoPreview (voir EditorPage.tsx : choisir l'un retire l'autre, comme pour le
+// vidéo/distant déjà en place) ; sans calque vidéo sur lequel superposer le rendu ASS stylé
 // (JASSUB), les sous-titres actifs sont affichés en texte brut par-dessus le lecteur audio à la
 // place — voir le commentaire sur `isAudioOnly` dans VideoPreview.tsx.
 

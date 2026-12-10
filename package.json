@@ -33,6 +33,7 @@
     "@capacitor/core": "^9.1.1",
     "@vidstack/react": "^1.15.7",
     "dockview-react": "^8.11.1",
+    "hls.js": "^1.7.5",
     "jassub": "^2.5.38",
     "mediabunny": "^1.66.5",
     "onnxruntime-node": "^1.31.1",

@@ -47,6 +47,9 @@ export const cs: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
+  'waveform.remote.unsupported':
+    'No waveform for an external link: open the video from Kumolys or from this device',
+  'menu.video.importRemote': 'Import vzdáleného videa',
   'menu.video.close': 'Zavřít video/audio',
   'menu.video.exportKeyframes': 'Exportovat klíčové snímky',
   'menu.video.importKeyframes': 'Importovat soubor klíčových snímků',
@@ -79,6 +82,7 @@ export const cs: Record<StringKey, string> = {
   'appHeader.about': 'O aplikaci',
   'appHeader.prompt.renameAuthor':
     'Zobrazované jméno pro vaše úpravy (historie, přítomnost v reálném čase):',
+  'appHeader.prompt.importVideoUrl': 'URL videa (přímý odkaz .mp4/.mkv/… nebo HLS stream .m3u8):',
   'appHeader.prompt.renameProject': 'Nový název projektu:',
   'appHeader.confirm.importReplace':
     'Import „{file}“ nahradí řádky (a styly, pokud je formát obsahuje) aktuálního projektu. Pokračovat?',
@@ -245,8 +249,11 @@ export const cs: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.mergeConcatenate': 'Sloučit (spojit všechny texty)',
   'subtitleGrid.contextMenu.deleteSelectionCount': 'Smazat výběr ({count})',
   'subtitleGrid.contextMenu.deleteLine': 'Smazat řádek',
+  'videoPreview.localFileWarning.text':
+    'Odkaz na video v projektu („{url}“) je cesta k místnímu souboru (file://): prohlížeče nedovolují webovým stránkám k němu přímo přistupovat. Použijte menu Soubor → Import místního videa a vyberte soubor ze svého zařízení (viditelné pouze vámi), nebo',
+  'videoPreview.localFileWarning.clearLink': 'smažte tento odkaz',
   'videoPreview.noVideo':
-    'Žádné video. Menu Video/Audio → Open a video from Kumolys nebo Import místního videa',
+    'Žádné video. Menu Soubor → Import vzdáleného videa (přímý odkaz nebo HLS stream .m3u8) nebo Import místního videa',
   'videoPreview.rememberedLocalMedia.text':
     'Dříve použitý místní soubor pro tento projekt: „{name}“.',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Znovu načíst',
@@ -255,6 +262,8 @@ export const cs: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Uložit obrázek (bez titulků)',
   'videoPreview.screenshot.copySuccess': 'Obrázek zkopírován do schránky.',
   'videoPreview.screenshot.saveSuccess': 'Obrázek uložen.',
+  'videoPreview.screenshot.error.tainted':
+    'Zachycení se nezdařilo: vzdálené video neodesílá potřebné hlavičky CORS (omezení prohlížeče, bez nastavení video serveru jej nelze obejít). Zkuste místo toho místní video soubor.',
   'videoPreview.screenshot.error.generic':
     'Snímek obrazovky se nezdařil (schránka není k dispozici, nebo chyba prohlížeče).',
   'timeUnitToggle.time': 'Čas',
@@ -513,7 +522,7 @@ export const cs: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Chyba {status}',
   'waveform.history.adjusted': 'Upraveno na časové ose (přetažením)',
   'waveform.noVideo':
-    'Žádné video — otevřete video z Kumolys nebo vyberte místní soubor (menu Video/Audio) pro vygenerování vlnového průběhu.',
+    'Žádné video — nastavte odkaz na video nebo vyberte místní soubor (panel výše) pro vygenerování vlnového průběhu.',
   'waveform.loading.local': 'Generování vlnového průběhu probíhá (místní dekódování zvuku)…',
   'waveform.loading.server': 'Generování vlnového průběhu probíhá (ffmpeg)…',
   'waveform.error.unavailable': 'Vlnový průběh není dostupný: {error}',

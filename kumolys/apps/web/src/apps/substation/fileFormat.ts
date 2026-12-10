@@ -20,7 +20,6 @@ import {
   serializeXml,
 } from '@kumolys/subtitle-formats';
 import type { ProjectMeta } from './projectDoc';
-import { isAllowedVideoUrl } from './videoUrl';
 
 /** Clé de l'en-tête ASS où le lien vidéo du projet est gardé dans le fichier. */
 export const VIDEO_URL_KEY = 'Video URL';
@@ -85,7 +84,7 @@ export function parseFile(fileName: string, content: string): ParsedFile {
     lines: renumberLines(parsed.lines),
     name,
     ...(parsed.fonts?.length ? { fonts: parsed.fonts } : {}),
-    ...(videoUrl && isAllowedVideoUrl(videoUrl) ? { videoUrl } : {}),
+    ...(videoUrl ? { videoUrl } : {}),
     ...(parsed.project?.length ? { assProject: parsed.project } : {}),
     ...(assActiveLineId ? { assActiveLineId } : {}),
   };

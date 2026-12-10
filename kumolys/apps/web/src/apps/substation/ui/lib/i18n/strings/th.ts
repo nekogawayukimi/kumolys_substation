@@ -76,6 +76,9 @@ export const th: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
+  'waveform.remote.unsupported':
+    'No waveform for an external link: open the video from Kumolys or from this device',
+  'menu.video.importRemote': 'นำเข้าวิดีโอจากลิงก์',
   'menu.video.close': 'ปิดวิดีโอ/เสียง',
   'menu.video.exportKeyframes': 'ส่งออกคีย์เฟรม',
   'menu.video.importKeyframes': 'นำเข้าไฟล์คีย์เฟรม',
@@ -112,6 +115,7 @@ export const th: Record<StringKey, string> = {
 
   'appHeader.about': 'เกี่ยวกับ',
   'appHeader.prompt.renameAuthor': 'ชื่อที่แสดงสำหรับการแก้ไขของคุณ (ประวัติ, สถานะออนไลน์แบบเรียลไทม์):',
+  'appHeader.prompt.importVideoUrl': 'URL ของวิดีโอ (ลิงก์ตรงไปยัง .mp4/.mkv/… หรือสตรีม HLS .m3u8):',
   'appHeader.prompt.renameProject': 'ชื่อใหม่ของโปรเจกต์:',
   'appHeader.confirm.importReplace':
     'การนำเข้า « {file} » จะแทนที่บรรทัด (และสไตล์ ถ้ารูปแบบไฟล์มีข้อมูลนี้) ของโปรเจกต์ปัจจุบัน ดำเนินการต่อหรือไม่?',
@@ -289,7 +293,11 @@ export const th: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'ลบบรรทัด',
 
   // --- Lecteur vidéo (VideoPreview) ---
-  'videoPreview.noVideo': 'ไม่มีวิดีโอ เมนู วิดีโอ/เสียง → Open a video from Kumolys หรือ นำเข้าวิดีโอในเครื่อง',
+  'videoPreview.localFileWarning.text':
+    'ลิงก์วิดีโอของโปรเจกต์ (« {url} ») เป็นเส้นทางไฟล์ในเครื่อง (file://) เบราว์เซอร์ไม่อนุญาตให้เว็บเพจเข้าถึงไฟล์เหล่านี้โดยตรง ใช้เมนู ไฟล์ → นำเข้าวิดีโอในเครื่อง เพื่อเลือกไฟล์จากอุปกรณ์ของคุณ (มองเห็นได้เฉพาะคุณเท่านั้น) หรือ',
+  'videoPreview.localFileWarning.clearLink': 'ลบลิงก์นี้',
+  'videoPreview.noVideo':
+    'ไม่มีวิดีโอ เมนู ไฟล์ → นำเข้าวิดีโอจากลิงก์ (ลิงก์ตรงหรือสตรีม HLS .m3u8) หรือ นำเข้าวิดีโอในเครื่อง',
   'videoPreview.rememberedLocalMedia.text': 'ไฟล์ในเครื่องที่เคยใช้กับโปรเจกต์นี้ก่อนหน้านี้: "{name}"',
   'videoPreview.rememberedLocalMedia.reloadButton': 'โหลดใหม่',
   'videoPreview.rememberedLocalMedia.dismissTitle': 'ไม่ต้องแนะนำไฟล์นี้อีก',
@@ -299,6 +307,8 @@ export const th: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'บันทึกภาพ (ไม่มีคำบรรยาย)',
   'videoPreview.screenshot.copySuccess': 'คัดลอกภาพไปยังคลิปบอร์ดแล้ว',
   'videoPreview.screenshot.saveSuccess': 'บันทึกภาพแล้ว',
+  'videoPreview.screenshot.error.tainted':
+    'การจับภาพล้มเหลว: วิดีโอระยะไกลไม่ได้ส่งส่วนหัว CORS ที่จำเป็น (ข้อจำกัดของเบราว์เซอร์ ไม่มีทางเลี่ยงได้หากไม่ตั้งค่าเซิร์ฟเวอร์วิดีโอ) โปรดลองใช้ไฟล์วิดีโอในเครื่องแทน',
   'videoPreview.screenshot.error.generic':
     'จับภาพหน้าจอล้มเหลว (คลิปบอร์ดใช้งานไม่ได้ หรือเกิดข้อผิดพลาดของเบราว์เซอร์)',
 
@@ -561,8 +571,7 @@ export const th: Record<StringKey, string> = {
   // --- Waveform + timeline (WaveformTimeline) ---
   'waveform.error.statusCode': 'ข้อผิดพลาด {status}',
   'waveform.history.adjusted': 'ปรับบนไทม์ไลน์ (ลากแล้ววาง)',
-  'waveform.noVideo':
-    'ไม่มีวิดีโอ — เปิดวิดีโอจาก Kumolys หรือเลือกไฟล์ในเครื่อง (เมนู วิดีโอ/เสียง) เพื่อสร้างคลื่นเสียง',
+  'waveform.noVideo': 'ไม่มีวิดีโอ — กำหนดลิงก์วิดีโอหรือเลือกไฟล์ในเครื่อง (แผงด้านบน) เพื่อสร้างคลื่นเสียง',
   'waveform.loading.local': 'กำลังสร้างคลื่นเสียง (ถอดรหัสเสียงในเครื่อง)…',
   'waveform.loading.server': 'กำลังสร้างคลื่นเสียง (ffmpeg)…',
   'waveform.error.unavailable': 'คลื่นเสียงไม่พร้อมใช้งาน: {error}',

@@ -787,10 +787,11 @@ export function WaveformTimeline({
           {t('waveform.error.unavailable', { error })}
         </div>
       );
-    if (!media) return <div className="ms-waveform-status">{t('waveform.noVideo')}</div>;
+    if (!videoUrl && !media)
+      return <div className="ms-waveform-status">{t('waveform.noVideo')}</div>;
     return (
       <div className="ms-waveform-status">
-        {localMediaFile ? t('waveform.loading.local') : t('waveform.loading.server')}
+        {media ? t('waveform.loading.local') : t('waveform.remote.unsupported')}
       </div>
     );
   }

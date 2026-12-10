@@ -54,6 +54,9 @@ export const en: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
+  'waveform.remote.unsupported':
+    'No waveform for an external link: open the video from Kumolys or from this device',
+  'menu.video.importRemote': 'Import remote video',
   'menu.video.close': 'Close video/audio',
   'menu.video.exportKeyframes': 'Export keyframes',
   'menu.video.importKeyframes': 'Import keyframes file',
@@ -90,6 +93,7 @@ export const en: Record<StringKey, string> = {
 
   'appHeader.about': 'About',
   'appHeader.prompt.renameAuthor': 'Display name for your edits (history, live presence):',
+  'appHeader.prompt.importVideoUrl': 'Video URL (direct .mp4/.mkv/… link or HLS .m3u8 stream):',
   'appHeader.prompt.renameProject': 'New project name:',
   'appHeader.confirm.importReplace':
     'Importing "{file}" will replace the lines (and styles, if the format provides any) of the current project. Continue?',
@@ -268,8 +272,11 @@ export const en: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'Delete line',
 
   // --- Video player (VideoPreview) ---
+  'videoPreview.localFileWarning.text':
+    'The project\'s video link ("{url}") is a local file path (file://): browsers do not allow web pages to access it directly. Use File → Import local video to choose the file from your device (visible only to you), or',
+  'videoPreview.localFileWarning.clearLink': 'clear this link',
   'videoPreview.noVideo':
-    'No video. Video/Audio menu → Open a video from Kumolys or Import local video',
+    'No video. File menu → Import remote video (direct link or HLS .m3u8 stream) or Import local video',
   'videoPreview.rememberedLocalMedia.text':
     'Local file previously used for this project: “{name}”.',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Reload',
@@ -280,6 +287,8 @@ export const en: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Save image (without subtitles)',
   'videoPreview.screenshot.copySuccess': 'Image copied to clipboard.',
   'videoPreview.screenshot.saveSuccess': 'Image saved.',
+  'videoPreview.screenshot.error.tainted':
+    "Capture failed: the remote video doesn't send the required CORS headers (a browser limitation, with no workaround short of configuring the video server). Try a local video file instead.",
   'videoPreview.screenshot.error.generic':
     'The screenshot failed (clipboard unavailable, or a browser error).',
 
@@ -543,7 +552,7 @@ export const en: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Error {status}',
   'waveform.history.adjusted': 'Adjusted on the timeline (drag & drop)',
   'waveform.noVideo':
-    'No video — open a video from Kumolys or choose a local file (Video/Audio menu) to generate the waveform.',
+    'No video — set a video link or choose a local file (panel above) to generate the waveform.',
   'waveform.loading.local': 'Generating waveform (local audio decoding)…',
   'waveform.loading.server': 'Generating waveform (ffmpeg)…',
   'waveform.error.unavailable': 'Waveform unavailable: {error}',
