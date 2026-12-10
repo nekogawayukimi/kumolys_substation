@@ -72,8 +72,8 @@ interface Props {
   project?: SubtitleProject | null;
   onImportFile?: (filename: string, content: string) => void;
   onExport?: (format: SubtitleFormat) => void;
-  /** Définit le lien vidéo externe du projet (§5.3) — absent sur l'accueil. Une chaîne vide
-   *  ferme la vidéo distante (voir `closeVideo` dans le menu Vidéo/Audio, Ajouté 14/09/2026). */
+  /** Définit le média Kumolys partagé du projet (§5.3) — absent sur l'accueil. Une chaîne vide
+   *  le ferme (voir `closeVideo` dans le menu Vidéo/Audio, Ajouté 14/09/2026). */
   onSetVideoUrl?: (url: string, path?: { space: string; path: string }) => void;
   /** Renomme le projet (§5.1) — absent sur l'accueil. */
   onRenameProject?: (name: string) => void;
@@ -89,8 +89,8 @@ interface Props {
   /** Retire le fichier vidéo local en cours — absent sur l'accueil. */
   onClearLocalVideo?: () => void;
   /** Utilisé par le menu Vidéo/Audio (Modifié 14/09/2026) : active « Fermer la vidéo » quand une
-   *  vidéo locale est chargée (voir aussi `project?.videoUrl`, qui active la même entrée pour la
-   *  vidéo distante — l'action ferme les deux sources actives, quelles qu'elles soient). */
+   *  vidéo locale est chargée (voir aussi `project?.videoUrl`, qui active la même entrée pour le
+   *  média Kumolys — l'action ferme les deux sources actives, quelles qu'elles soient). */
   hasLocalVideo?: boolean;
   /** Fichier audio local choisi (menu Vidéo/Audio → Importer un fichier audio, Ajouté
    *  15/09/2026, sur demande, §10) — absent sur l'accueil. Mutuellement exclusif avec la vidéo
@@ -312,14 +312,9 @@ export function AppHeader({
     return () => document.removeEventListener('ms:language-changed', onLanguageChanged);
   }, []);
 
-  function importVideo() {
-    const next = window.prompt(t('appHeader.prompt.importVideoUrl'), project?.videoUrl ?? '');
-    if (next !== null && next.trim() && onSetVideoUrl) onSetVideoUrl(next.trim());
-  }
-
   // Ferme la source vidéo active, quelle qu'elle soit (menu Vidéo/Audio → Fermer la vidéo,
   // Ajouté 14/09/2026, sur demande — réponse à la question de portée : « Ferme la source
-  // active, quelle qu'elle soit »). Locale et distante peuvent être actives en même temps ;
+  // active, quelle qu'elle soit »). Locale et Kumolys peuvent être actives en même temps ;
   // les deux sont fermées le cas échéant.
   function closeVideo() {
     if (hasLocalVideo) onClearLocalVideo?.();
@@ -487,8 +482,8 @@ export function AppHeader({
     ],
   };
 
-  // Menu Fichier : Import vidéo locale/distante en ont été retirés (Retiré 14/09/2026, sur
-  // demande) — ils vivent désormais dans le nouveau menu Vidéo/Audio ci-dessous, entre Affichage
+  // Menu Fichier : l'import vidéo locale en a été retiré (Retiré 14/09/2026, sur demande) — il
+  // vit désormais dans le nouveau menu Vidéo/Audio ci-dessous, entre Affichage
   // et Boîte à outils.
   const fileMenu: MenuDef = {
     label: t('menu.file.label'),
@@ -730,15 +725,15 @@ export function AppHeader({
 
   // Menu Vidéo/Audio (Créé 14/09/2026, sur demande, entre Affichage et Boîte à outils) :
   // regroupe ce qui concerne la source vidéo du panneau de prévisualisation, auparavant réparti
-  // dans le menu Fichier (« Import vidéo locale » en sous-menu avec Charger/Retirer, « Import
-  // vidéo distante » à plat). « Import vidéo locale » est ici aplati (un seul clic déclenche le
+  // dans le menu Fichier (« Import vidéo locale » en sous-menu avec Charger/Retirer). L'import
+  // par lien externe (lien direct, flux HLS .m3u8) a été retiré. « Import vidéo locale » est ici aplati (un seul clic déclenche le
   // choix de fichier, comme le faisait « Charger » dans l'ancien sous-menu) ; le retrait du
   // fichier local est désormais couvert par « Fermer la vidéo » ci-dessous, qui ferme la source
   // active quelle qu'elle soit. Volontairement absent des pages de connexion/accueil (`minimal`,
   // voir la construction de `menus` plus bas) — sur demande : « Vidéo/Audio ne sera pas visible
   // sur les pages de login et d'accueil (peu pertinent de l'avoir ailleurs qu'au sein d'un
   // projet) ».
-  // Une source active (locale ou distante, vidéo ou audio) active l'export/import de keyframes
+  // Une source active (locale ou Kumolys, vidéo ou audio) active l'export/import de keyframes
   // et « Fermer la vidéo » ci-dessous (Ajouté 15/09/2026, §10) : ces deux nouvelles actions n'ont
   // de sens que si une waveform (donc potentiellement des repères keyframes) est effectivement
   // affichée dans WaveformTimeline.
@@ -767,7 +762,6 @@ export function AppHeader({
         onSelect: () => setKumolysPickerOpen(true),
         disabled: !onSetVideoUrl,
       },
-      { label: t('menu.video.importRemote'), onSelect: importVideo, disabled: !onSetVideoUrl },
       { label: t('menu.video.close'), onSelect: closeVideo, disabled: !hasAnyVideoSource },
       // Export/import de fichier de keyframes (§5.5/§10, Ajouté 15/09/2026, sur demande) —
       // DISTINCT de la détection automatique déjà existante (purement interne/indicative,

@@ -12,6 +12,7 @@ import { jsmydata } from './jsmydata';
 import { mail } from './mail';
 import { markdown } from './markdown';
 import { media } from './media';
+import { mfa } from './mfa';
 import { nginx } from './nginx';
 import { octozip } from './octozip';
 import { pim } from './pim';
@@ -19,6 +20,7 @@ import { screens } from './screens';
 import { settings } from './settings';
 import { substation } from './substation';
 import { torrent } from './torrent';
+import { terminal } from './terminal';
 import type { Table } from './table';
 
 /** Textes que plusieurs apps partagent (Enregistrer, Hors ligne…). */
@@ -42,9 +44,11 @@ export const APP_TABLES: Record<string, Table> = {
   'apps/mail': mail,
   'apps/markdown': markdown,
   'apps/media': media,
+  mfa,
   'apps/nginx': nginx,
   'apps/octozip': octozip,
   'apps/pim': pim,
+  'apps/terminal': terminal,
   desktop: screens,
   login: screens,
   setup: screens,

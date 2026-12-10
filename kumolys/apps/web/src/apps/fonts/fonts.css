@@ -1418,3 +1418,69 @@
   align-items: center;
   align-self: stretch;
 }
+
+/* ---- Téléphone : bibliothèque, liste et fiche, une page à la fois. */
+
+.kfont.is-phone .kfont-side {
+  display: none;
+}
+
+.kfont.is-phone.phone-side .kfont-side {
+  display: flex;
+  flex: 1;
+  padding: 10px 12px;
+  border: 0;
+}
+
+.kfont.is-phone.phone-side .kfont-main {
+  display: none;
+}
+
+.kfont.is-phone .kfont-nav {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.kfont.is-phone .kfont-main {
+  padding: 10px 12px;
+}
+
+.kfont.is-phone .kfont-toolbar {
+  flex-wrap: wrap;
+}
+
+.kfont.is-phone .kfont-toolbar h2 {
+  flex: 1 0 100%;
+  font-size: 22px;
+}
+
+.kfont.is-phone .kfont-search {
+  flex: 1 0 100%;
+  max-width: none;
+  font-size: 16px;
+}
+
+.kfont.is-phone .kfont-toolbar .kfont-btn--primary {
+  margin-left: auto;
+}
+
+.kfont.is-phone .kfont-samplebar {
+  flex-wrap: wrap;
+}
+
+.kfont.is-phone .kfont-samplebar .kfont-input {
+  flex: 1 0 100%;
+  font-size: 16px;
+}
+
+.kfont.is-phone .kfont-detail {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  border: 0;
+}
+
+.kfont.is-phone.has-detail .kfont-detail {
+  display: block;
+}

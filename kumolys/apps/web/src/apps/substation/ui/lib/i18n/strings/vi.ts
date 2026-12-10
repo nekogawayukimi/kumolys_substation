@@ -73,9 +73,6 @@ export const vi: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Nhập video từ xa',
   'menu.video.close': 'Đóng video/âm thanh',
   'menu.video.exportKeyframes': 'Xuất keyframe',
   'menu.video.importKeyframes': 'Nhập tệp keyframe',
@@ -113,8 +110,6 @@ export const vi: Record<StringKey, string> = {
   'appHeader.about': 'Giới thiệu',
   'appHeader.prompt.renameAuthor':
     'Tên hiển thị cho các thay đổi của bạn (lịch sử, hiện diện thời gian thực):',
-  'appHeader.prompt.importVideoUrl':
-    'URL video (liên kết trực tiếp .mp4/.mkv/… hoặc luồng HLS .m3u8):',
   'appHeader.prompt.renameProject': 'Tên dự án mới:',
   'appHeader.confirm.importReplace':
     'Nhập « {file} » sẽ thay thế các dòng (và kiểu dáng, nếu định dạng cung cấp) của dự án hiện tại. Tiếp tục?',
@@ -298,11 +293,8 @@ export const vi: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'Xóa dòng',
 
   // --- Lecteur vidéo (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    'Liên kết video của dự án (« {url} ») là đường dẫn tệp cục bộ (file://): trình duyệt không cho phép trang web truy cập trực tiếp vào đó. Hãy dùng menu Tệp → Nhập video cục bộ để chọn tệp từ thiết bị của bạn (chỉ mình bạn thấy được), hoặc',
-  'videoPreview.localFileWarning.clearLink': 'xóa liên kết này',
   'videoPreview.noVideo':
-    'Không có video. Menu Tệp → Nhập video từ xa (liên kết trực tiếp hoặc luồng HLS .m3u8) hoặc Nhập video cục bộ',
+    'Không có video. Menu Video/Âm thanh → Open a video from Kumolys hoặc Nhập video cục bộ',
   'videoPreview.rememberedLocalMedia.text': 'Tệp cục bộ đã dùng trước đó cho dự án này: "{name}".',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Tải lại',
   'videoPreview.rememberedLocalMedia.dismissTitle': 'Không đề xuất tệp này nữa',
@@ -312,8 +304,6 @@ export const vi: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Lưu hình ảnh (không có phụ đề)',
   'videoPreview.screenshot.copySuccess': 'Đã sao chép hình ảnh vào bộ nhớ tạm.',
   'videoPreview.screenshot.saveSuccess': 'Đã lưu hình ảnh.',
-  'videoPreview.screenshot.error.tainted':
-    'Chụp thất bại: video từ xa không gửi các tiêu đề CORS cần thiết (giới hạn của trình duyệt, không thể vượt qua nếu không cấu hình máy chủ video). Hãy thử dùng tệp video cục bộ thay thế.',
   'videoPreview.screenshot.error.generic':
     'Chụp màn hình thất bại (bộ nhớ tạm không khả dụng, hoặc lỗi trình duyệt).',
 
@@ -577,7 +567,7 @@ export const vi: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Lỗi {status}',
   'waveform.history.adjusted': 'Đã điều chỉnh trên dòng thời gian (kéo và thả)',
   'waveform.noVideo':
-    'Không có video — hãy đặt liên kết video hoặc chọn tệp cục bộ (khung phía trên) để tạo dạng sóng.',
+    'Không có video — hãy mở video từ Kumolys hoặc chọn tệp cục bộ (menu Video/Âm thanh) để tạo dạng sóng.',
   'waveform.loading.local': 'Đang tạo dạng sóng (giải mã âm thanh cục bộ)…',
   'waveform.loading.server': 'Đang tạo dạng sóng (ffmpeg)…',
   'waveform.error.unavailable': 'Dạng sóng không khả dụng: {error}',

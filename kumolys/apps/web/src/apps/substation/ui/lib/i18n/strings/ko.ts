@@ -108,9 +108,6 @@ export const ko: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': '원격 영상 가져오기',
   'menu.video.close': '영상/오디오 닫기',
   'menu.video.exportKeyframes': '키프레임 내보내기',
   'menu.video.importKeyframes': '키프레임 파일 가져오기',
@@ -147,7 +144,6 @@ export const ko: Record<StringKey, string> = {
 
   'appHeader.about': '정보',
   'appHeader.prompt.renameAuthor': '수정 내용에 표시될 이름입니다 (기록, 실시간 접속 표시):',
-  'appHeader.prompt.importVideoUrl': '영상 링크 (직접 링크 .mp4/.mkv/… 또는 HLS 스트림 .m3u8):',
   'appHeader.prompt.renameProject': '새 작업 이름:',
   'appHeader.confirm.importReplace':
     '「{file}」을(를) 가져오면 현재 작업의 자막 줄이 대체됩니다 (해당 형식에 서식이 포함된 경우 서식도 함께 대체됩니다). 계속하시겠습니까?',
@@ -327,11 +323,8 @@ export const ko: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': '줄 삭제',
 
   // --- 영상 미리보기 (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    '작업의 영상 링크(「{url}」)가 내 기기의 파일 경로(file://)입니다. 웹 페이지는 이런 경로에 직접 접근할 수 없도록 브라우저가 막고 있습니다. 「파일 → 내 기기의 영상 가져오기」 메뉴로 내 기기에서 파일을 선택하시거나 (나에게만 보임)',
-  'videoPreview.localFileWarning.clearLink': '이 링크를 지우세요',
   'videoPreview.noVideo':
-    '영상이 없습니다. 「파일 → 원격 영상 가져오기」(직접 링크 또는 HLS 스트림 .m3u8) 또는 「내 기기의 영상 가져오기」를 이용하세요',
+    '영상이 없습니다. 「영상/오디오 → Open a video from Kumolys」 또는 「내 기기의 영상 가져오기」를 이용하세요',
   'videoPreview.rememberedLocalMedia.text': '이 프로젝트에서 이전에 사용한 로컬 파일: "{name}"',
   'videoPreview.rememberedLocalMedia.reloadButton': '다시 불러오기',
   'videoPreview.rememberedLocalMedia.dismissTitle': '이 파일을 더 이상 제안하지 않음',
@@ -341,8 +334,6 @@ export const ko: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': '이미지 저장(자막 없이)',
   'videoPreview.screenshot.copySuccess': '이미지가 클립보드에 복사되었습니다.',
   'videoPreview.screenshot.saveSuccess': '이미지가 저장되었습니다.',
-  'videoPreview.screenshot.error.tainted':
-    '캡처 실패: 원격 동영상이 필요한 CORS 헤더를 보내지 않습니다(브라우저 제한으로, 동영상 서버를 설정하지 않고는 우회할 수 없습니다). 대신 로컬 동영상 파일을 사용해 보세요.',
   'videoPreview.screenshot.error.generic':
     '스크린샷에 실패했습니다(클립보드를 사용할 수 없거나 브라우저 오류).',
 
@@ -605,7 +596,7 @@ export const ko: Record<StringKey, string> = {
   'waveform.error.statusCode': '오류 {status}',
   'waveform.history.adjusted': '시간축에서 조정됨 (끌어다 놓기)',
   'waveform.noVideo':
-    '영상이 없습니다 — 영상 링크를 지정하거나 내 기기의 파일을 선택하면 (위쪽 패널) 파형을 만들 수 있습니다.',
+    '영상이 없습니다 — Kumolys의 영상을 열거나 내 기기의 파일을 선택하면 (영상/오디오 메뉴) 파형을 만들 수 있습니다.',
   'waveform.loading.local': '파형을 만드는 중 (내 기기에서 오디오 디코딩)…',
   'waveform.loading.server': '파형을 만드는 중 (ffmpeg)…',
   'waveform.error.unavailable': '파형을 사용할 수 없습니다: {error}',

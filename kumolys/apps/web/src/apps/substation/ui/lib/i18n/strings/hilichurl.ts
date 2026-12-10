@@ -70,9 +70,6 @@ export const hilichurl: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Mosi oko-oko loin',
   'menu.video.close': 'Nunu oko-oko / bubu',
   'menu.video.exportKeyframes': 'Pupu keyframes',
   'menu.video.importKeyframes': 'Mosi keyframes',
@@ -104,7 +101,6 @@ export const hilichurl: Record<StringKey, string> = {
   'menu.language.detectSystem': 'Snif blabla boto ({language})',
   'appHeader.about': 'Mi ? Ya ?',
   'appHeader.prompt.renameAuthor': 'Ye nomo ? (avan-avan, upa ya oko) :',
-  'appHeader.prompt.importVideoUrl': 'Fili oko-oko ? (.mp4/.mkv/… ou HLS .m3u8) :',
   'appHeader.prompt.renameProject': 'Kucha yaya nomo :',
   'appHeader.confirm.importReplace': 'Mosi « {file} » = biat lini (+ zoli) kucha. Muhe ?',
   'homePage.myProjects': 'Kucha mi',
@@ -264,11 +260,8 @@ export const hilichurl: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.mergeConcatenate': 'Kolle (upa blabla ensemble)',
   'subtitleGrid.contextMenu.deleteSelectionCount': 'Biat pik ({count})',
   'subtitleGrid.contextMenu.deleteLine': 'Biat lini !',
-  'videoPreview.localFileWarning.text':
-    'Fili oko-oko (« {url} ») = pala mi (file://) : boto nye mosi, boto nye muhe ! Pala → Mosi oko-oko mi, pik pala (seulement ye oko), ou',
-  'videoPreview.localFileWarning.clearLink': 'biat fili',
   'videoPreview.noVideo':
-    'Nye oko-oko. Pala → Mosi oko-oko loin (fili ou HLS .m3u8) ou Mosi oko-oko mi',
+    'Nye oko-oko. Oko-oko/Bubu → Open a video from Kumolys ou Mosi oko-oko mi',
   'videoPreview.rememberedLocalMedia.text': 'Pala mi déjà mosi pour kucha : « {name} ».',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Mosi encore',
   'videoPreview.rememberedLocalMedia.dismissTitle': 'Nye pala, nye encore',
@@ -276,8 +269,6 @@ export const hilichurl: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Kucha oko (nye blabla)',
   'videoPreview.screenshot.copySuccess': 'Oko dans poche. Dada !',
   'videoPreview.screenshot.saveSuccess': 'Oko kucha. Dada !',
-  'videoPreview.screenshot.error.tainted':
-    'Celi ! Oko-oko loin nye mani CORS, boto nye muhe (roko oko-oko doit bidou). Mosi pala oko-oko mi !',
   'videoPreview.screenshot.error.generic': 'Celi ! Oko nye kucha (poche nye là, ou boto celi).',
   'timeUnitToggle.time': 'Tiktak',
   'timeUnitToggle.frame': 'Oko',
@@ -534,7 +525,8 @@ export const hilichurl: Record<StringKey, string> = {
   'shortcuts.key.delete': 'Delete',
   'waveform.error.statusCode': 'Celi {status} !',
   'waveform.history.adjusted': 'Tire tire dans tiktak',
-  'waveform.noVideo': 'Nye oko-oko — fili oko-oko ou pala mi (là-haut), bubu-zigzag apparaît !',
+  'waveform.noVideo':
+    'Nye oko-oko — oko-oko Kumolys ou pala mi (Oko-oko/Bubu), bubu-zigzag apparaît !',
   'waveform.loading.local': 'Bubu-zigzag mosi mosi (boto mi)…',
   'waveform.loading.server': 'Bubu-zigzag mosi mosi (ffmpeg)…',
   'waveform.error.unavailable': 'Celi ! Bubu-zigzag nye là : {error}',

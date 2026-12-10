@@ -1,3 +1,4 @@
+import type { MfaRequirement } from './accounts.js';
 import type { DesktopThemeId } from './appearance.js';
 
 /** Nom de l'en-tête exigé sur toute requête qui modifie quelque chose (protection CSRF). */
@@ -15,6 +16,8 @@ export interface SessionUser {
   language?: string;
   /** Version de la photo de profil ; `null` ou absente = pas de photo. */
   avatarVersion?: string | null;
+  /** Session qui ne sert qu'à activer la double authentification exigée (délai dépassé). */
+  mfaSetupOnly?: boolean;
 }
 
 export interface LoginRequest {
@@ -24,6 +27,8 @@ export interface LoginRequest {
 
 export interface MeResponse {
   user: SessionUser;
+  /** Double authentification exigée mais pas encore activée. */
+  mfaRequirement?: MfaRequirement | null;
 }
 
 /** Réglages publics de l'instance, affichés sur l'écran de connexion. */

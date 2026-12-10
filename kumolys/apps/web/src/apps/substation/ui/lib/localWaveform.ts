@@ -41,8 +41,8 @@
 // E-AC-3/AC-3/DTS local continue donc d'échouer avec le même message traduit dédié
 // qu'auparavant (`waveform.error.localCodecUnsupported`, détecté ici via
 // `InputAudioTrack.canDecode()` plutôt que par un `catch` générique), simplement sans jamais
-// remonter jusqu'au plafond de taille de fichier : le contournement reste d'utiliser un lien
-// vidéo distant (§5.3) pour bénéficier du pipeline ffmpeg côté serveur, qui décode ces formats
+// remonter jusqu'au plafond de taille de fichier : le contournement reste d'ouvrir la vidéo
+// depuis Kumolys (§5.3) pour bénéficier du pipeline ffmpeg côté serveur, qui décode ces formats
 // nativement.
 //
 // **Repli navigateur sans WebCodecs (`computeLocalWaveformLegacy`)** : `AudioDecoder` (WebCodecs)
