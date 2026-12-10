@@ -172,9 +172,22 @@ body {
    débordement d'écran), ce menu de premier niveau garde volontairement une taille en pixels
    fixe plutôt que relative à la fenêtre : c'est justement une RÉDUCTION de sa taille propre qui
    est demandée, pas une adaptation à la hauteur de la fenêtre. */
-.ms-menu-dropdown--tools {
-  max-height: 256px;
-  overflow-y: auto;
+/* Titres de section des menus (Boîte à outils, 10/12/2026) : non cliquables, trait au-dessus
+   sauf en tête de menu. */
+.ms-menu-dropdown__heading {
+  color: var(--ms-text-muted, #8d8d92);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 8px 8px 3px;
+  border-top: 1px solid var(--ms-border, #444);
+  margin-top: 4px;
+  cursor: default;
+  user-select: none;
+}
+.ms-menu-dropdown__heading:first-child {
+  border-top: none;
+  margin-top: 0;
 }
 
 /* Avatars des collaborateurs + menu Partage (§9, Ajouté 13/09/2026, sur demande) : poussés tout

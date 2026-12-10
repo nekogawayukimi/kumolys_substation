@@ -72,9 +72,6 @@ export const de: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Externes Video importieren',
   'menu.video.close': 'Video/Audio schließen',
   'menu.video.exportKeyframes': 'Keyframes exportieren',
   'menu.video.importKeyframes': 'Keyframe-Datei importieren',
@@ -91,7 +88,6 @@ export const de: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Überlappungen erkennen',
   'menu.tools.enforceMinGap': 'Verklebte oder überlappende Zeilen trennen (min. 4 Frames)',
   'menu.tools.frenchCorrections': 'Französische Syntax und CPS-Korrekturen',
-  'menu.tools.spellcheck': 'Rechtschreibung prüfen',
   'menu.tools.aiTranslate': 'KI-Übersetzung',
 
   'menu.account.label': 'Konto',
@@ -112,7 +108,6 @@ export const de: Record<StringKey, string> = {
   'appHeader.about': 'Über',
   'appHeader.prompt.renameAuthor':
     'Angezeigter Name für Ihre Änderungen (Verlauf, Echtzeit-Präsenz):',
-  'appHeader.prompt.importVideoUrl': 'Video-URL (Direktlink .mp4/.mkv/… oder HLS-Stream .m3u8):',
   'appHeader.prompt.renameProject': 'Neuer Projektname:',
   'appHeader.confirm.importReplace':
     'Der Import von „{file}“ ersetzt die Zeilen (und Styles, falls das Format solche liefert) des aktuellen Projekts. Fortfahren?',
@@ -297,11 +292,8 @@ export const de: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'Zeile löschen',
 
   // --- Lecteur vidéo (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    'Der Video-Link des Projekts („{url}“) ist ein lokaler Dateipfad (file://): Browser verwehren Webseiten den direkten Zugriff darauf. Verwenden Sie Datei → Lokales Video importieren, um die Datei von Ihrem Gerät auszuwählen (nur für Sie sichtbar), oder',
-  'videoPreview.localFileWarning.clearLink': 'löschen Sie diesen Link',
   'videoPreview.noVideo':
-    'Kein Video. Menü Datei → Externes Video importieren (Direktlink oder HLS-Stream .m3u8) oder Lokales Video importieren',
+    'Kein Video. Menü Video/Audio → Open a video from Kumolys oder Lokales Video importieren',
   'videoPreview.rememberedLocalMedia.text':
     'Zuvor für dieses Projekt verwendete lokale Datei: „{name}“.',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Neu laden',
@@ -312,8 +304,6 @@ export const de: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Bild speichern (ohne Untertitel)',
   'videoPreview.screenshot.copySuccess': 'Bild in die Zwischenablage kopiert.',
   'videoPreview.screenshot.saveSuccess': 'Bild gespeichert.',
-  'videoPreview.screenshot.error.tainted':
-    'Aufnahme fehlgeschlagen: Das externe Video sendet nicht die erforderlichen CORS-Header (Einschränkung des Browsers, ohne Konfiguration des Videoservers nicht umgehbar). Versuchen Sie es stattdessen mit einer lokalen Videodatei.',
   'videoPreview.screenshot.error.generic':
     'Der Screenshot ist fehlgeschlagen (Zwischenablage nicht verfügbar oder Browserfehler).',
 
@@ -579,7 +569,7 @@ export const de: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Fehler {status}',
   'waveform.history.adjusted': 'Auf der Zeitleiste angepasst (Ziehen und Ablegen)',
   'waveform.noVideo':
-    'Kein Video — legen Sie einen Video-Link fest oder wählen Sie eine lokale Datei (Bereich oben), um die Wellenform zu erzeugen.',
+    'Kein Video — öffnen Sie ein Video aus Kumolys oder wählen Sie eine lokale Datei (Menü Video/Audio), um die Wellenform zu erzeugen.',
   'waveform.loading.local': 'Wellenform wird erzeugt (lokale Audio-Dekodierung)…',
   'waveform.loading.server': 'Wellenform wird erzeugt (ffmpeg)…',
   'waveform.error.unavailable': 'Wellenform nicht verfügbar: {error}',
@@ -1395,6 +1385,11 @@ export const de: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Korrektur',
   'menu.tools.grammarSettings': 'Korrektur-Einstellungen…',
+  'menu.tools.section.text': 'Text und Tags',
+  'menu.tools.section.timing': 'Timing',
+  'menu.tools.section.review': 'Korrektur',
+  'menu.tools.section.media': 'Video, Sprache und Übersetzung',
+  'menu.tools.section.admin': 'Verwaltung',
   'layout.panel.grammar': 'Korrektur',
   'shortcuts.action.substation/grammar/next': 'Korrektur: Bereich anzeigen, dann nächster Fund',
   'grammar.kind.spelling': 'Rechtschreibung',

@@ -58,9 +58,6 @@ export const pt: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Importar vídeo remoto',
   'menu.video.close': 'Fechar vídeo/áudio',
   'menu.video.exportKeyframes': 'Exportar keyframes',
   'menu.video.importKeyframes': 'Importar ficheiro de keyframes',
@@ -77,7 +74,6 @@ export const pt: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Detetar sobreposições',
   'menu.tools.enforceMinGap': 'Separar linhas coladas ou sobrepostas (mín. 4 quadros)',
   'menu.tools.frenchCorrections': 'Sintaxe francesa e correções de CPS',
-  'menu.tools.spellcheck': 'Verificar ortografia',
   'menu.tools.aiTranslate': 'Tradução por IA',
 
   'menu.account.label': 'Conta',
@@ -98,7 +94,6 @@ export const pt: Record<StringKey, string> = {
   'appHeader.about': 'Acerca de',
   'appHeader.prompt.renameAuthor':
     'Nome apresentado nas tuas edições (histórico, presença em tempo real):',
-  'appHeader.prompt.importVideoUrl': 'URL do vídeo (link direto .mp4/.mkv/… ou stream HLS .m3u8):',
   'appHeader.prompt.renameProject': 'Novo nome do projeto:',
   'appHeader.confirm.importReplace':
     'Importar «{file}» vai substituir as linhas (e os estilos, se o formato os fornecer) do projeto atual. Continuar?',
@@ -284,11 +279,8 @@ export const pt: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'Eliminar linha',
 
   // --- Reprodutor de vídeo (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    'O link de vídeo do projeto («{url}») é um caminho de ficheiro local (file://): os navegadores não permitem que as páginas web lhe acedam diretamente. Usa o menu Ficheiro → Importar vídeo local para escolheres o ficheiro a partir do teu dispositivo (visível apenas para ti), ou',
-  'videoPreview.localFileWarning.clearLink': 'apaga este link',
   'videoPreview.noVideo':
-    'Sem vídeo. Menu Ficheiro → Importar vídeo remoto (link direto ou stream HLS .m3u8) ou Importar vídeo local',
+    'Sem vídeo. Menu Vídeo/Áudio → Open a video from Kumolys ou Importar vídeo local',
   'videoPreview.rememberedLocalMedia.text':
     'Ficheiro local usado anteriormente para este projeto: «{name}».',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Recarregar',
@@ -299,8 +291,6 @@ export const pt: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': 'Guardar imagem (sem legendas)',
   'videoPreview.screenshot.copySuccess': 'Imagem copiada para a área de transferência.',
   'videoPreview.screenshot.saveSuccess': 'Imagem guardada.',
-  'videoPreview.screenshot.error.tainted':
-    'Captura falhou: o vídeo remoto não envia os cabeçalhos CORS necessários (limitação do navegador, sem contorno possível sem configurar o servidor de vídeo). Experimente com um ficheiro de vídeo local.',
   'videoPreview.screenshot.error.generic':
     'A captura de ecrã falhou (área de transferência indisponível, ou erro do navegador).',
 
@@ -566,7 +556,7 @@ export const pt: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Erro {status}',
   'waveform.history.adjusted': 'Ajustado na linha do tempo (arrastar e largar)',
   'waveform.noVideo':
-    'Sem vídeo — define um link de vídeo ou escolhe um ficheiro local (painel acima) para gerar a forma de onda.',
+    'Sem vídeo — abre um vídeo do Kumolys ou escolhe um ficheiro local (menu Vídeo/Áudio) para gerar a forma de onda.',
   'waveform.loading.local': 'A gerar a forma de onda (descodificação de áudio local)…',
   'waveform.loading.server': 'A gerar a forma de onda (ffmpeg)…',
   'waveform.error.unavailable': 'Forma de onda indisponível: {error}',
@@ -1376,6 +1366,11 @@ export const pt: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Corretor',
   'menu.tools.grammarSettings': 'Definições do corretor…',
+  'menu.tools.section.text': 'Texto e tags',
+  'menu.tools.section.timing': 'Tempos',
+  'menu.tools.section.review': 'Revisão',
+  'menu.tools.section.media': 'Vídeo, voz e tradução',
+  'menu.tools.section.admin': 'Administração',
   'layout.panel.grammar': 'Corretor',
   'shortcuts.action.substation/grammar/next':
     'Corretor: mostrar o painel e depois a deteção seguinte',

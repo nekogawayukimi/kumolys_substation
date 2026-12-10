@@ -327,6 +327,18 @@ export function AiTranslateModal({
             {t('aiTranslate.notConfigured')}
           </p>
         )}
+        {/* « Paramètres IA » a quitté la Boîte à outils (10/12/2026) : on y accède d'ici. */}
+        {!hostAi && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '0 0 10px' }}>
+            <button
+              type="button"
+              disabled={running}
+              onClick={() => document.dispatchEvent(new CustomEvent('ms:open-ai-settings'))}
+            >
+              {t('aiTranslate.settings')}
+            </button>
+          </div>
+        )}
 
         <fieldset disabled={running} style={{ border: 'none', padding: 0, margin: 0 }}>
           <div style={{ display: 'flex', gap: 16, fontSize: 12, marginBottom: 10 }}>

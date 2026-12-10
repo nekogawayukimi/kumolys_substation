@@ -59,9 +59,6 @@ export const fr = {
   'kumolysMedia.title': 'Vidéo ou audio dans Kumolys',
   'kumolysMedia.pick': 'Importer',
   'kumolysMedia.hint': 'Vidéos et audios · enregistrée avec le projet pour chaque co-éditeur',
-  'waveform.remote.unsupported':
-    'La forme d’onde d’un lien externe n’est pas disponible : ouvrez la vidéo depuis Kumolys ou depuis l’appareil',
-  'menu.video.importRemote': 'Import vidéo distante',
   'menu.video.close': "Fermer la vidéo / l'audio",
   'menu.video.exportKeyframes': 'Exporter les keyframes',
   'menu.video.importKeyframes': 'Importer un fichier de keyframes',
@@ -69,17 +66,16 @@ export const fr = {
   'menu.tools.label': 'Boîte à outils',
   'menu.tools.baguettisation': 'Baguettisation',
   'menu.tools.alignTopCenter': 'Aligner en haut centré (\\an8)',
-  'menu.tools.italicizeLine': 'Mettre en italique toute la ligne',
-  'menu.tools.uppercase': 'Majuscules (hors balises ASS)',
-  'menu.tools.stripTags': 'Supprimer les balises ASS',
-  'menu.tools.sortChronological': 'Réorganiser les lignes par ordre chronologique',
+  'menu.tools.italicizeLine': 'Italique sur toute la ligne',
+  'menu.tools.uppercase': 'Majuscules (hors balises)',
+  'menu.tools.stripTags': 'Supprimer les balises',
+  'menu.tools.sortChronological': 'Trier par ordre chronologique',
   'menu.tools.stripHonorifics': 'Retirer les honorifiques japonais',
-  'menu.tools.flagBadDuration': 'Détecter les lignes à la durée défaillante',
-  'menu.tools.detectOverlaps': 'Détecter les chevauchements',
-  'menu.tools.enforceMinGap': 'Espacer les lignes collées ou en chevauchement (min. 4 images)',
-  'menu.tools.frenchCorrections': 'Syntaxe française et corrections CPS',
-  'menu.tools.spellcheck': "Vérifier l'orthographe",
-  'menu.tools.aiTranslate': 'Traduction IA',
+  'menu.tools.flagBadDuration': 'Durées défaillantes',
+  'menu.tools.detectOverlaps': 'Chevauchements',
+  'menu.tools.enforceMinGap': 'Espacer les lignes collées (4 images)',
+  'menu.tools.frenchCorrections': 'Syntaxe française et CPS…',
+  'menu.tools.aiTranslate': 'Traduction IA…',
 
   'menu.account.label': 'Compte',
   'menu.account.labelWithName': 'Compte : {name}',
@@ -99,8 +95,6 @@ export const fr = {
   'appHeader.about': 'À propos',
   'appHeader.prompt.renameAuthor':
     'Nom affiché pour vos modifications (historique, présence temps réel) :',
-  'appHeader.prompt.importVideoUrl':
-    'URL de la vidéo (lien direct .mp4/.mkv/… ou flux HLS .m3u8) :',
   'appHeader.prompt.renameProject': 'Nouveau nom du projet :',
   'appHeader.confirm.importReplace':
     'Importer « {file} » remplacera les lignes (et les styles, si le format en fournit) du projet actuel. Continuer ?',
@@ -285,11 +279,8 @@ export const fr = {
   'subtitleGrid.contextMenu.deleteLine': 'Supprimer la ligne',
 
   // --- Lecteur vidéo (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    "Le lien vidéo du projet (« {url} ») est un chemin de fichier local (file://) : les navigateurs interdisent aux pages web d'y accéder directement. Utilisez le menu Fichier → Import vidéo locale pour choisir le fichier depuis votre appareil (visible uniquement par vous), ou",
-  'videoPreview.localFileWarning.clearLink': 'effacez ce lien',
   'videoPreview.noVideo':
-    'Aucune vidéo. Menu Fichier → Import vidéo distante (lien direct ou flux HLS .m3u8) ou Import vidéo locale',
+    'Aucune vidéo. Menu Vidéo/Audio → Ouvrir une vidéo de Kumolys ou Import vidéo locale',
   'videoPreview.rememberedLocalMedia.text':
     'Fichier local précédemment utilisé pour ce projet : « {name} ».',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Recharger',
@@ -302,8 +293,6 @@ export const fr = {
     "Enregistrer l'image (sans les sous-titres)",
   'videoPreview.screenshot.copySuccess': 'Image copiée dans le presse-papiers.',
   'videoPreview.screenshot.saveSuccess': 'Image enregistrée.',
-  'videoPreview.screenshot.error.tainted':
-    'Capture impossible : la vidéo distante ne fournit pas les en-têtes CORS nécessaires (limitation du navigateur, aucun contournement possible sans configurer le serveur vidéo). Essayez avec un fichier vidéo local à la place.',
   'videoPreview.screenshot.error.generic':
     "La capture d'écran a échoué (presse-papiers indisponible, ou erreur du navigateur).",
 
@@ -572,7 +561,7 @@ export const fr = {
   'waveform.error.statusCode': 'Erreur {status}',
   'waveform.history.adjusted': 'Ajusté sur la timeline (glisser-déposer)',
   'waveform.noVideo':
-    'Aucune vidéo — définissez un lien vidéo ou choisissez un fichier local (panneau ci-dessus) pour générer la waveform.',
+    'Aucune vidéo — ouvrez une vidéo de Kumolys ou choisissez un fichier local (menu Vidéo/Audio) pour générer la waveform.',
   'waveform.loading.local': 'Génération de la waveform en cours (décodage audio local)…',
   'waveform.loading.server': 'Génération de la waveform en cours (ffmpeg)…',
   'waveform.error.unavailable': 'Waveform indisponible : {error}',
@@ -1111,7 +1100,7 @@ export const fr = {
   'phone.delete': 'Supprimer',
   'phone.duplicate': 'Dupliquer',
   // Boîte à outils › OCR des sous-titres incrustés (app pour ordinateur, reprise de VideOCR).
-  'menu.tools.ocr': 'Extraire les sous-titres incrustés (OCR)…',
+  'menu.tools.ocr': 'Sous-titres incrustés (OCR)…',
   'menu.file.importOcr': "Sous-titres incrustés d'une vidéo (OCR)…",
   'ocr.title': 'Extraire les sous-titres incrustés (OCR)',
   'ocr.tabVideo': 'Vidéo et zone',
@@ -1395,6 +1384,11 @@ export const fr = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Correcteur',
   'menu.tools.grammarSettings': 'Réglages du correcteur…',
+  'menu.tools.section.text': 'Texte et balises',
+  'menu.tools.section.timing': 'Temps et enchaînement',
+  'menu.tools.section.review': 'Relecture',
+  'menu.tools.section.media': 'Vidéo, voix et traduction',
+  'menu.tools.section.admin': 'Administration',
   'layout.panel.grammar': 'Correcteur',
   'shortcuts.action.substation/grammar/next':
     'Correcteur : afficher le panneau, puis détection suivante',

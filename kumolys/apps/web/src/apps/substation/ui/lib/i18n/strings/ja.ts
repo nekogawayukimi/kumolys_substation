@@ -54,9 +54,6 @@ export const ja: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'リモート動画をインポート',
   'menu.video.close': '動画/音声を閉じる',
   'menu.video.exportKeyframes': 'キーフレームをエクスポート',
   'menu.video.importKeyframes': 'キーフレームファイルをインポート',
@@ -73,7 +70,6 @@ export const ja: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': '重なりを検出',
   'menu.tools.enforceMinGap': '密着・重複した行を最小4フレーム間隔に広げる',
   'menu.tools.frenchCorrections': 'フランス語構文・CPS補正',
-  'menu.tools.spellcheck': 'スペルチェック',
   'menu.tools.aiTranslate': 'AI翻訳',
 
   'menu.account.label': 'アカウント',
@@ -93,8 +89,6 @@ export const ja: Record<StringKey, string> = {
 
   'appHeader.about': 'このアプリについて',
   'appHeader.prompt.renameAuthor': '編集内容（履歴・リアルタイム表示）に使う表示名：',
-  'appHeader.prompt.importVideoUrl':
-    '動画のURL（.mp4/.mkvなどへの直接リンク、またはHLS .m3u8ストリーム）：',
   'appHeader.prompt.renameProject': '新しいプロジェクト名：',
   'appHeader.confirm.importReplace':
     '「{file}」をインポートすると、現在のプロジェクトの行（形式にスタイル情報があればスタイルも）が置き換えられます。続行しますか？',
@@ -275,11 +269,8 @@ export const ja: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': '行を削除',
 
   // --- 動画プレビュー（VideoPreview） ---
-  'videoPreview.localFileWarning.text':
-    'このプロジェクトの動画リンク（「{url}」）はローカルファイルパス（file://）です。ブラウザはウェブページからローカルファイルへの直接アクセスを許可していません。ファイルメニュー →「ローカル動画をインポート」からお使いの端末上のファイルを選択する（あなたにのみ表示されます）か、',
-  'videoPreview.localFileWarning.clearLink': 'このリンクを削除',
   'videoPreview.noVideo':
-    '動画がありません。ファイルメニュー →「リモート動画をインポート」（直接リンクまたはHLS .m3u8ストリーム）または「ローカル動画をインポート」',
+    '動画がありません。映像/音声メニュー →「Open a video from Kumolys」または「ローカル動画をインポート」',
   'videoPreview.rememberedLocalMedia.text': 'この項目で以前使用したローカルファイル:「{name}」',
   'videoPreview.rememberedLocalMedia.reloadButton': '再読み込み',
   'videoPreview.rememberedLocalMedia.dismissTitle': 'このファイルを今後提案しない',
@@ -289,8 +280,6 @@ export const ja: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': '画像を保存（字幕なし）',
   'videoPreview.screenshot.copySuccess': '画像をクリップボードにコピーしました。',
   'videoPreview.screenshot.saveSuccess': '画像を保存しました。',
-  'videoPreview.screenshot.error.tainted':
-    'キャプチャに失敗しました：リモート動画が必要なCORSヘッダーを返していません（ブラウザの制限であり、動画サーバー側の設定なしに回避する方法はありません）。代わりにローカルの動画ファイルをお試しください。',
   'videoPreview.screenshot.error.generic':
     'スクリーンショットに失敗しました（クリップボードが利用できないか、ブラウザのエラーです）。',
 
@@ -556,7 +545,7 @@ export const ja: Record<StringKey, string> = {
   'waveform.error.statusCode': 'エラー {status}',
   'waveform.history.adjusted': 'タイムライン上で調整（ドラッグ＆ドロップ）',
   'waveform.noVideo':
-    '動画がありません — 波形を生成するには、動画リンクを設定するかローカルファイルを選択してください（上のパネル）。',
+    '動画がありません — 波形を生成するには、Kumolys の動画を開くかローカルファイルを選択してください（映像/音声メニュー）。',
   'waveform.loading.local': '波形を生成中（ローカルでの音声デコード）…',
   'waveform.loading.server': '波形を生成中（ffmpeg）…',
   'waveform.error.unavailable': '波形を利用できません：{error}',
@@ -1358,6 +1347,11 @@ export const ja: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': '校正',
   'menu.tools.grammarSettings': '校正の設定…',
+  'menu.tools.section.text': 'テキストとタグ',
+  'menu.tools.section.timing': 'タイミング',
+  'menu.tools.section.review': '校正',
+  'menu.tools.section.media': '動画・音声・翻訳',
+  'menu.tools.section.admin': '管理',
   'layout.panel.grammar': '校正',
   'shortcuts.action.substation/grammar/next': '校正：パネルを表示し、次の指摘へ',
   'grammar.kind.spelling': 'スペル',

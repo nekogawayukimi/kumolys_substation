@@ -165,7 +165,7 @@ export function AiSettingsModal({ open, onClose }: Props) {
         background: 'rgba(0,0,0,0.6)',
         display: 'grid',
         placeItems: 'center',
-        zIndex: 40,
+        zIndex: 41,
       }}
       onClick={onClose}
     >

@@ -74,9 +74,6 @@ export const nl: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': 'Externe video importeren',
   'menu.video.close': 'Video/Audio sluiten',
   'menu.video.exportKeyframes': 'Keyframes exporteren',
   'menu.video.importKeyframes': 'Keyframe-bestand importeren',
@@ -94,7 +91,6 @@ export const nl: Record<StringKey, string> = {
   'menu.tools.enforceMinGap':
     'Aan elkaar plakkende of overlappende regels uit elkaar zetten (min. 4 frames)',
   'menu.tools.frenchCorrections': 'Franse syntaxis en CPS-correcties',
-  'menu.tools.spellcheck': 'Spelling controleren',
   'menu.tools.aiTranslate': 'AI-vertaling',
 
   'menu.account.label': 'Account',
@@ -115,7 +111,6 @@ export const nl: Record<StringKey, string> = {
   'appHeader.about': 'Over',
   'appHeader.prompt.renameAuthor':
     'Weergavenaam voor jouw wijzigingen (geschiedenis, realtime aanwezigheid):',
-  'appHeader.prompt.importVideoUrl': 'Video-URL (directe link .mp4/.mkv/… of HLS-stream .m3u8):',
   'appHeader.prompt.renameProject': 'Nieuwe projectnaam:',
   'appHeader.confirm.importReplace':
     'Het importeren van "{file}" vervangt de regels (en stijlen, indien het formaat die bevat) van het huidige project. Doorgaan?',
@@ -302,11 +297,8 @@ export const nl: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': 'Regel verwijderen',
 
   // --- Lecteur vidéo (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    'De videolink van het project ("{url}") is een lokaal bestandspad (file://): browsers verbieden webpagina\'s om hier rechtstreeks toegang toe te krijgen. Gebruik het menu Bestand → Lokale video importeren om het bestand vanaf je apparaat te kiezen (alleen zichtbaar voor jou), of',
-  'videoPreview.localFileWarning.clearLink': 'wis deze link',
   'videoPreview.noVideo':
-    'Geen video. Menu Bestand → Externe video importeren (directe link of HLS-stream .m3u8) of Lokale video importeren',
+    'Geen video. Menu Video/Audio → Open a video from Kumolys of Lokale video importeren',
   'videoPreview.rememberedLocalMedia.text':
     'Eerder gebruikt lokaal bestand voor dit project: "{name}".',
   'videoPreview.rememberedLocalMedia.reloadButton': 'Opnieuw laden',
@@ -319,8 +311,6 @@ export const nl: Record<StringKey, string> = {
     'Afbeelding opslaan (zonder ondertitels)',
   'videoPreview.screenshot.copySuccess': 'Afbeelding gekopieerd naar klembord.',
   'videoPreview.screenshot.saveSuccess': 'Afbeelding opgeslagen.',
-  'videoPreview.screenshot.error.tainted':
-    'Vastleggen mislukt: de externe video verstuurt niet de vereiste CORS-headers (beperking van de browser, niet te omzeilen zonder de videoserver te configureren). Probeer in plaats daarvan een lokaal videobestand.',
   'videoPreview.screenshot.error.generic':
     'De schermafbeelding is mislukt (klembord niet beschikbaar, of een browserfout).',
 
@@ -586,7 +576,7 @@ export const nl: Record<StringKey, string> = {
   'waveform.error.statusCode': 'Fout {status}',
   'waveform.history.adjusted': 'Aangepast op de tijdlijn (slepen en neerzetten)',
   'waveform.noVideo':
-    'Geen video — stel een videolink in of kies een lokaal bestand (paneel hierboven) om de golfvorm te genereren.',
+    'Geen video — open een video uit Kumolys of kies een lokaal bestand (menu Video/Audio) om de golfvorm te genereren.',
   'waveform.loading.local': 'Golfvorm wordt gegenereerd (lokale audiodecodering)…',
   'waveform.loading.server': 'Golfvorm wordt gegenereerd (ffmpeg)…',
   'waveform.error.unavailable': 'Golfvorm niet beschikbaar: {error}',
@@ -1401,6 +1391,11 @@ export const nl: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Corrector',
   'menu.tools.grammarSettings': 'Instellingen van de corrector…',
+  'menu.tools.section.text': 'Tekst en tags',
+  'menu.tools.section.timing': 'Timing',
+  'menu.tools.section.review': 'Nalezen',
+  'menu.tools.section.media': 'Video, spraak en vertaling',
+  'menu.tools.section.admin': 'Beheer',
   'layout.panel.grammar': 'Corrector',
   'shortcuts.action.substation/grammar/next': 'Corrector: paneel tonen, daarna volgende melding',
   'grammar.kind.spelling': 'Spelling',

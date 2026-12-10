@@ -71,9 +71,6 @@ export const zhHant: Record<StringKey, string> = {
   'kumolysMedia.title': 'Video or audio in Kumolys',
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
-  'waveform.remote.unsupported':
-    'No waveform for an external link: open the video from Kumolys or from this device',
-  'menu.video.importRemote': '匯入遠端影片',
   'menu.video.close': '關閉影片/音訊',
   'menu.video.exportKeyframes': '匯出關鍵影格',
   'menu.video.importKeyframes': '匯入關鍵影格檔案',
@@ -90,7 +87,6 @@ export const zhHant: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': '偵測重疊',
   'menu.tools.enforceMinGap': '拉開黏連或重疊的行(最少4幀)',
   'menu.tools.frenchCorrections': '法文語法與 CPS 校正',
-  'menu.tools.spellcheck': '拼字檢查',
   'menu.tools.aiTranslate': 'AI 翻譯',
 
   'menu.account.label': '帳號',
@@ -110,7 +106,6 @@ export const zhHant: Record<StringKey, string> = {
 
   'appHeader.about': '關於',
   'appHeader.prompt.renameAuthor': '您的修改將顯示此名稱（歷史紀錄、即時線上狀態）：',
-  'appHeader.prompt.importVideoUrl': '影片連結（直接連結 .mp4/.mkv/… 或 HLS 串流 .m3u8）：',
   'appHeader.prompt.renameProject': '新的專案名稱：',
   'appHeader.confirm.importReplace':
     '匯入「{file}」將取代目前專案的字幕行（若該格式含有樣式，樣式也會一併取代）。是否繼續？',
@@ -286,11 +281,8 @@ export const zhHant: Record<StringKey, string> = {
   'subtitleGrid.contextMenu.deleteLine': '刪除此行',
 
   // --- 影片播放器 (VideoPreview) ---
-  'videoPreview.localFileWarning.text':
-    '專案的影片連結（「{url}」）是本機檔案路徑 (file://)：瀏覽器禁止網頁直接存取此類路徑。請使用「檔案 → 匯入本機影片」選單，從您的裝置選擇檔案（僅您可見），或',
-  'videoPreview.localFileWarning.clearLink': '清除此連結',
   'videoPreview.noVideo':
-    '目前沒有影片。請使用「檔案 → 匯入遠端影片」（直接連結或 HLS 串流 .m3u8）或「匯入本機影片」',
+    '目前沒有影片。請使用「影片/音訊 → Open a video from Kumolys」或「匯入本機影片」',
   'videoPreview.rememberedLocalMedia.text': '此專案先前使用過的本機檔案:「{name}」。',
   'videoPreview.rememberedLocalMedia.reloadButton': '重新載入',
   'videoPreview.rememberedLocalMedia.dismissTitle': '不再提示此檔案',
@@ -300,8 +292,6 @@ export const zhHant: Record<StringKey, string> = {
   'videoPreview.screenshot.contextMenu.saveWithoutSubtitles': '儲存圖片（不含字幕）',
   'videoPreview.screenshot.copySuccess': '圖片已複製到剪貼簿。',
   'videoPreview.screenshot.saveSuccess': '圖片已儲存。',
-  'videoPreview.screenshot.error.tainted':
-    '擷取失敗：遠端影片未傳送所需的 CORS 標頭（瀏覽器限制，若不設定影片伺服器則無法繞過）。請改用本機影片檔案。',
   'videoPreview.screenshot.error.generic': '擷取畫面失敗（剪貼簿無法使用，或瀏覽器發生錯誤）。',
 
   'timeUnitToggle.time': '時間',
@@ -560,7 +550,8 @@ export const zhHant: Record<StringKey, string> = {
   // --- 波形與時間軸 (WaveformTimeline) ---
   'waveform.error.statusCode': '錯誤 {status}',
   'waveform.history.adjusted': '已在時間軸上調整（拖放）',
-  'waveform.noVideo': '目前沒有影片 — 請設定影片連結，或選擇本機檔案（見上方面板）以產生波形。',
+  'waveform.noVideo':
+    '目前沒有影片 — 請開啟 Kumolys 中的影片，或選擇本機檔案（影片/音訊選單）以產生波形。',
   'waveform.loading.local': '正在產生波形（本機音訊解碼）…',
   'waveform.loading.server': '正在產生波形（ffmpeg）…',
   'waveform.error.unavailable': '波形無法使用：{error}',
@@ -1329,6 +1320,11 @@ export const zhHant: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': '校對',
   'menu.tools.grammarSettings': '校對設定…',
+  'menu.tools.section.text': '文字與標籤',
+  'menu.tools.section.timing': '時間軸',
+  'menu.tools.section.review': '校對',
+  'menu.tools.section.media': '影片、語音與翻譯',
+  'menu.tools.section.admin': '管理',
   'layout.panel.grammar': '校對',
   'shortcuts.action.substation/grammar/next': '校對：顯示面板，然後前往下一處',
   'grammar.kind.spelling': '拼字',
