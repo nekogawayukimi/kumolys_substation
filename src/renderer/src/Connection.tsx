@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '@kumolys-web/i18n';
 import { PROJECT_TEMPLATES } from '@kumolys-web/apps/substation/templates';
 import type { InstanceSummary, LicenceInfo, ProbeResult, RecentEntry } from '../../shared/ipc';
-import logo from './logo.png';
+import { logo, templateText } from './brand';
+import { PRODUCT_NAME, SUBLIME } from '../../shared/edition';
+import { storedAuthor } from './author';
 import {
   InstanceBrowser,
   PLACE_ICONS,
@@ -284,7 +286,7 @@ export function LoginScreen({ licence }: { licence: LicenceInfo | null }) {
   );
 }
 
-type View = 'home' | 'instances' | Place;
+type View = 'home' | 'instances' | 'folders' | Place;
 
 export function HomeScreen({
   licence,
@@ -311,7 +313,9 @@ export function HomeScreen({
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
   }, []);
-  const userName = instances.find((i) => i.connected && i.userName)?.userName;
+  const userName = SUBLIME
+    ? storedAuthor() || undefined
+    : instances.find((i) => i.connected && i.userName)?.userName;
   const browsed = typeof view === 'object' ? instances.find((i) => i.origin === view.origin) : null;
 
   return (
@@ -319,10 +323,16 @@ export function HomeScreen({
       <aside className="dk-side">
         <div className="dk-brand">
           <img src={logo} alt="" />
-          <div>
-            <b>Substation</b>
-            <span>{t('Sous-titrage')}</span>
-          </div>
+          {SUBLIME ? (
+            <div>
+              <b>{PRODUCT_NAME}</b>
+            </div>
+          ) : (
+            <div>
+              <b>Substation</b>
+              <span>{t('Sous-titrage')}</span>
+            </div>
+          )}
         </div>
         <button type="button" className="dk-btn dk-btn--primary" onClick={() => onNew('ass')}>
           + {t('Nouveau projet')}
@@ -330,77 +340,116 @@ export function HomeScreen({
         <button type="button" className="dk-btn" onClick={onOpen}>
           📂 {t('Ouvrir…')}
         </button>
-        <div className="dk-sec">{t('Sources')}</div>
-        <button
-          type="button"
-          className={`dk-it${view === 'home' ? ' dk-it--on' : ''}`}
-          onClick={() => setView('home')}
-        >
-          <span className="dk-it__icon">🕘</span>
-          <span>
-            {t('Accueil')}
-            <small>{t('Récents et modèles')}</small>
-          </span>
-        </button>
-        <button type="button" className="dk-it" onClick={onOpen}>
-          <span className="dk-it__icon">🖥</span>
-          <span>
-            {t('Sur cet ordinateur')}
-            <small>{t('Fichiers du disque')}</small>
-          </span>
-        </button>
-        {instances.map((i) => (
-          <div key={i.origin} className="dk-group">
-            <div className="dk-it dk-it--group" title={i.origin}>
-              <span className={`dk-dot${i.connected && !i.unreachable ? '' : ' dk-dot--off'}`} />
+        {SUBLIME ? (
+          <>
+            <div className="dk-sec">{t('Projets')}</div>
+            <button
+              type="button"
+              className={`dk-it${view === 'home' ? ' dk-it--on' : ''}`}
+              onClick={() => setView('home')}
+            >
+              <span className="dk-it__icon">🕘</span>
               <span>
-                {i.host}
-                <small>
-                  {[
-                    i.userName,
-                    !i.connected
-                      ? t('déconnecté')
-                      : i.unreachable
-                        ? t('injoignable')
-                        : t('connecté'),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
+                {t('Accueil')}
+                <small>{t('Récents et modèles')}</small>
               </span>
-            </div>
-            {i.connected &&
-              PLACES.map((kind) => (
-                <button
-                  type="button"
-                  key={kind}
-                  className={`dk-it dk-it--sub${
-                    typeof view === 'object' && view.origin === i.origin && view.kind === kind
-                      ? ' dk-it--on'
-                      : ''
-                  }`}
-                  onClick={() => setView({ origin: i.origin, kind })}
-                >
-                  <span className="dk-it__icon">{PLACE_ICONS[kind]}</span>
-                  <span>{t(PLACE_LABELS[kind])}</span>
-                </button>
-              ))}
-          </div>
-        ))}
-        <button type="button" className="dk-it dk-muted" onClick={() => setView('instances')}>
-          ＋ {t('Ajouter une instance')}
-        </button>
-        <div className="dk-grow" />
-        <button
-          type="button"
-          className={`dk-it${view === 'instances' ? ' dk-it--on' : ''}`}
-          onClick={() => setView('instances')}
-        >
-          ⚙ {t('Instances')}
-        </button>
+            </button>
+            <button
+              type="button"
+              className={`dk-it${view === 'folders' ? ' dk-it--on' : ''}`}
+              onClick={() => setView('folders')}
+            >
+              <span className="dk-it__icon">📁</span>
+              <span>{t('Dossiers récents')}</span>
+            </button>
+            <div className="dk-grow" />
+            <button
+              type="button"
+              className="dk-it"
+              onClick={() => bridge.openPreferences('general')}
+            >
+              ⚙ {t('Préférences')}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="dk-sec">{t('Sources')}</div>
+            <button
+              type="button"
+              className={`dk-it${view === 'home' ? ' dk-it--on' : ''}`}
+              onClick={() => setView('home')}
+            >
+              <span className="dk-it__icon">🕘</span>
+              <span>
+                {t('Accueil')}
+                <small>{t('Récents et modèles')}</small>
+              </span>
+            </button>
+            <button type="button" className="dk-it" onClick={onOpen}>
+              <span className="dk-it__icon">🖥</span>
+              <span>
+                {t('Sur cet ordinateur')}
+                <small>{t('Fichiers du disque')}</small>
+              </span>
+            </button>
+            {instances.map((i) => (
+              <div key={i.origin} className="dk-group">
+                <div className="dk-it dk-it--group" title={i.origin}>
+                  <span
+                    className={`dk-dot${i.connected && !i.unreachable ? '' : ' dk-dot--off'}`}
+                  />
+                  <span>
+                    {i.host}
+                    <small>
+                      {[
+                        i.userName,
+                        !i.connected
+                          ? t('déconnecté')
+                          : i.unreachable
+                            ? t('injoignable')
+                            : t('connecté'),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  </span>
+                </div>
+                {i.connected &&
+                  PLACES.map((kind) => (
+                    <button
+                      type="button"
+                      key={kind}
+                      className={`dk-it dk-it--sub${
+                        typeof view === 'object' && view.origin === i.origin && view.kind === kind
+                          ? ' dk-it--on'
+                          : ''
+                      }`}
+                      onClick={() => setView({ origin: i.origin, kind })}
+                    >
+                      <span className="dk-it__icon">{PLACE_ICONS[kind]}</span>
+                      <span>{t(PLACE_LABELS[kind])}</span>
+                    </button>
+                  ))}
+              </div>
+            ))}
+            <button type="button" className="dk-it dk-muted" onClick={() => setView('instances')}>
+              ＋ {t('Ajouter une instance')}
+            </button>
+            <div className="dk-grow" />
+            <button
+              type="button"
+              className={`dk-it${view === 'instances' ? ' dk-it--on' : ''}`}
+              onClick={() => setView('instances')}
+            >
+              ⚙ {t('Instances')}
+            </button>
+          </>
+        )}
       </aside>
       <main className="dk-main">
-        {view === 'instances' ? (
+        {view === 'folders' ? (
+          <RecentFolders recents={recents} onOpenRecent={onOpenRecent} />
+        ) : view === 'instances' ? (
           <InstancesPanel instances={instances} />
         ) : typeof view === 'object' && browsed ? (
           <>
@@ -437,7 +486,7 @@ export function HomeScreen({
                     >
                       <div className="dk-card__th">
                         <em>{r.name.split('.').pop()?.toUpperCase()}</em>
-                        <u>{r.host ? `☁ ${r.host}` : `🖥 ${t('Ordinateur')}`}</u>
+                        {!SUBLIME && <u>{r.host ? `☁ ${r.host}` : `🖥 ${t('Ordinateur')}`}</u>}
                       </div>
                       <div className="dk-card__tx">
                         <b>{r.name}</b>
@@ -462,7 +511,7 @@ export function HomeScreen({
                       {tpl.id === 'ass' ? '+ ' : ''}
                       {t(tpl.name)}
                     </b>
-                    <span>{t(tpl.summary)}</span>
+                    <span>{templateText(t(tpl.summary))}</span>
                   </div>
                 </button>
               ))}
@@ -472,6 +521,50 @@ export function HomeScreen({
         )}
       </main>
     </div>
+  );
+}
+
+/** Dossiers des fichiers récents (Kumolys SubLime), les plus récents d'abord. */
+function RecentFolders({
+  recents,
+  onOpenRecent,
+}: {
+  recents: RecentEntry[];
+  onOpenRecent: (id: string) => void;
+}) {
+  const { t } = useT();
+  const folders = new Map<string, RecentEntry[]>();
+  for (const r of [...recents].sort((a, b) => b.at - a.at)) {
+    if (r.host) continue;
+    folders.set(r.where, [...(folders.get(r.where) ?? []), r]);
+  }
+  return (
+    <>
+      <h1>{t('Dossiers récents')}</h1>
+      {folders.size === 0 && <p className="dk-muted">{t('Aucun dossier récent.')}</p>}
+      {[...folders].map(([where, files]) => (
+        <section key={where}>
+          <h2 title={where}>📁 {where}</h2>
+          <div className="dk-cards">
+            {files.map((r) => (
+              <button
+                type="button"
+                key={r.id}
+                className="dk-card"
+                onClick={() => onOpenRecent(r.id)}
+              >
+                <div className="dk-card__th">
+                  <em>{r.name.split('.').pop()?.toUpperCase()}</em>
+                </div>
+                <div className="dk-card__tx">
+                  <b>{r.name}</b>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
   );
 }
 

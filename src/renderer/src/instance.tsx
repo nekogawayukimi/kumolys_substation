@@ -7,6 +7,7 @@ import '@kumolys-web/apps/substation/ui/styles/theme.css';
 import '@kumolys-web/apps/substation/kumolys.css';
 import '@kumolys-web/desktop-dialogs.css';
 import './desktop.css';
+import './sublime.css';
 import type { InstanceFile, WindowContext } from '../../shared/ipc';
 import { installSubstationHost } from './host';
 import { installDesktopTexts, loadAppLanguage, useAppLanguage } from './language';

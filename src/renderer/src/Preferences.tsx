@@ -12,6 +12,8 @@ import type { AiStatus, MediaStatus, PreferencesSection, WhisperStatus } from '.
 import { errorText, InstancesPanel, useConnection } from './Connection';
 import { accelerationLabel, encoderLabel, ocrAccelerationLabel } from './host';
 import { UpdatesPanel } from './Updates';
+import { SUBLIME } from '../../shared/edition';
+import { GeneralPanel } from './GeneralPanel';
 import { useUiStore, type ProjectSaveChoice } from '@kumolys-web/apps/substation/ui/state/uiStore';
 
 /**
@@ -21,7 +23,7 @@ import { useUiStore, type ProjectSaveChoice } from '@kumolys-web/apps/substation
 const bridge = window.kumolysDesktop;
 
 const SECTIONS: { id: PreferencesSection; label: string }[] = [
-  { id: 'instances', label: N_('Instances') },
+  SUBLIME ? { id: 'general', label: N_('Général') } : { id: 'instances', label: N_('Instances') },
   { id: 'fonts', label: N_('Polices') },
   { id: 'project', label: N_('Projet dans les fichiers .ass') },
   { id: 'video', label: N_('Vidéo et FFmpeg') },
@@ -34,6 +36,17 @@ const SECTIONS: { id: PreferencesSection; label: string }[] = [
   id: PreferencesSection;
   label: string;
 }[];
+
+/** Préférences › Général (Kumolys SubLime) : nom d'auteur des modifications. */
+function GeneralSection() {
+  const { t } = useT();
+  return (
+    <div className="dk-prefs__page">
+      <h1>{t('Général')}</h1>
+      <GeneralPanel />
+    </div>
+  );
+}
 
 /** Taille lisible (Mo, Go, unités décimales comme la fenêtre Whisper) dans la langue de l'interface. */
 export function formatSize(bytes: number, locale: string): string {
@@ -96,7 +109,8 @@ export function PreferencesApp({ ctx }: { ctx: WindowContext }) {
         ))}
       </aside>
       <main className="dk-main">
-        {section === 'instances' && <InstancesPanel instances={instances} />}
+        {section === 'general' && <GeneralSection />}
+        {section === 'instances' && !SUBLIME && <InstancesPanel instances={instances} />}
         {section === 'fonts' && <FontsSection />}
         {section === 'project' && <ProjectSection />}
         {section === 'video' && <VideoSection />}
@@ -194,13 +208,17 @@ function FontsSection() {
     <div className="dk-prefs__page">
       <h1>{t('Polices')}</h1>
       <p className="dk-muted">
-        {t(
-          'L’app utilise à la fois les polices des instances Kumolys et celles installées sur cet ordinateur.',
-        )}
+        {SUBLIME
+          ? t(
+              'L’app utilise les polices installées sur cet ordinateur et celles intégrées aux sous-titres.',
+            )
+          : t(
+              'L’app utilise à la fois les polices des instances Kumolys et celles installées sur cet ordinateur.',
+            )}
       </p>
       <h2>{t('Sources')}</h2>
       {check('attached', t('Intégrées au sous-titre ([Fonts])'))}
-      {check('cloud', t('Kumolys Polices des instances connectées'))}
+      {!SUBLIME && check('cloud', t('Kumolys Polices des instances connectées'))}
       {check(
         'local',
         t('Cet ordinateur'),
@@ -209,44 +227,48 @@ function FontsSection() {
           : t('{n} polices', { n: status.localCount.toLocaleString(locale) }),
       )}
       {check('builtin', t('Fournies avec l’app'))}
-      <h2>{t('Si une police existe à deux endroits')}</h2>
-      <label className="dk-radio">
-        <input
-          type="radio"
-          name="font-prefer"
-          checked={!p.preferLocal}
-          disabled={busy}
-          onChange={() => act(bridge.fontsSetPrefs({ preferLocal: false }))}
-        />
-        {t('Préférer celle de Kumolys (même rendu que les co-éditeurs)')}
-      </label>
-      <label className="dk-radio">
-        <input
-          type="radio"
-          name="font-prefer"
-          checked={p.preferLocal}
-          disabled={busy}
-          onChange={() => act(bridge.fontsSetPrefs({ preferLocal: true }))}
-        />
-        {t('Préférer celle de l’ordinateur')}
-      </label>
-      <h2>{t('Hors ligne')}</h2>
-      <div className="dk-inline">
-        {check(
-          'keepCloudCache',
-          t('Garder les polices de Kumolys sur cet ordinateur ({size})', {
-            size: formatSize(status.cacheBytes, locale),
-          }),
-        )}
-        <button
-          type="button"
-          className="dk-btn"
-          disabled={busy || status.cacheBytes === 0}
-          onClick={() => act(bridge.fontsClearCache())}
-        >
-          {t('Vider')}
-        </button>
-      </div>
+      {!SUBLIME && (
+        <>
+          <h2>{t('Si une police existe à deux endroits')}</h2>
+          <label className="dk-radio">
+            <input
+              type="radio"
+              name="font-prefer"
+              checked={!p.preferLocal}
+              disabled={busy}
+              onChange={() => act(bridge.fontsSetPrefs({ preferLocal: false }))}
+            />
+            {t('Préférer celle de Kumolys (même rendu que les co-éditeurs)')}
+          </label>
+          <label className="dk-radio">
+            <input
+              type="radio"
+              name="font-prefer"
+              checked={p.preferLocal}
+              disabled={busy}
+              onChange={() => act(bridge.fontsSetPrefs({ preferLocal: true }))}
+            />
+            {t('Préférer celle de l’ordinateur')}
+          </label>
+          <h2>{t('Hors ligne')}</h2>
+          <div className="dk-inline">
+            {check(
+              'keepCloudCache',
+              t('Garder les polices de Kumolys sur cet ordinateur ({size})', {
+                size: formatSize(status.cacheBytes, locale),
+              }),
+            )}
+            <button
+              type="button"
+              className="dk-btn"
+              disabled={busy || status.cacheBytes === 0}
+              onClick={() => act(bridge.fontsClearCache())}
+            >
+              {t('Vider')}
+            </button>
+          </div>
+        </>
+      )}
       <div className="dk-inline">
         <button
           type="button"
@@ -257,11 +279,13 @@ function FontsSection() {
           {t('Relire les polices de l’ordinateur')}
         </button>
       </div>
-      <p className="dk-muted dk-small">
-        {t(
-          'Pour ajouter des polices pour tous les appareils et les co-éditeurs, importez-les dans Kumolys Polices sur votre instance, ou depuis la liste des polices d’un style.',
-        )}
-      </p>
+      {!SUBLIME && (
+        <p className="dk-muted dk-small">
+          {t(
+            'Pour ajouter des polices pour tous les appareils et les co-éditeurs, importez-les dans Kumolys Polices sur votre instance, ou depuis la liste des polices d’un style.',
+          )}
+        </p>
+      )}
       {error && <p className="dk-error">{error}</p>}
     </div>
   );
@@ -301,9 +325,11 @@ function GrammarSection() {
           <div className="dk-muted dk-small">
             {status.available
               ? t('Démarré à la première vérification, arrêté après 10 min d’inactivité.')
-              : t(
-                  'Le moteur est absent de cette copie de l’app : le correcteur de l’instance est utilisé.',
-                )}
+              : SUBLIME
+                ? t('Le moteur est absent de cette copie de l’app.')
+                : t(
+                    'Le moteur est absent de cette copie de l’app : le correcteur de l’instance est utilisé.',
+                  )}
           </div>
         </div>
         <span className={state.cls}>● {state.text}</span>
@@ -318,34 +344,48 @@ function GrammarSection() {
             <span className="dk-gr-state">✓</span>
           </div>
         ))}
-      <h2>{t('Fichiers d’une instance')}</h2>
-      <label className="dk-check">
-        <input
-          type="checkbox"
-          checked={status.prefs.alwaysLocal}
-          disabled={!status.available}
-          onChange={() => {
-            setError(null);
-            void bridge
-              .grammarSetPrefs({ alwaysLocal: !status.prefs.alwaysLocal })
-              .then(refresh)
-              .catch((err: unknown) => setError(errorText(err)));
-          }}
-        />
-        {t('Toujours utiliser le moteur de cet ordinateur')}
-        <span className="dk-muted">
-          {' '}
-          — {t('Sinon, le moteur de l’instance est utilisé quand le fichier vient d’elle.')}
-        </span>
-      </label>
+      {!SUBLIME && (
+        <>
+          <h2>{t('Fichiers d’une instance')}</h2>
+          <label className="dk-check">
+            <input
+              type="checkbox"
+              checked={status.prefs.alwaysLocal}
+              disabled={!status.available}
+              onChange={() => {
+                setError(null);
+                void bridge
+                  .grammarSetPrefs({ alwaysLocal: !status.prefs.alwaysLocal })
+                  .then(refresh)
+                  .catch((err: unknown) => setError(errorText(err)));
+              }}
+            />
+            {t('Toujours utiliser le moteur de cet ordinateur')}
+            <span className="dk-muted">
+              {' '}
+              — {t('Sinon, le moteur de l’instance est utilisé quand le fichier vient d’elle.')}
+            </span>
+          </label>
+        </>
+      )}
       <h2>{t('Mon dictionnaire')}</h2>
       <p className="dk-muted">
-        {t(
-          'Gardé avec les préférences de l’éditeur ; dans la fenêtre d’une instance, synchronisé avec votre compte. Il se modifie dans Boîte à outils › Réglages du correcteur.',
-        )}
+        {SUBLIME
+          ? t(
+              'Gardé avec les préférences de l’éditeur. Il se modifie dans Boîte à outils › Réglages du correcteur.',
+            )
+          : t(
+              'Gardé avec les préférences de l’éditeur ; dans la fenêtre d’une instance, synchronisé avec votre compte. Il se modifie dans Boîte à outils › Réglages du correcteur.',
+            )}
       </p>
-      <h2>{t('Téléphone et tablette (Android)')}</h2>
-      <p className="dk-muted">{t('Sur Android, le correcteur passe par l’instance connectée.')}</p>
+      {!SUBLIME && (
+        <>
+          <h2>{t('Téléphone et tablette (Android)')}</h2>
+          <p className="dk-muted">
+            {t('Sur Android, le correcteur passe par l’instance connectée.')}
+          </p>
+        </>
+      )}
       {error && <p className="dk-error">{error}</p>}
     </div>
   );
@@ -940,9 +980,11 @@ function AiSection() {
     <div className="dk-prefs__page">
       <h1>{t('Traduction IA')}</h1>
       <p className="dk-muted">
-        {t(
-          'L’app appelle le fournisseur directement depuis cet ordinateur, sans passer par une instance.',
-        )}
+        {SUBLIME
+          ? t('L’app appelle le fournisseur directement depuis cet ordinateur.')
+          : t(
+              'L’app appelle le fournisseur directement depuis cet ordinateur, sans passer par une instance.',
+            )}
       </p>
       <h2>{t('Fournisseur')}</h2>
       <Field label={t('Fournisseur')}>
@@ -1077,32 +1119,36 @@ function AiSection() {
         </div>
       </Field>
       {error && <p className="dk-error">{error}</p>}
-      <h2>{t('Fichiers d’une instance')}</h2>
-      <label className="dk-radio">
-        <input
-          type="radio"
-          name="ai-source"
-          checked={status.keySource === 'instance'}
-          onChange={() => act(bridge.setAiPrefs({ keySource: 'instance' }))}
-        />
-        {t(
-          'Utiliser la clé de mon compte sur l’instance, si elle en a une (sinon celle de cet ordinateur)',
-        )}
-      </label>
-      <label className="dk-radio">
-        <input
-          type="radio"
-          name="ai-source"
-          checked={status.keySource === 'local'}
-          onChange={() => act(bridge.setAiPrefs({ keySource: 'local' }))}
-        />
-        {t('Toujours utiliser la clé de cet ordinateur')}
-      </label>
-      <p className="dk-muted dk-small dk-indent">
-        {t(
-          'Avec la clé du compte, la traduction passe par l’instance comme dans le navigateur. Hors connexion, c’est toujours la clé de cet ordinateur.',
-        )}
-      </p>
+      {!SUBLIME && (
+        <>
+          <h2>{t('Fichiers d’une instance')}</h2>
+          <label className="dk-radio">
+            <input
+              type="radio"
+              name="ai-source"
+              checked={status.keySource === 'instance'}
+              onChange={() => act(bridge.setAiPrefs({ keySource: 'instance' }))}
+            />
+            {t(
+              'Utiliser la clé de mon compte sur l’instance, si elle en a une (sinon celle de cet ordinateur)',
+            )}
+          </label>
+          <label className="dk-radio">
+            <input
+              type="radio"
+              name="ai-source"
+              checked={status.keySource === 'local'}
+              onChange={() => act(bridge.setAiPrefs({ keySource: 'local' }))}
+            />
+            {t('Toujours utiliser la clé de cet ordinateur')}
+          </label>
+          <p className="dk-muted dk-small dk-indent">
+            {t(
+              'Avec la clé du compte, la traduction passe par l’instance comme dans le navigateur. Hors connexion, c’est toujours la clé de cet ordinateur.',
+            )}
+          </p>
+        </>
+      )}
     </div>
   );
 }

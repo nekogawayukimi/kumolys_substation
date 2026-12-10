@@ -12,6 +12,7 @@ import '@kumolys-web/apps/substation/kumolys.css';
 import '@kumolys-web/desktop-dialogs.css';
 import './desktop.css';
 import './mobile.css';
+import './sublime.css';
 import type { InstanceFile, WindowContext } from '../../shared/ipc';
 import { installInstanceFetch } from '../../mobile/bridge';
 import { systemLanguage } from './language';

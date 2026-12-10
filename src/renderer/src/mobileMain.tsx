@@ -7,6 +7,7 @@ import '@kumolys-web/apps/substation/kumolys.css';
 import '@kumolys-web/desktop-dialogs.css';
 import './desktop.css';
 import './mobile.css';
+import './sublime.css';
 import { refreshAll } from '../../mobile/bridge';
 import { MobileApp } from './MobileApp';
 import { systemLanguage } from './language';

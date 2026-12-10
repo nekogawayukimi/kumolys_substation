@@ -11,6 +11,7 @@
 import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { isSublime } from './edition.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const [dir, notesFr, notesEn] = process.argv.slice(2);
@@ -68,7 +69,7 @@ if (!files.length) throw new Error(`Aucun installateur dans ${dir}`);
 const notes = { fr: readFileSync(notesFr, 'utf8').trim() };
 if (notesEn) notes.en = readFileSync(notesEn, 'utf8').trim();
 const manifest = {
-  product: 'kumolys-substation',
+  product: isSublime() ? 'kumolys-sublime' : 'kumolys-substation',
   version,
   date: new Date().toISOString(),
   notes,
@@ -79,9 +80,13 @@ const key = createPrivateKey(pem);
 const signature = sign(null, bytes, key);
 
 // Garde-fou : la clé privée doit correspondre à la clé publique embarquée dans l'app.
-const embedded = /UPDATE_PUBLIC_KEY = '([^']+)'/.exec(
-  readFileSync(path.join(root, 'src/main/updates/manifest.ts'), 'utf8'),
-)[1];
+// Deux clés (SubLime puis Substation, comme dans manifest.ts), choisies selon l’édition.
+const [sublimeKey, substationKey] = [
+  ...readFileSync(path.join(root, 'src/main/updates/manifest.ts'), 'utf8')
+    .split('UPDATE_PUBLIC_KEY = SUBLIME')[1]
+    .matchAll(/'([A-Za-z0-9+/=]{44})'/g),
+].map((m) => m[1]);
+const embedded = isSublime() ? sublimeKey : substationKey;
 const raw = createPublicKey(key).export({ type: 'spki', format: 'der' }).subarray(-32);
 if (raw.toString('base64') !== embedded || !verify(null, bytes, createPublicKey(key), signature))
   throw new Error('La clé privée ne correspond pas à UPDATE_PUBLIC_KEY');

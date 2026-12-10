@@ -1,0 +1,38 @@
+# Kumolys SubLime sort quelques jours après Kumolys Substation : release.yml crée la version en
+# brouillon, et ce workflow la publie une fois le délai passé (3 jours par défaut, variable du
+# dépôt SUBLIME_DELAY_DAYS). « Run workflow » avec une étiquette publie ce brouillon tout de suite.
+name: Publish delayed release
+
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Draft to publish now (e.g. v1.1.5)
+        type: string
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Publish drafts past the delay
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DELAY_DAYS: ${{ vars.SUBLIME_DELAY_DAYS || '3' }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          now=$(date +%s)
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft) | [.tag_name, .created_at] | @tsv' |
+          while IFS=$'\t' read -r tag created; do
+            age=$(( (now - $(date -d "$created" +%s)) / 86400 ))
+            if [ "$tag" = "$TAG" ] || { [ -z "$TAG" ] && [ "$age" -ge "$DELAY_DAYS" ]; }; then
+              echo "Publishing $tag (draft for $age days)"
+              gh release edit "$tag" -R "$GITHUB_REPOSITORY" --draft=false --latest
+            fi
+          done

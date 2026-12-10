@@ -61,13 +61,13 @@ body,
   cursor: default;
 }
 .dk-btn--primary {
-  background: #f0a030;
-  border-color: #f0a030;
-  color: #231a08;
+  background: var(--kd-accent);
+  border-color: var(--kd-accent);
+  color: var(--kd-on-accent);
   font-weight: 600;
 }
 .dk-btn--primary:hover:not(:disabled) {
-  background: #f5b04a;
+  background: var(--kd-accent-hover);
 }
 .dk-btn--big {
   width: 100%;
@@ -97,8 +97,8 @@ body,
   outline: none;
 }
 .dk-input:focus {
-  border-color: #f0a030;
-  box-shadow: 0 0 0 3px #f0a03033;
+  border-color: var(--kd-accent);
+  box-shadow: 0 0 0 3px var(--kd-accent-soft);
 }
 .dk-steps {
   display: flex;
@@ -117,7 +117,7 @@ body,
 }
 .dk-steps i {
   font-style: normal;
-  color: #f0a030;
+  color: var(--kd-accent);
   font-weight: 700;
   width: 16px;
   flex: none;
@@ -230,7 +230,7 @@ body,
 }
 .dk-it--on,
 .dk-it--on:hover:not(:disabled) {
-  background: #4a3a1a;
+  background: var(--kd-selected, #4a3a1a);
   color: #fff;
 }
 .dk-it small {
@@ -257,7 +257,7 @@ body,
   background: #888;
 }
 .dk-dot--warn {
-  background: #f0a030;
+  background: var(--kd-accent);
 }
 .dk-main {
   flex: 1;
@@ -294,7 +294,7 @@ body,
   cursor: pointer;
 }
 .dk-card:hover {
-  border-color: #f0a030;
+  border-color: var(--kd-accent);
 }
 .dk-card__th {
   height: 86px;
@@ -583,7 +583,7 @@ body,
 .dk-up__prog i {
   display: block;
   height: 100%;
-  background: #f0a030;
+  background: var(--kd-accent);
   transition: width 0.3s;
 }
 .dk-up__red {
@@ -601,7 +601,7 @@ body,
   margin: 9px 0;
 }
 .dk-check input {
-  accent-color: #f0a030;
+  accent-color: var(--kd-accent);
   width: 16px;
   height: 16px;
 }

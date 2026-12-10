@@ -1,5 +1,6 @@
 import { createHash, createPublicKey, verify, type KeyObject } from 'node:crypto';
 import { createReadStream } from 'node:fs';
+import { SUBLIME } from '../../shared/edition';
 
 /**
  * Mises à jour signées (cahier des charges, « Installateurs et mises à jour ») : chaque version
@@ -8,10 +9,17 @@ import { createReadStream } from 'node:fs';
  * chaque installateur. L'app refuse tout ce qui n'est pas signé par la clé ci-dessous.
  */
 
-/** Clé publique Ed25519 de Kumolys (32 octets, base64). La clé privée n'est pas dans le dépôt. */
-export const UPDATE_PUBLIC_KEY = 'sOYYcx3Y4gQN30C2lo+e6xpH09bR+o8c85Y3grdbyck=';
+/**
+ * Clé publique Ed25519 de Kumolys (32 octets, base64). La clé privée n'est pas dans le dépôt.
+ * Kumolys SubLime a sa propre clé : il n'accepte jamais une version de Substation, et l'inverse.
+ */
+export const UPDATE_PUBLIC_KEY = SUBLIME
+  ? 'KgdbjJolG4pTSnCyvVkJ6I0Ak2vDTyJkWrWK/XlryL0='
+  : 'sOYYcx3Y4gQN30C2lo+e6xpH09bR+o8c85Y3grdbyck=';
 
-export const PRODUCT = 'kumolys-substation';
+export const PRODUCT: 'kumolys-substation' | 'kumolys-sublime' = SUBLIME
+  ? 'kumolys-sublime'
+  : 'kumolys-substation';
 
 /** Format d'installation : décide comment la mise à jour est appliquée. */
 export type UpdateKind = 'dmg' | 'mac-zip' | 'nsis' | 'appimage' | 'deb' | 'rpm';

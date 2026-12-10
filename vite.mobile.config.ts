@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { editionDefines } from './scripts/edition.mjs';
 
 /**
  * Interface de Kumolys Substation pour Android (Capacitor) : mêmes sources que l'app de
@@ -20,7 +21,7 @@ export default defineConfig({
   // Polices du rendu ASS et logo de l'éditeur, repris de Kumolys (/substation/…).
   publicDir: resolve(import.meta.dirname, 'kumolys/apps/web/public'),
   plugins: [react()],
-  define: { __KUMOLYS_VERSION__: JSON.stringify(version) },
+  define: { __KUMOLYS_VERSION__: JSON.stringify(version), ...editionDefines() },
   resolve: {
     conditions: ['kumolys-source'],
     alias: { '@kumolys-web': resolve(import.meta.dirname, 'kumolys/apps/web/src') },

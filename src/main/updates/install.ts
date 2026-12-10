@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { chmod, copyFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { UpdateFile } from './manifest';
+import { PRODUCT, type UpdateFile } from './manifest';
 
 /**
  * Application d'une mise à jour déjà vérifiée (maquettes « installateurs », écran 2, note 4).
@@ -18,7 +18,7 @@ export function installKind(
   if (platform === 'darwin') return 'dmg';
   if (platform === 'win32') return 'nsis';
   if (env.APPIMAGE) return 'appimage';
-  if (exists('/var/lib/dpkg/info/kumolys-substation.list')) return 'deb';
+  if (exists(`/var/lib/dpkg/info/${PRODUCT}.list`)) return 'deb';
   return 'rpm';
 }
 
