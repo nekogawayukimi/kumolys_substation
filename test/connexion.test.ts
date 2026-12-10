@@ -112,7 +112,7 @@ describe('connexion', () => {
       expect(auth).toBe('Bearer kmd_secret');
       if (revoked) return new Response('', { status: 401 });
       if (url.endsWith('/devices/attest')) return Response.json({ attestation: attest(good) });
-      if (url.endsWith('/api/v1/me')) return Response.json({ displayName: 'Idriss' });
+      if (url.endsWith('/api/v1/me')) return Response.json({ displayName: 'Yukimi' });
       return new Response('', { status: 204 });
     }) as typeof fetch;
     const file = path.join(dir, 'instances.json');
@@ -123,7 +123,7 @@ describe('connexion', () => {
     const { readFile } = await import('node:fs/promises');
     expect(await readFile(file, 'utf8')).not.toContain('kmd_secret');
     await store.refresh('https://km.oyu.li');
-    expect(store.list()[0]).toMatchObject({ userName: 'Idriss', connected: true });
+    expect(store.list()[0]).toMatchObject({ userName: 'Yukimi', connected: true });
     expect((await store.licence()).status).toBe('ok');
     revoked = true;
     await expect(store.refresh('https://km.oyu.li')).rejects.toThrow();

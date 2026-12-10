@@ -180,7 +180,7 @@ interface LauncherProps {
   onClose?: () => void;
   /** Sous-titre ouvert dans la fenêtre : on crée à côté par défaut. */
   current?: WindowFile;
-  /** Nom de la personne connectée (« Bonjour, Idriss »). */
+  /** Nom de la personne connectée (« Bonjour, Yukimi »). */
   userName?: string;
   /** Ouvre les réglages de Substation (bouton masqué sans). */
   onOpenSettings?: () => void;
