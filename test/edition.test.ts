@@ -8,8 +8,9 @@ describe('édition construite (Kumolys Substation ou Kumolys SubLime)', () => {
     else process.env.KUMOLYS_EDITION = saved;
   });
 
-  it('Kumolys Substation par défaut', () => {
-    delete process.env.KUMOLYS_EDITION;
+  it('Kumolys Substation avec KUMOLYS_EDITION=substation', () => {
+    // (Sans la variable, l'édition vient d'edition.json : SubLime dans le dépôt kumolys/SubLime.)
+    process.env.KUMOLYS_EDITION = 'substation';
     expect(edition()).toBe('substation');
     expect(editionDefines()).toEqual({
       __SUBLIME__: 'false',
