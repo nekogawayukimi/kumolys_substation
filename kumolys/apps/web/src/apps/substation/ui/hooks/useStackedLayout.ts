@@ -7,7 +7,7 @@ const FULL_WIDTH_TOLERANCE_PX = 48;
 const PHONE_MAX_WIDTH_PX = 640;
 
 /**
- * Disposition empilée de « Ligne en cours », façon Aegisub (Kumolys 1.1, demande d'Idriss du
+ * Disposition empilée de « Ligne en cours », façon Aegisub (Kumolys 1.1, demande de Yukimi du
  * 07/12/2026) : les champs passent au-dessus de la zone de texte dès que le panneau ne fait pas
  * toute la largeur de la fenêtre. Réglable dans les préférences : automatique, toujours empilée,
  * toujours en ligne.

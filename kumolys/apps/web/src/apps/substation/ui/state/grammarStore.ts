@@ -10,7 +10,7 @@ export interface LineGrammar {
 
 /**
  * État du correcteur pendant la session (non conservé) : il ne travaille que si le panneau
- * « Correcteur » est affiché (demande d'Idriss du 09/12/2026, comme le panneau ASS).
+ * « Correcteur » est affiché (demande de Yukimi du 09/12/2026, comme le panneau ASS).
  */
 interface GrammarState {
   engine: GrammarEngine | null;

@@ -1,5 +1,5 @@
 /**
- * Langue de l'app, choisie dans Affichage › Langue (Idriss, 1.1.2 : aussi depuis l'accueil).
+ * Langue de l'app, choisie dans Affichage › Langue (Yukimi, 1.1.2 : aussi depuis l'accueil).
  * Une seule langue pour toutes les fenêtres : menus du système, accueil, éditeur, instances.
  * Même liste que l'éditeur (SUPPORTED_LANGUAGES de Substation, vérifié par un test).
  */

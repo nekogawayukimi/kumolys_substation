@@ -54,7 +54,7 @@ function clamp(value: number, min: number, max: number): number {
 
 interface UiState {
   /** Unité choisie à la main (menu Affichage). Sans choix, l'éditeur travaille en images dès
-   *  qu'une vidéo est chargée et en temps sinon (Kumolys 1.1, demande d'Idriss du 07/12/2026) :
+   *  qu'une vidéo est chargée et en temps sinon (Kumolys 1.1, demande de Yukimi du 07/12/2026) :
    *  voir `effectiveTimeUnit`. */
   timeUnit: TimeUnit;
   /** Vrai une fois que la personne a basculé elle-même : son choix l'emporte alors toujours. */

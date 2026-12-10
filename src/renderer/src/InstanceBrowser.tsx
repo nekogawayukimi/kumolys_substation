@@ -7,7 +7,7 @@ import { INSTANCE_HEADER } from '../../shared/relay';
 const bridge = window.kumolysDesktop;
 
 /**
- * Accueil (Idriss, 1.1.2) : les fichiers de chaque instance se parcourent dans l'accueil, et un
+ * Accueil (Yukimi, 1.1.2) : les fichiers de chaque instance se parcourent dans l'accueil, et un
  * sous-titre s'ouvre dans l'éditeur de l'app, en co-édition comme sur le cloud.
  */
 export type PlaceKind = 'home' | 'shared' | 'groups' | 'servers' | 'favorites';

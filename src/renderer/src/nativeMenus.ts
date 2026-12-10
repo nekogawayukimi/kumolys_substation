@@ -5,14 +5,14 @@ import type { StringKey } from '@kumolys-web/apps/substation/ui/lib/i18n';
 import { EDITOR_MENU_HOOK, type EditorMenu, type EditorMenuItem } from '../../shared/ipc';
 
 /**
- * Une seule barre de menus (Idriss, 1.1.1) : les menus de l'éditeur rejoignent ceux du
+ * Une seule barre de menus (Yukimi, 1.1.1) : les menus de l'éditeur rejoignent ceux du
  * système (Fichier, Édition, Affichage ; Vidéo/Audio et Boîte à outils à la suite), et
  * l'éditeur n'affiche plus ni sa barre de menus ni son en-tête.
  */
 
 /**
  * Entrées retirées : celles que le système a déjà (Nouveau, Ouvrir, Accueil, Enregistrer,
- * Annuler…), et, pour un fichier de l'app, l'import et le renommage (Idriss, 1.1.1 : on ouvre
+ * Annuler…), et, pour un fichier de l'app, l'import et le renommage (Yukimi, 1.1.1 : on ouvre
  * et on enregistre sous un autre nom avec les menus du système).
  */
 const DUPLICATES: Record<'file' | 'edit', StringKey[]> = {
@@ -56,7 +56,7 @@ function convert(items: WireItem[], drop: Set<string>): EditorMenuItem[] {
 export function toEditorMenus(menus: WireMenu[]): EditorMenu[] {
   return menus.flatMap((m): EditorMenu[] => {
     const slot = slotOf(m.label);
-    // Affichage › Langue : celle du système, commune à toutes les fenêtres (Idriss, 1.1.2).
+    // Affichage › Langue : celle du système, commune à toutes les fenêtres (Yukimi, 1.1.2).
     const drop = new Set(
       slot === 'file' || slot === 'edit'
         ? DUPLICATES[slot].map((k) => editorText(k))
@@ -66,7 +66,7 @@ export function toEditorMenus(menus: WireMenu[]): EditorMenu[] {
     );
     const items = convert(m.items, drop);
     if (slot !== 'file') return [{ slot, label: m.label, items }];
-    // « Exporter » rejoint « Enregistrer sous… » (Idriss, 1.1.1).
+    // « Exporter » rejoint « Enregistrer sous… » (Yukimi, 1.1.1).
     const exportLabel = editorText('menu.file.export');
     const isExport = (i: EditorMenuItem) => i.label === exportLabel;
     const rest = items.filter((i) => !isExport(i));

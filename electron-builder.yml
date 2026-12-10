@@ -32,7 +32,7 @@ extraResources:
     to: grammar
 # Les mises à jour passent par l'updater de l'app (latest.json signé Ed25519), pas electron-updater.
 publish: null
-# Icônes de document (piste A, Idriss 2026-12-08) : build/<icon>.icns et .ico, faites par
+# Icônes de document (piste A, Yukimi 2026-12-08) : build/<icon>.icns et .ico, faites par
 # scripts/file-icons.mjs depuis build/file-icons/*.svg ; sous Linux, icônes des types MIME
 # posées dans /usr/share/icons par les paquets .deb et .rpm (fpm ci-dessous), sous le nom
 # standard des types (text-x-ssa…). Pas de mimeType ici : electron-builder écrirait un
@@ -64,7 +64,7 @@ mac:
     - target: zip # sert aux mises à jour
   category: public.app-category.video
   icon: build/icon.png
-  # Signature ad hoc : pas de compte développeur Apple payant (décision d'Idriss).
+  # Signature ad hoc : pas de compte développeur Apple payant (décision de Yukimi).
   # Premier lancement : Réglages Système › Confidentialité et sécurité › « Ouvrir quand même ».
   identity: '-'
   hardenedRuntime: false
@@ -97,7 +97,7 @@ win:
   signAndEditExecutable: true
 nsis:
   oneClick: false
-  # Pour tous les utilisateurs (Idriss, 1.1.1) : l'installateur demande les droits
+  # Pour tous les utilisateurs (Yukimi, 1.1.1) : l'installateur demande les droits
   # d'administrateur dès son ouverture et s'installe dans
   # C:\Program Files\Kumolys\Kumolys Substation (menuCategory ajoute le dossier « Kumolys »,
   # aussi dans le menu Démarrer). Les mises à jour le relancent en administrateur.

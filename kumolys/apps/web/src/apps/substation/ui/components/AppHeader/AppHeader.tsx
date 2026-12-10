@@ -899,7 +899,7 @@ export function AppHeader({
             },
           ]
         : []),
-      // Pas de transcription Whisper dans le Kumolys du navigateur (choix d'Idriss, 01/12/2026).
+      // Pas de transcription Whisper dans le Kumolys du navigateur (choix de Yukimi, 01/12/2026).
       // §5.13, Ajouté 29/09/2026, sur demande explicite : « En administrateur, pouvoir
       // supprimer l'intégralité de l'historique des lignes (ne voir le bouton qu'en admin) »
       // — entrée réservée à l'administrateur GLOBAL (`user.isAdmin`), même convention que

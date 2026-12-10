@@ -38,7 +38,7 @@ export type LicenceStatus = 'none' | 'ok' | 'expired' | 'clock';
 
 /**
  * Règle des 6 mois, toutes instances confondues : la plus lointaine échéance compte. Pas de
- * rappel avant l'échéance (Idriss, 08/12/2026).
+ * rappel avant l'échéance (Yukimi, 08/12/2026).
  */
 export function licenceState(
   exps: number[],

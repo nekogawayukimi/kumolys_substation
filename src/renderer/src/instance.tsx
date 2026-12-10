@@ -14,7 +14,7 @@ import { installNativeMenus } from './nativeMenus';
 
 /**
  * Fenêtre d'un fichier d'une instance, en co-édition, avec le même éditeur que dans le
- * navigateur. Les fichiers des instances se parcourent dans l'accueil de l'app (Idriss, 1.1.2) :
+ * navigateur. Les fichiers des instances se parcourent dans l'accueil de l'app (Yukimi, 1.1.2) :
  * plus d'accueil du cloud dans une fenêtre à part.
  */
 const bridge = window.kumolysDesktop;
