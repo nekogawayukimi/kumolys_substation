@@ -62,7 +62,6 @@ export const hu: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Átfedések felismerése',
   'menu.tools.enforceMinGap': 'Összeérő vagy átfedő sorok szétválasztása (min. 4 képkocka)',
   'menu.tools.frenchCorrections': 'Francia szintaxis és CPS-javítások',
-  'menu.tools.spellcheck': 'Helyesírás-ellenőrzés',
   'menu.tools.aiTranslate': 'AI fordítás',
   'menu.account.label': 'Fiók',
   'menu.account.labelWithName': 'Fiók: {name}',
@@ -1296,6 +1295,11 @@ export const hu: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Nyelvi ellenőrző',
   'menu.tools.grammarSettings': 'Az ellenőrző beállításai…',
+  'menu.tools.section.text': 'Szöveg és címkék',
+  'menu.tools.section.timing': 'Időzítés',
+  'menu.tools.section.review': 'Lektorálás',
+  'menu.tools.section.media': 'Videó, hang és fordítás',
+  'menu.tools.section.admin': 'Adminisztráció',
   'layout.panel.grammar': 'Nyelvi ellenőrző',
   'shortcuts.action.substation/grammar/next':
     'Ellenőrző: panel megjelenítése, majd a következő találat',

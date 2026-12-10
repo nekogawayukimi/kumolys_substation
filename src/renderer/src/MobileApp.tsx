@@ -11,7 +11,9 @@ import type { InstanceSummary, OpenedFile, RecentEntry } from '../../shared/ipc'
 import { errorText, InstancesPanel, licenceUsable, LoginScreen, useConnection } from './Connection';
 import { LocalDocument, localAuthor } from './localSession';
 import { setKumolysUser } from '@kumolys-web/apps/substation/ui/state/authStore';
-import logo from './logo.png';
+import { logo, templateText } from './brand';
+import { PRODUCT_NAME, SUBLIME } from '../../shared/edition';
+import { GeneralPanel } from './GeneralPanel';
 
 const bridge = window.kumolysDesktop;
 /** Fichiers de l'appareil : enregistrement automatique, comme dans le cloud. */
@@ -131,7 +133,7 @@ export function MobileApp() {
     setFile(null);
   }, [save, t]);
 
-  const usable = licenceUsable(licence);
+  const usable = SUBLIME || licenceUsable(licence);
   // Fichier rouvert depuis une copie de secours (app fermée avant l'enregistrement).
   useEffect(() => {
     if (!usable) return;
@@ -178,8 +180,8 @@ export function MobileApp() {
     };
   }, [save]);
 
-  if (licence === null) return null;
-  if (!usable) return <LoginScreen licence={licence} />;
+  if (licence === null && !SUBLIME) return null;
+  if (!usable && licence) return <LoginScreen licence={licence} />;
   if (file)
     return (
       <MobileEditor
@@ -194,9 +196,12 @@ export function MobileApp() {
   if (screen === 'settings')
     return (
       <div className="mb-screen">
-        <MobileBar title={t('Instances')} onBack={() => setScreen('home')} />
+        <MobileBar
+          title={SUBLIME ? t('Préférences') : t('Instances')}
+          onBack={() => setScreen('home')}
+        />
         <div className="mb-scroll mb-pad">
-          <InstancesPanel instances={instances} />
+          {SUBLIME ? <GeneralPanel mobile /> : <InstancesPanel instances={instances} />}
         </div>
       </div>
     );
@@ -209,7 +214,7 @@ export function MobileApp() {
             <button type="button" key={tpl.id} className="mb-row" onClick={() => create(tpl.id)}>
               <span>
                 <b>{t(tpl.name)}</b>
-                <small>{t(tpl.summary)}</small>
+                <small>{templateText(t(tpl.summary))}</small>
               </span>
               <i>›</i>
             </button>
@@ -277,12 +282,12 @@ function MobileHome({
     <div className="mb-screen">
       <header className="mb-bar mb-bar--home">
         <img src={logo} alt="" className="mb-logo" />
-        <h1>Kumolys Substation</h1>
+        <h1>{PRODUCT_NAME}</h1>
         <button
           type="button"
           className="mb-icon"
-          aria-label={t('Instances')}
-          title={t('Instances')}
+          aria-label={SUBLIME ? t('Préférences') : t('Instances')}
+          title={SUBLIME ? t('Préférences') : t('Instances')}
           onClick={onSettings}
         >
           ⚙
@@ -302,50 +307,54 @@ function MobileHome({
             {error}
           </p>
         )}
-        <h2 className="mb-sec">{t('Sources')}</h2>
-        <div className="mb-group">
-          <button type="button" className="mb-row" onClick={onOpen}>
-            <span className="mb-row__icon">📱</span>
-            <span>
-              <b>{t('Sur cet appareil')}</b>
-              <small>{t('Téléchargements, Documents, carte SD')}</small>
-            </span>
-            <i>›</i>
-          </button>
-          {instances.map((i) => (
-            <button
-              type="button"
-              key={i.origin}
-              className="mb-row"
-              disabled={!i.connected}
-              onClick={() => onOpenInstance(i.origin)}
-            >
-              <span className="mb-row__icon">☁</span>
-              <span>
-                <b>{i.host}</b>
-                <small>
-                  {[
-                    !i.connected
-                      ? t('déconnecté')
-                      : i.unreachable
-                        ? t('injoignable')
-                        : t('Connecté'),
-                    i.userName,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
-              </span>
-              <i>›</i>
-            </button>
-          ))}
-          <button type="button" className="mb-row mb-row--muted" onClick={onSettings}>
-            <span className="mb-row__icon">＋</span>
-            <span>
-              <b>{t('Ajouter une instance')}</b>
-            </span>
-          </button>
-        </div>
+        {!SUBLIME && (
+          <>
+            <h2 className="mb-sec">{t('Sources')}</h2>
+            <div className="mb-group">
+              <button type="button" className="mb-row" onClick={onOpen}>
+                <span className="mb-row__icon">📱</span>
+                <span>
+                  <b>{t('Sur cet appareil')}</b>
+                  <small>{t('Téléchargements, Documents, carte SD')}</small>
+                </span>
+                <i>›</i>
+              </button>
+              {instances.map((i) => (
+                <button
+                  type="button"
+                  key={i.origin}
+                  className="mb-row"
+                  disabled={!i.connected}
+                  onClick={() => onOpenInstance(i.origin)}
+                >
+                  <span className="mb-row__icon">☁</span>
+                  <span>
+                    <b>{i.host}</b>
+                    <small>
+                      {[
+                        !i.connected
+                          ? t('déconnecté')
+                          : i.unreachable
+                            ? t('injoignable')
+                            : t('Connecté'),
+                        i.userName,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  </span>
+                  <i>›</i>
+                </button>
+              ))}
+              <button type="button" className="mb-row mb-row--muted" onClick={onSettings}>
+                <span className="mb-row__icon">＋</span>
+                <span>
+                  <b>{t('Ajouter une instance')}</b>
+                </span>
+              </button>
+            </div>
+          </>
+        )}
         {recents.length > 0 && (
           <>
             <h2 className="mb-sec">{t('Récents')}</h2>
@@ -357,10 +366,10 @@ function MobileHome({
                   className="mb-row"
                   onClick={() => onOpenRecent(r.id)}
                 >
-                  <span className="mb-row__icon">{r.host ? '☁' : '📱'}</span>
+                  <span className="mb-row__icon">{r.host ? '☁' : '📄'}</span>
                   <span>
                     <b>{r.name}</b>
-                    <small>{r.host ? r.where : t('Sur cet appareil')}</small>
+                    <small>{r.host || SUBLIME ? r.where : t('Sur cet appareil')}</small>
                   </span>
                 </button>
               ))}

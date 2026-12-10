@@ -98,7 +98,6 @@ export const la: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Superpositiones Detegere',
   'menu.tools.enforceMinGap': 'Versus adhaesos vel se tegentes disiungere (min. 4 fotogrammata)',
   'menu.tools.frenchCorrections': 'Syntaxis Gallica et Emendationes CPS',
-  'menu.tools.spellcheck': 'Orthographiam Inspicere',
   'menu.tools.aiTranslate': 'Translatio per IA',
 
   'menu.account.label': 'Ratio',
@@ -1384,6 +1383,11 @@ export const la: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Proofreader',
   'menu.tools.grammarSettings': 'Proofreader settings…',
+  'menu.tools.section.text': 'Textus et notae',
+  'menu.tools.section.timing': 'Tempora',
+  'menu.tools.section.review': 'Recognitio',
+  'menu.tools.section.media': 'Video, vox et translatio',
+  'menu.tools.section.admin': 'Administratio',
   'layout.panel.grammar': 'Proofreader',
   'shortcuts.action.substation/grammar/next': 'Proofreader: show the panel, then next issue',
   'grammar.kind.spelling': 'Spelling',

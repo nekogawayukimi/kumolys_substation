@@ -87,7 +87,6 @@ export const zhHant: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': '偵測重疊',
   'menu.tools.enforceMinGap': '拉開黏連或重疊的行(最少4幀)',
   'menu.tools.frenchCorrections': '法文語法與 CPS 校正',
-  'menu.tools.spellcheck': '拼字檢查',
   'menu.tools.aiTranslate': 'AI 翻譯',
 
   'menu.account.label': '帳號',
@@ -1321,6 +1320,11 @@ export const zhHant: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': '校對',
   'menu.tools.grammarSettings': '校對設定…',
+  'menu.tools.section.text': '文字與標籤',
+  'menu.tools.section.timing': '時間軸',
+  'menu.tools.section.review': '校對',
+  'menu.tools.section.media': '影片、語音與翻譯',
+  'menu.tools.section.admin': '管理',
   'layout.panel.grammar': '校對',
   'shortcuts.action.substation/grammar/next': '校對：顯示面板，然後前往下一處',
   'grammar.kind.spelling': '拼字',

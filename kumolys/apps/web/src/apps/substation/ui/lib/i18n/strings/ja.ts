@@ -70,7 +70,6 @@ export const ja: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': '重なりを検出',
   'menu.tools.enforceMinGap': '密着・重複した行を最小4フレーム間隔に広げる',
   'menu.tools.frenchCorrections': 'フランス語構文・CPS補正',
-  'menu.tools.spellcheck': 'スペルチェック',
   'menu.tools.aiTranslate': 'AI翻訳',
 
   'menu.account.label': 'アカウント',
@@ -1348,6 +1347,11 @@ export const ja: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': '校正',
   'menu.tools.grammarSettings': '校正の設定…',
+  'menu.tools.section.text': 'テキストとタグ',
+  'menu.tools.section.timing': 'タイミング',
+  'menu.tools.section.review': '校正',
+  'menu.tools.section.media': '動画・音声・翻訳',
+  'menu.tools.section.admin': '管理',
   'layout.panel.grammar': '校正',
   'shortcuts.action.substation/grammar/next': '校正：パネルを表示し、次の指摘へ',
   'grammar.kind.spelling': 'スペル',

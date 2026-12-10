@@ -1,3 +1,4 @@
+import { REPOSITORY } from '../../shared/edition';
 import type { KeyObject } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -14,7 +15,7 @@ import {
 } from './manifest';
 
 /** Publication des versions : GitHub Releases du dépôt public. */
-export const RELEASES = 'https://github.com/nekogawayukimi/kumolys_substation/releases';
+export const RELEASES = `${REPOSITORY}/releases`;
 const DAY = 86_400_000;
 
 export const DEFAULT_PREFS: UpdatePrefs = {

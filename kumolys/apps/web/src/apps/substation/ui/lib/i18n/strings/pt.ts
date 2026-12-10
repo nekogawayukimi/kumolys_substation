@@ -74,7 +74,6 @@ export const pt: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Detetar sobreposições',
   'menu.tools.enforceMinGap': 'Separar linhas coladas ou sobrepostas (mín. 4 quadros)',
   'menu.tools.frenchCorrections': 'Sintaxe francesa e correções de CPS',
-  'menu.tools.spellcheck': 'Verificar ortografia',
   'menu.tools.aiTranslate': 'Tradução por IA',
 
   'menu.account.label': 'Conta',
@@ -1367,6 +1366,11 @@ export const pt: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Corretor',
   'menu.tools.grammarSettings': 'Definições do corretor…',
+  'menu.tools.section.text': 'Texto e tags',
+  'menu.tools.section.timing': 'Tempos',
+  'menu.tools.section.review': 'Revisão',
+  'menu.tools.section.media': 'Vídeo, voz e tradução',
+  'menu.tools.section.admin': 'Administração',
   'layout.panel.grammar': 'Corretor',
   'shortcuts.action.substation/grammar/next':
     'Corretor: mostrar o painel e depois a deteção seguinte',

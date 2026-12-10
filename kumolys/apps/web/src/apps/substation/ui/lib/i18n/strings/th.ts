@@ -92,7 +92,6 @@ export const th: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'ตรวจหาการซ้อนทับ',
   'menu.tools.enforceMinGap': 'เว้นระยะบรรทัดที่ติดกันหรือซ้อนทับ (ขั้นต่ำ 4 เฟรม)',
   'menu.tools.frenchCorrections': 'ไวยากรณ์ภาษาฝรั่งเศสและการแก้ไข CPS',
-  'menu.tools.spellcheck': 'ตรวจตัวสะกด',
   'menu.tools.aiTranslate': 'แปลด้วย AI',
 
   'menu.account.label': 'บัญชี',
@@ -1335,6 +1334,11 @@ export const th: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Proofreader',
   'menu.tools.grammarSettings': 'Proofreader settings…',
+  'menu.tools.section.text': 'ข้อความและแท็ก',
+  'menu.tools.section.timing': 'จังหวะเวลา',
+  'menu.tools.section.review': 'พิสูจน์อักษร',
+  'menu.tools.section.media': 'วิดีโอ เสียง และการแปล',
+  'menu.tools.section.admin': 'การดูแลระบบ',
   'layout.panel.grammar': 'Proofreader',
   'shortcuts.action.substation/grammar/next': 'Proofreader: show the panel, then next issue',
   'grammar.kind.spelling': 'Spelling',

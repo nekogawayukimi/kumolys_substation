@@ -90,7 +90,6 @@ export const pl: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Wykryj nakładające się linie',
   'menu.tools.enforceMinGap': 'Rozsuń sklejone lub nakładające się linie (min. 4 klatki)',
   'menu.tools.frenchCorrections': 'Składnia francuska i korekty CPS',
-  'menu.tools.spellcheck': 'Sprawdź pisownię',
   'menu.tools.aiTranslate': 'Tłumaczenie AI',
 
   'menu.account.label': 'Konto',
@@ -1375,6 +1374,11 @@ export const pl: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Korektor',
   'menu.tools.grammarSettings': 'Ustawienia korektora…',
+  'menu.tools.section.text': 'Tekst i tagi',
+  'menu.tools.section.timing': 'Czasy',
+  'menu.tools.section.review': 'Korekta',
+  'menu.tools.section.media': 'Wideo, głos i tłumaczenie',
+  'menu.tools.section.admin': 'Administracja',
   'layout.panel.grammar': 'Korektor',
   'shortcuts.action.substation/grammar/next': 'Korektor: pokaż panel, potem następne wykrycie',
   'grammar.kind.spelling': 'Pisownia',

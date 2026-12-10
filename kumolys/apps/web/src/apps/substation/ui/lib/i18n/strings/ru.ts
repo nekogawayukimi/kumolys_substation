@@ -85,7 +85,6 @@ export const ru: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Найти наложения',
   'menu.tools.enforceMinGap': 'Раздвинуть слипшиеся или пересекающиеся строки (мин. 4 кадра)',
   'menu.tools.frenchCorrections': 'Французский синтаксис и коррекция CPS',
-  'menu.tools.spellcheck': 'Проверить орфографию',
   'menu.tools.aiTranslate': 'Перевод через ИИ',
 
   'menu.account.label': 'Аккаунт',
@@ -1377,6 +1376,11 @@ export const ru: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Корректор',
   'menu.tools.grammarSettings': 'Настройки корректора…',
+  'menu.tools.section.text': 'Текст и теги',
+  'menu.tools.section.timing': 'Тайминг',
+  'menu.tools.section.review': 'Проверка',
+  'menu.tools.section.media': 'Видео, голос и перевод',
+  'menu.tools.section.admin': 'Администрирование',
   'layout.panel.grammar': 'Корректор',
   'shortcuts.action.substation/grammar/next': 'Корректор: показать панель, затем следующая находка',
   'grammar.kind.spelling': 'Орфография',

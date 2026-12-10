@@ -1,0 +1,55 @@
+/* Couleurs de l'app : orange pour Kumolys Substation, turquoise et bleu nuit
+   pour Kumolys SubLime (accordées au logo, maquettes captures/maquettes-sublime). */
+:root {
+  --kd-accent: #f0a030;
+  --kd-accent-hover: #f5b04a;
+  --kd-accent-soft: #f0a03033;
+  --kd-on-accent: #231a08;
+}
+html.sublime {
+  --kd-accent: #2fb5a0;
+  --kd-accent-hover: #45c9b3;
+  --kd-accent-soft: #2fb5a033;
+  --kd-on-accent: #06201b;
+  --kd-selected: #17463f;
+  --ms-bg-app: #121a26;
+  --ms-bg-panel: #162030;
+  --ms-bg-panel-raised: #1c2839;
+  --ms-border: #2a3a52;
+  --ms-accent: #2fb5a0;
+}
+html.sublime body,
+html.sublime #root {
+  background: #121a26;
+}
+html.sublime .dk-side {
+  background: #162030;
+}
+html.sublime .dk-card,
+html.sublime .dk-btn {
+  background: #1c2839;
+  border-color: #2a3a52;
+}
+html.sublime .dk-btn--primary {
+  background: var(--kd-accent);
+  border-color: var(--kd-accent);
+}
+html.sublime .dk-btn:hover:not(:disabled) {
+  background: #24334a;
+}
+html.sublime .dk-btn--primary:hover:not(:disabled) {
+  background: var(--kd-accent-hover);
+}
+html.sublime .dk-card:hover {
+  border-color: var(--kd-accent);
+}
+html.sublime .dk-sec {
+  color: #9be07a;
+}
+html.sublime .dk-brand b {
+  color: #e9f6f2;
+}
+html.sublime .dk-input {
+  background: #0f1620;
+  border-color: #2a3a52;
+}

@@ -91,7 +91,6 @@ export const nl: Record<StringKey, string> = {
   'menu.tools.enforceMinGap':
     'Aan elkaar plakkende of overlappende regels uit elkaar zetten (min. 4 frames)',
   'menu.tools.frenchCorrections': 'Franse syntaxis en CPS-correcties',
-  'menu.tools.spellcheck': 'Spelling controleren',
   'menu.tools.aiTranslate': 'AI-vertaling',
 
   'menu.account.label': 'Account',
@@ -1392,6 +1391,11 @@ export const nl: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Corrector',
   'menu.tools.grammarSettings': 'Instellingen van de corrector…',
+  'menu.tools.section.text': 'Tekst en tags',
+  'menu.tools.section.timing': 'Timing',
+  'menu.tools.section.review': 'Nalezen',
+  'menu.tools.section.media': 'Video, spraak en vertaling',
+  'menu.tools.section.admin': 'Beheer',
   'layout.panel.grammar': 'Corrector',
   'shortcuts.action.substation/grammar/next': 'Corrector: paneel tonen, daarna volgende melding',
   'grammar.kind.spelling': 'Spelling',

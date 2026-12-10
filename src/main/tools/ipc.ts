@@ -408,6 +408,7 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): ToolsIpc
   ipcMain.on(TOOLS_IPC.preferences, (e, section: unknown) => {
     if (!deps.caller(e)) return;
     const ok = [
+      'general',
       'instances',
       'fonts',
       'project',

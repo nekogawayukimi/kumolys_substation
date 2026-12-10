@@ -1,3 +1,4 @@
+import { REPOSITORY } from '../../shared/edition';
 import path from 'node:path';
 import {
   app,
@@ -13,7 +14,7 @@ import { applyUpdate, installKind } from './install';
 import { keyFingerprint } from './manifest';
 import { Updater } from './updater';
 
-const ISSUES = 'https://github.com/nekogawayukimi/kumolys_substation/issues/new';
+const ISSUES = `${REPOSITORY}/issues/new`;
 const SIX_HOURS = 6 * 3_600_000;
 
 /**

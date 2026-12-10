@@ -93,7 +93,6 @@ export const hi: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'ओवरलैप का पता लगाएं',
   'menu.tools.enforceMinGap': 'चिपकी या ओवरलैप हुई पंक्तियों के बीच जगह बनाएं (न्यूनतम 4 फ़्रेम)',
   'menu.tools.frenchCorrections': 'फ्रेंच वाक्य-विन्यास और CPS सुधार',
-  'menu.tools.spellcheck': 'वर्तनी जांचें',
   'menu.tools.aiTranslate': 'AI अनुवाद',
 
   'menu.account.label': 'खाता',
@@ -1356,6 +1355,11 @@ export const hi: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Proofreader',
   'menu.tools.grammarSettings': 'Proofreader settings…',
+  'menu.tools.section.text': 'पाठ और टैग',
+  'menu.tools.section.timing': 'समय',
+  'menu.tools.section.review': 'प्रूफ़रीडिंग',
+  'menu.tools.section.media': 'वीडियो, आवाज़ और अनुवाद',
+  'menu.tools.section.admin': 'प्रशासन',
   'layout.panel.grammar': 'Proofreader',
   'shortcuts.action.substation/grammar/next': 'Proofreader: show the panel, then next issue',
   'grammar.kind.spelling': 'Spelling',

@@ -6,6 +6,8 @@ import { LOCAL, ProjectReader, writeProject } from '@kumolys-web/apps/substation
 import { isAssFile, projectSectionForSave } from '@kumolys-web/apps/substation/projectSection';
 import type { AssProjectSection } from '@kumolys/subtitle-formats';
 import type { AppInfo, InstanceSummary } from '../../shared/ipc';
+import { SUBLIME } from '../../shared/edition';
+import { storedAuthor } from './author';
 
 /**
  * Fichier de l'ordinateur (cahier des charges, « Données du projet ») : un document Yjs créé
@@ -112,6 +114,8 @@ export function localAccount(
   instances: InstanceSummary[],
   info: AppInfo | null,
 ): { name: string; id: number; avatarVersion: string | null } {
+  if (SUBLIME)
+    return { name: storedAuthor() || info?.userName || LOCAL_AUTHOR, id: 0, avatarVersion: null };
   const recent = (i: InstanceSummary) => i.lastContact ?? (i.attestedAt ?? 0) * 1000;
   const named = instances
     .filter((i) => i.userName && !i.revoked)

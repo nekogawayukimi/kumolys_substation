@@ -124,7 +124,6 @@ export const ko: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': '겹치는 구간 찾기',
   'menu.tools.enforceMinGap': '붙거나 겹친 줄 간격 벌리기 (최소 4프레임)',
   'menu.tools.frenchCorrections': '프랑스어 문법 및 CPS 교정',
-  'menu.tools.spellcheck': '맞춤법 검사',
   'menu.tools.aiTranslate': 'AI 번역',
 
   'menu.account.label': '계정',
@@ -1391,6 +1390,11 @@ export const ko: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': '교정기',
   'menu.tools.grammarSettings': '교정기 설정…',
+  'menu.tools.section.text': '텍스트 및 태그',
+  'menu.tools.section.timing': '타이밍',
+  'menu.tools.section.review': '교정',
+  'menu.tools.section.media': '동영상, 음성 및 번역',
+  'menu.tools.section.admin': '관리',
   'layout.panel.grammar': '교정기',
   'shortcuts.action.substation/grammar/next': '교정기: 패널 표시 후 다음 항목',
   'grammar.kind.spelling': '맞춤법',

@@ -49,7 +49,7 @@ html.mb-android [contenteditable] {
   min-height: 44px;
   border: 0;
   background: none;
-  color: #f0a030;
+  color: var(--kd-accent);
   font-size: 17px;
   text-align: left;
 }
@@ -81,7 +81,7 @@ html.mb-android [contenteditable] {
   font-weight: 600;
 }
 .mb-btn--primary {
-  background: #f0a030;
+  background: var(--kd-accent);
   color: #1b1b1b;
 }
 .mb-sec {
@@ -146,7 +146,7 @@ html.mb-android [contenteditable] {
   font-size: 20px;
 }
 .mb-row--muted b {
-  color: #f0a030;
+  color: var(--kd-accent);
 }
 .mb-editor {
   height: 100%;

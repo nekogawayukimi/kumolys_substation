@@ -22,18 +22,24 @@ import { substationHost } from '../../../hostServices';
 import { useToolbarSlot } from '../../../toolbarSlot';
 import type { AppMenu, MenuItem as HostMenuItem } from '../../../../../desktop/menus';
 import { pickLocalMediaFile } from '../../lib/localMediaFileHandle';
-import { t } from '../../lib/i18n';
+import { t, type StringKey } from '../../lib/i18n';
 import { useSubstationEnv } from '../../../SubstationContext';
 import { applyLayout, resetLayout, togglePanel } from '../../layout/EditorLayout';
 import { keyLabels } from '../ShortcutsModal/ShortcutsModal';
 import { displayCombo } from '../../shortcuts/keys';
 import { PANEL_IDS, PRESET_IDS } from '../../layout/presets';
+import { SUBLIME } from '../../../edition';
 
 interface MenuItemDef {
   label: string;
   onSelect: () => void;
   disabled?: boolean;
+  /** Titre de section (non cliquable), précédé d'un trait sauf en tête de menu. */
+  heading?: boolean;
 }
+
+/** Titre de section d'un menu (Boîte à outils réorganisée, Yukimi, 10/12/2026). */
+const menuHeading = (label: string): MenuItemDef => ({ label, onSelect: () => {}, heading: true });
 
 /** Sous-menu imbriqué (ex. « Exporter » dans Fichier, Corrigé 12/09/2026 — regroupe les
  * formats d'export qui polluaient auparavant le menu Fichier à plat). Un seul niveau de
@@ -288,6 +294,16 @@ export function AppHeader({
   const [cpsPresetsOpen, setCpsPresetsOpen] = useState(false);
   const [kumolysPickerOpen, setKumolysPickerOpen] = useState(false);
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
+  // « Paramètres IA » n'est plus dans la Boîte à outils : la fenêtre Traduction IA l'ouvre.
+  useEffect(() => {
+    const open = () => {
+      const hostAi = substationHost().ai;
+      if (hostAi) hostAi.openSettings();
+      else setAiSettingsOpen(true);
+    };
+    document.addEventListener('ms:open-ai-settings', open);
+    return () => document.removeEventListener('ms:open-ai-settings', open);
+  }, []);
   // Préférence BRUTE (potentiellement SYSTEM_LANGUAGE_CODE), pas la langue déjà résolue — sert à
   // la coche du menu Langue ci-dessous (Modifié 14/09/2026, sur demande : détection automatique
   // de la langue système). Voir lib/language.ts pour la distinction préférence/langue effective.
@@ -757,11 +773,16 @@ export function AppHeader({
         onSelect: triggerLocalAudioImport,
         disabled: !onLocalAudioFileSelected,
       },
-      {
-        label: t('menu.video.importKumolys'),
-        onSelect: () => setKumolysPickerOpen(true),
-        disabled: !onSetVideoUrl,
-      },
+      // Kumolys SubLime n'a pas d'instance : pas d'ouverture de vidéo depuis Kumolys.
+      ...(SUBLIME
+        ? []
+        : [
+            {
+              label: t('menu.video.importKumolys'),
+              onSelect: () => setKumolysPickerOpen(true),
+              disabled: !onSetVideoUrl,
+            },
+          ]),
       { label: t('menu.video.close'), onSelect: closeVideo, disabled: !hasAnyVideoSource },
       // Export/import de fichier de keyframes (§5.5/§10, Ajouté 15/09/2026, sur demande) —
       // DISTINCT de la détection automatique déjà existante (purement interne/indicative,
@@ -782,130 +803,54 @@ export function AppHeader({
     ],
   };
 
+  // Boîte à outils réorganisée en sections titrées (maquettes validées par Yukimi le 10/12/2026) :
+  // plus de défilement ; « Réglages du correcteur » et « Paramètres IA » sortent du menu (roue du
+  // panneau Correcteur, bouton Réglages de la fenêtre Traduction IA). Toutes les entrées portent
+  // sur la sélection courante, sauf le tri chronologique et les chevauchements (tout le fichier).
+  const tool = (key: StringKey, event: string): MenuItemDef => ({
+    label: t(key),
+    onSelect: () => document.dispatchEvent(new CustomEvent(event)),
+  });
+  const host = substationHost();
   const toolsMenu: MenuDef = {
-    // Suffixes « — lignes sélectionnées » retirés (13/09/2026, sur demande) pour ne pas
-    // surcharger le menu de texte : toutes les entrées ci-dessous (sauf le tri chronologique,
-    // qui porte sur tout le fichier) s'appliquent implicitement à la sélection courante.
     label: t('menu.tools.label'),
-    // Menu devenu long (14 entrées, Ajouté 16/09/2026, sur demande : « Limiter la taille du
-    // menu de la boite à outils en le rétrécissant d'un tiers et en mettant un défilement »)
-    // — voir `.ms-menu-dropdown--tools` dans theme.css.
-    dropdownClassName: 'ms-menu-dropdown--tools',
     items: [
-      {
-        // Nom localisé (13/09/2026, sur demande, désormais via t() — Traduit 14/09/2026) :
-        // « Baguettisation » n'a de sens qu'en français (typographie des tirets de dialogue) ;
-        // les autres langues affichent une description fonctionnelle à la place.
-        label: t('menu.tools.baguettisation'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-baguettisation')),
-      },
-      {
-        label: t('menu.tools.alignTopCenter'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-an8')),
-      },
-      {
-        label: t('menu.tools.italicizeLine'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-italicize')),
-      },
-      {
-        label: t('menu.tools.uppercase'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-uppercase')),
-      },
-      {
-        label: t('menu.tools.stripTags'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-strip-tags')),
-      },
-      {
-        label: t('menu.tools.sortChronological'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-sort-chronological')),
-      },
-      {
-        label: t('menu.tools.stripHonorifics'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-strip-honorifics')),
-      },
-      {
-        label: t('menu.tools.flagBadDuration'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-flag-bad-duration')),
-      },
-      {
-        // Opère sur la sélection courante, comme la plupart des entrées de ce menu (Ajouté
-        // 16/09/2026, sur demande) — voir enforceMinimumGap (packages/shared/src/gap.ts)
-        // pour l'algorithme ; aucun effet sur les lignes commentées ou dont l'acteur est
-        // "sign"/"title".
-        label: t('menu.tools.enforceMinGap'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-enforce-min-gap')),
-      },
-      {
-        // Porte sur tout le fichier (comme le tri chronologique) et non la sélection
-        // courante : un chevauchement est une relation entre deux lignes quelconques du
-        // projet, une pré-sélection arbitraire n'aurait pas de sens ici (Ajouté 13/09/2026,
-        // sur demande). Remplace la sélection courante par les lignes trouvées.
-        label: t('menu.tools.detectOverlaps'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:tool-detect-overlaps')),
-      },
-      {
-        label: t('menu.tools.frenchCorrections'),
-        onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-french-corrections')),
-      },
+      menuHeading(t('menu.tools.section.text')),
+      // « Baguettisation » n'a de sens qu'en français ; les autres langues ont une description.
+      tool('menu.tools.baguettisation', 'ms:tool-baguettisation'),
+      tool('menu.tools.alignTopCenter', 'ms:tool-an8'),
+      tool('menu.tools.italicizeLine', 'ms:tool-italicize'),
+      tool('menu.tools.uppercase', 'ms:tool-uppercase'),
+      tool('menu.tools.stripTags', 'ms:tool-strip-tags'),
+      tool('menu.tools.stripHonorifics', 'ms:tool-strip-honorifics'),
+      menuHeading(t('menu.tools.section.timing')),
+      tool('menu.tools.sortChronological', 'ms:tool-sort-chronological'),
+      tool('menu.tools.flagBadDuration', 'ms:tool-flag-bad-duration'),
+      // Chevauchements : sur tout le fichier, remplace la sélection par les lignes trouvées.
+      tool('menu.tools.detectOverlaps', 'ms:tool-detect-overlaps'),
+      // Voir enforceMinimumGap (packages/shared/src/gap.ts) ; sans effet sur les commentaires
+      // et les acteurs « sign »/« title ».
+      tool('menu.tools.enforceMinGap', 'ms:tool-enforce-min-gap'),
+      menuHeading(t('menu.tools.section.review')),
+      tool('menu.tools.frenchCorrections', 'ms:open-french-corrections'),
       {
         label: `${check(visiblePanels.includes('grammar'))}${t('menu.tools.grammar')}\u2003\u2003${displayCombo('F7', keyLabels(t))}`,
         onSelect: () => togglePanel('grammar'),
       },
-      {
-        label: t('menu.tools.grammarSettings'),
-        onSelect: () => useUiStore.getState().setGrammarSettingsOpen(true),
-      },
-      // App pour ordinateur : Whisper tourne sur l'ordinateur (jamais dans le cloud).
-      ...(substationHost().whisper
-        ? [
-            {
-              label: t('menu.tools.whisper'),
-              onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-whisper')),
-            },
-          ]
+      // Whisper et OCR : seulement sur l'ordinateur (jamais dans le cloud, choix de Yukimi).
+      ...(host.whisper || host.ocr || serverFeatures || host.ai
+        ? [menuHeading(t('menu.tools.section.media'))]
         : []),
-      // App pour ordinateur : OCR des sous-titres incrustés (reprise de VideOCR), sur l'ordinateur.
-      ...(substationHost().ocr
-        ? [
-            {
-              label: t('menu.tools.ocr'),
-              onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-ocr')),
-            },
-          ]
+      ...(host.whisper ? [tool('menu.tools.whisper', 'ms:open-whisper')] : []),
+      ...(host.ocr ? [tool('menu.tools.ocr', 'ms:open-ocr')] : []),
+      ...(serverFeatures || host.ai
+        ? [tool('menu.tools.aiTranslate', 'ms:open-ai-translate')]
         : []),
-      ...(serverFeatures || substationHost().ai
-        ? [
-            {
-              // §5.16 "Traduction IA" (Ajouté 14/09/2026, sur demande, inspiré d'un script Python
-              // de référence fourni par l'utilisateur) : traduit les lignes sélectionnées ou tout
-              // le projet, vers une langue cible au choix, via le fournisseur IA configuré par
-              // chacun dans Compte → « Paramètres IA » ci-dessous.
-              label: t('menu.tools.aiTranslate'),
-              onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-ai-translate')),
-            },
-            {
-              label: t('menu.account.aiSettings'),
-              onSelect: () => {
-                const hostAi = substationHost().ai;
-                if (hostAi) hostAi.openSettings();
-                else setAiSettingsOpen(true);
-              },
-            },
-          ]
-        : []),
-      // Pas de transcription Whisper dans le Kumolys du navigateur (choix de Yukimi, 01/12/2026).
-      // §5.13, Ajouté 29/09/2026, sur demande explicite : « En administrateur, pouvoir
-      // supprimer l'intégralité de l'historique des lignes (ne voir le bouton qu'en admin) »
-      // — entrée réservée à l'administrateur GLOBAL (`user.isAdmin`), même convention que
-      // l'entrée CPS Presets du menu Affichage ci-dessus. Le serveur revérifie indépendamment
-      // (`requireAdmin`, voir `DELETE /api/projects/:shareToken/history`) : masquer l'entrée
-      // ici n'est qu'un confort d'interface, pas la seule protection.
+      // Réservé à l'administrateur global ; le serveur revérifie (`requireAdmin`).
       ...(user?.isAdmin
         ? [
-            {
-              label: t('menu.tools.clearAllHistory'),
-              onSelect: () => document.dispatchEvent(new CustomEvent('ms:clear-all-history')),
-            },
+            menuHeading(t('menu.tools.section.admin')),
+            tool('menu.tools.clearAllHistory', 'ms:clear-all-history'),
           ]
         : []),
     ],
@@ -931,6 +876,8 @@ export function AppHeader({
   const hostItem = (item: MenuItemDef): HostMenuItem => {
     // Le sous-menu Langue marque l'option active par « ✓ » en tête de libellé.
     const checked = item.label.startsWith('✓ ');
+    // Titre de section : entrée grisée précédée d'un trait (barre du bureau, menus natifs).
+    if (item.heading) return { label: item.label, disabled: true, separator: true };
     return {
       label: item.label.replace(/^(✓ | {3})/, ''),
       onSelect: item.onSelect,
@@ -992,6 +939,14 @@ export function AppHeader({
                         flyoutRef={submenuFlyoutRef}
                         onItemSelected={() => setOpenMenu(null)}
                       />
+                    ) : item.heading ? (
+                      <div
+                        key={`h:${item.label}`}
+                        className="ms-menu-dropdown__heading"
+                        role="presentation"
+                      >
+                        {item.label}
+                      </div>
                     ) : (
                       <button
                         key={item.label}

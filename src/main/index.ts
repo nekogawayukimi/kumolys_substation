@@ -55,6 +55,7 @@ import { setupTools } from './tools/setup';
 import { setupGrammar } from './grammar';
 import { setupFonts } from './fontsIpc';
 import { setupUpdates } from './updates/ipc';
+import { PRODUCT_NAME, SUBLIME } from '../shared/edition';
 
 /**
  * Processus principal de Kumolys Substation (cahier des charges, « Architecture technique » et
@@ -83,7 +84,8 @@ let backups: Backups;
 let settings: AppSettings;
 /** Copies de secours de la session précédente, proposées une fois l'app utilisable. */
 let recoverable: Awaited<ReturnType<Backups['list']>> | null = null;
-let licence: LicenceInfo = { status: 'none' };
+// Kumolys SubLime : aucune instance, l'app est toujours utilisable.
+let licence: LicenceInfo = { status: SUBLIME ? 'ok' : 'none' };
 const unreachable = new Set<string>();
 
 /** Fichiers passés à l'app avant que l'interface soit prête (double-clic, argument). */
@@ -168,7 +170,7 @@ function createWindow(
     height: prefsWindow ? 760 : 900,
     minWidth: prefsWindow ? 760 : 960,
     minHeight: prefsWindow ? 520 : 600,
-    title: 'Kumolys Substation',
+    title: PRODUCT_NAME,
     backgroundColor: '#1b1b1b',
     show: false,
     webPreferences: {
@@ -342,7 +344,7 @@ function broadcast(): void {
 }
 
 async function updateLicence(): Promise<void> {
-  licence = await store.licence();
+  if (!SUBLIME) licence = await store.licence();
   broadcast();
   offerRecovery();
 }
@@ -517,9 +519,7 @@ function registerIpc(): void {
     w.edited = edited;
     w.shown =
       file === 'new' ? 'new' : typeof file === 'string' ? (files.entry(file)?.path ?? null) : null;
-    w.win.setTitle(
-      w.shown ? `${edited ? '• ' : ''}${w.name} — Kumolys Substation` : 'Kumolys Substation',
-    );
+    w.win.setTitle(w.shown ? `${edited ? '• ' : ''}${w.name} — ${PRODUCT_NAME}` : PRODUCT_NAME);
     w.win.setDocumentEdited(edited);
     if (w.shown && w.shown !== 'new') w.win.setRepresentedFilename(w.shown);
   });
@@ -551,124 +551,128 @@ function registerIpc(): void {
       .catch(() => undefined);
   });
 
-  ipcMain.handle(
-    IPC.probe,
-    guard('local', async (_w, address: unknown): Promise<ProbeResult> => {
-      if (typeof address !== 'string' || address.length > 300) throw new Error('Adresse invalide.');
-      const origin = normalizeInstance(address);
-      try {
-        return { kind: 'ok', ...(await probeInstance(origin, app.getVersion(), netFetch)) };
-      } catch (err) {
-        if (!(err instanceof UntrustedCertificateError)) throw err;
-        return {
-          kind: 'untrusted',
-          origin,
-          host: new URL(origin).hostname,
-          fingerprint: await fetchFingerprint(origin),
-        };
-      }
-    }),
-  );
-  ipcMain.handle(
-    IPC.trust,
-    guard('local', async (_w, origin: unknown, fingerprint: unknown) => {
-      if (typeof origin !== 'string' || typeof fingerprint !== 'string')
-        throw new Error('Paramètres invalides.');
-      const target = normalizeInstance(origin);
-      // Le certificat n'a pas changé depuis qu'il a été montré.
-      if ((await fetchFingerprint(target)) !== fingerprint)
-        throw new Error('Le certificat de l’instance a changé : recommencez.');
-      await certs.pin(new URL(target).hostname, fingerprint);
-      installCertificateCheck();
-    }),
-  );
-  ipcMain.handle(
-    IPC.login,
-    guard('local', async (_w, origin: unknown) => {
-      if (typeof origin !== 'string') throw new Error('Adresse invalide.');
-      const target = normalizeInstance(origin);
-      const info = await probeInstance(target, app.getVersion(), netFetch);
-      loginAbort?.abort();
-      const abort = new AbortController();
-      loginAbort = abort;
-      try {
-        const res = await loopbackLogin({
-          origin: target,
-          openExternal: (url) => shell.openExternal(url),
-          device: { name: os.hostname(), os: osName(), appVersion: app.getVersion() },
-          signal: abort.signal,
-          fetcher: netFetch,
-        });
-        await store.add(target, info.version, res.token, res.deviceId);
-        await store.refresh(target);
-        unreachable.delete(target);
-      } finally {
-        if (loginAbort === abort) loginAbort = null;
-      }
-      await updateLicence();
-      // On revient dans l'app après le navigateur.
-      const w = localWindow();
-      if (w) {
-        if (w.isMinimized()) w.restore();
-        w.focus();
-      }
-      app.focus({ steal: true });
-    }),
-  );
-  ipcMain.on(IPC.cancelLogin, (e) => {
-    if (sender(e)) loginAbort?.abort();
-  });
-  ipcMain.handle(
-    IPC.logout,
-    guard('local', async (_w, origin: unknown) => {
-      if (typeof origin !== 'string') throw new Error('Adresse invalide.');
-      for (const { win, ctx } of windows.values())
-        if (ctx.kind === 'instance' && ctx.origin === origin) win.close();
-      await store.remove(origin);
-      unreachable.delete(origin);
-      await updateLicence();
-    }),
-  );
-  ipcMain.handle(
-    IPC.openInstance,
-    guard('any', (w, origin: unknown, file: unknown) => {
-      requireLicence();
-      if (
-        typeof origin !== 'string' ||
-        !store.list().some((i) => i.origin === origin && i.connected)
-      )
-        throw new Error('Instance non connectée.');
-      // Une fenêtre d'instance n'ouvre que des fichiers de sa propre instance.
-      if (w.ctx.kind === 'instance' && w.ctx.origin !== origin) throw new Error('Appel refusé.');
-      openInstanceWindow(origin, parseInstanceFile(file));
-    }),
-  );
-  ipcMain.handle(
-    IPC.saveToInstance,
-    guard('local', async (_w, origin: unknown, folder: unknown, text: unknown) => {
-      requireLicence();
-      const dir = parseInstanceFile(folder);
-      const inst = typeof origin === 'string' ? access(pageHost(origin)) : undefined;
-      if (!inst || !dir || typeof text !== 'string') throw new Error('Instance non connectée.');
-      if (!files.isSubtitle(dir.name) || /[/\\]/.test(dir.name)) throw new Error('Nom invalide.');
-      const saved = await uploadText(inst, dir, text);
-      openInstanceWindow(inst.origin, saved);
-      return saved;
-    }),
-  );
-  ipcMain.on(IPC.instanceFile, (e, file: unknown) => {
-    const w = sender(e);
-    if (!w || w.ctx.kind !== 'instance' || !w.ctx.origin) return;
-    const origin = w.ctx.origin;
-    const f = parseInstanceFile(file);
-    w.ctx = { ...w.ctx, file: f };
-    // « Épisode 07.ass — km.oyu.li › Studio › Saison 1 » (maquette 1.1.2).
-    const folders = f ? f.path.split('/').filter(Boolean).slice(0, -1) : [];
-    w.win.setTitle(
-      `${f ? f.name : 'Kumolys Substation'} — ${[hostOf(origin), ...folders].join(' › ')}`,
+  // Instances Kumolys : absentes de Kumolys SubLime (code retiré du paquet).
+  if (!SUBLIME) {
+    ipcMain.handle(
+      IPC.probe,
+      guard('local', async (_w, address: unknown): Promise<ProbeResult> => {
+        if (typeof address !== 'string' || address.length > 300)
+          throw new Error('Adresse invalide.');
+        const origin = normalizeInstance(address);
+        try {
+          return { kind: 'ok', ...(await probeInstance(origin, app.getVersion(), netFetch)) };
+        } catch (err) {
+          if (!(err instanceof UntrustedCertificateError)) throw err;
+          return {
+            kind: 'untrusted',
+            origin,
+            host: new URL(origin).hostname,
+            fingerprint: await fetchFingerprint(origin),
+          };
+        }
+      }),
     );
-    if (f) void recents.add({ kind: 'instance', origin, file: f }, f.name);
-  });
+    ipcMain.handle(
+      IPC.trust,
+      guard('local', async (_w, origin: unknown, fingerprint: unknown) => {
+        if (typeof origin !== 'string' || typeof fingerprint !== 'string')
+          throw new Error('Paramètres invalides.');
+        const target = normalizeInstance(origin);
+        // Le certificat n'a pas changé depuis qu'il a été montré.
+        if ((await fetchFingerprint(target)) !== fingerprint)
+          throw new Error('Le certificat de l’instance a changé : recommencez.');
+        await certs.pin(new URL(target).hostname, fingerprint);
+        installCertificateCheck();
+      }),
+    );
+    ipcMain.handle(
+      IPC.login,
+      guard('local', async (_w, origin: unknown) => {
+        if (typeof origin !== 'string') throw new Error('Adresse invalide.');
+        const target = normalizeInstance(origin);
+        const info = await probeInstance(target, app.getVersion(), netFetch);
+        loginAbort?.abort();
+        const abort = new AbortController();
+        loginAbort = abort;
+        try {
+          const res = await loopbackLogin({
+            origin: target,
+            openExternal: (url) => shell.openExternal(url),
+            device: { name: os.hostname(), os: osName(), appVersion: app.getVersion() },
+            signal: abort.signal,
+            fetcher: netFetch,
+          });
+          await store.add(target, info.version, res.token, res.deviceId);
+          await store.refresh(target);
+          unreachable.delete(target);
+        } finally {
+          if (loginAbort === abort) loginAbort = null;
+        }
+        await updateLicence();
+        // On revient dans l'app après le navigateur.
+        const w = localWindow();
+        if (w) {
+          if (w.isMinimized()) w.restore();
+          w.focus();
+        }
+        app.focus({ steal: true });
+      }),
+    );
+    ipcMain.on(IPC.cancelLogin, (e) => {
+      if (sender(e)) loginAbort?.abort();
+    });
+    ipcMain.handle(
+      IPC.logout,
+      guard('local', async (_w, origin: unknown) => {
+        if (typeof origin !== 'string') throw new Error('Adresse invalide.');
+        for (const { win, ctx } of windows.values())
+          if (ctx.kind === 'instance' && ctx.origin === origin) win.close();
+        await store.remove(origin);
+        unreachable.delete(origin);
+        await updateLicence();
+      }),
+    );
+    ipcMain.handle(
+      IPC.openInstance,
+      guard('any', (w, origin: unknown, file: unknown) => {
+        requireLicence();
+        if (
+          typeof origin !== 'string' ||
+          !store.list().some((i) => i.origin === origin && i.connected)
+        )
+          throw new Error('Instance non connectée.');
+        // Une fenêtre d'instance n'ouvre que des fichiers de sa propre instance.
+        if (w.ctx.kind === 'instance' && w.ctx.origin !== origin) throw new Error('Appel refusé.');
+        openInstanceWindow(origin, parseInstanceFile(file));
+      }),
+    );
+    ipcMain.handle(
+      IPC.saveToInstance,
+      guard('local', async (_w, origin: unknown, folder: unknown, text: unknown) => {
+        requireLicence();
+        const dir = parseInstanceFile(folder);
+        const inst = typeof origin === 'string' ? access(pageHost(origin)) : undefined;
+        if (!inst || !dir || typeof text !== 'string') throw new Error('Instance non connectée.');
+        if (!files.isSubtitle(dir.name) || /[/\\]/.test(dir.name)) throw new Error('Nom invalide.');
+        const saved = await uploadText(inst, dir, text);
+        openInstanceWindow(inst.origin, saved);
+        return saved;
+      }),
+    );
+    ipcMain.on(IPC.instanceFile, (e, file: unknown) => {
+      const w = sender(e);
+      if (!w || w.ctx.kind !== 'instance' || !w.ctx.origin) return;
+      const origin = w.ctx.origin;
+      const f = parseInstanceFile(file);
+      w.ctx = { ...w.ctx, file: f };
+      // « Épisode 07.ass — km.oyu.li › Studio › Saison 1 » (maquette 1.1.2).
+      const folders = f ? f.path.split('/').filter(Boolean).slice(0, -1) : [];
+      w.win.setTitle(
+        `${f ? f.name : 'Kumolys Substation'} — ${[hostOf(origin), ...folders].join(' › ')}`,
+      );
+      if (f) void recents.add({ kind: 'instance', origin, file: f }, f.name);
+    });
+  }
   ipcMain.handle(
     IPC.recents,
     guard('local', () => recents.list()),
@@ -687,6 +691,7 @@ function registerIpc(): void {
         else return openLocal(file);
         return null;
       }
+      if (SUBLIME) throw new Error('Fichier introuvable.');
       openInstanceWindow(item.target.origin, item.target.file);
       return null;
     }),
@@ -907,7 +912,7 @@ if (!app.requestSingleInstanceLock()) {
     await Promise.all([store.load(), recents.load(), certs.load(), settings.load()]);
     applyLanguage();
     recoverable = await backups.list();
-    licence = await store.licence();
+    if (!SUBLIME) licence = await store.licence();
 
     const ses = session.defaultSession;
     // Aucune autorisation (caméra, micro, notifications…) n'est accordée à l'interface, sauf
@@ -976,8 +981,10 @@ if (!app.requestSingleInstanceLock()) {
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow({ kind: 'home' });
     });
-    void refreshAll();
-    setInterval(() => void refreshAll(), 6 * 3_600_000).unref();
+    if (!SUBLIME) {
+      void refreshAll();
+      setInterval(() => void refreshAll(), 6 * 3_600_000).unref();
+    }
   });
 
   // Fermer la dernière fenêtre quitte l'app partout, macOS compris (Substation 1.1.3) : rien ne

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useT } from '@kumolys-web/i18n';
 import type { UpdateInfo, UpdateState } from '../../shared/ipc';
 import { errorText } from './Connection';
-import logo from './logo.png';
+import { logo, productText } from './brand';
+import { PRODUCT_NAME, SUBLIME } from '../../shared/edition';
 
 /**
  * Mises à jour signées (maquettes captures/maquettes-substation-bureau-installateurs, écrans
@@ -75,10 +76,12 @@ export function UpdateDialog({ version }: { version: string }) {
           <div>
             <h2 id="dk-up-title">{t('Une mise à jour est disponible')}</h2>
             <p className="dk-muted">
-              {t('Kumolys Substation {version} · vous avez la {current}', {
-                version: s.version,
-                current: version,
-              })}
+              {productText(
+                t('Kumolys Substation {version} · vous avez la {current}', {
+                  version: s.version,
+                  current: version,
+                }),
+              )}
             </p>
           </div>
         </div>
@@ -146,9 +149,11 @@ export function UpdateDialog({ version }: { version: string }) {
         <h2 id="dk-up-title">{t('La mise à jour {version} est prête', { version: s.version })}</h2>
         <p className="dk-ok">✓ {t('Fichier vérifié (empreinte SHA-512 signée par Kumolys)')}</p>
         <p className="dk-muted">
-          {t(
-            'Vos fichiers ouverts seront enregistrés avant de redémarrer. Les modifications en co-édition sont déjà sur l’instance.',
-          )}
+          {SUBLIME
+            ? t('Vos fichiers ouverts seront enregistrés avant de redémarrer.')
+            : t(
+                'Vos fichiers ouverts seront enregistrés avant de redémarrer. Les modifications en co-édition sont déjà sur l’instance.',
+              )}
         </p>
         <div className="dk-row dk-row--end">
           <button
@@ -270,7 +275,10 @@ export function UpdatesPanel({ version, platform }: { version: string; platform:
     <div className="dk-instances dk-updates">
       <h1>{t('Mises à jour')}</h1>
       <p>
-        {t('Version installée :')} <b>Kumolys Substation {version}</b>{' '}
+        {t('Version installée :')}{' '}
+        <b>
+          {PRODUCT_NAME} {version}
+        </b>{' '}
         <span className="dk-muted">
           ({system}, {info.installKind})
         </span>

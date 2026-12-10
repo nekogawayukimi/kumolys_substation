@@ -89,7 +89,6 @@ export const vi: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Phát hiện chồng lấn',
   'menu.tools.enforceMinGap': 'Giãn cách các dòng dính hoặc chồng lấn (tối thiểu 4 khung hình)',
   'menu.tools.frenchCorrections': 'Cú pháp tiếng Pháp và sửa CPS',
-  'menu.tools.spellcheck': 'Kiểm tra chính tả',
   'menu.tools.aiTranslate': 'Dịch bằng AI',
 
   'menu.account.label': 'Tài khoản',
@@ -1372,6 +1371,11 @@ export const vi: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Proofreader',
   'menu.tools.grammarSettings': 'Proofreader settings…',
+  'menu.tools.section.text': 'Văn bản và thẻ',
+  'menu.tools.section.timing': 'Thời gian',
+  'menu.tools.section.review': 'Hiệu đính',
+  'menu.tools.section.media': 'Video, giọng nói và dịch',
+  'menu.tools.section.admin': 'Quản trị',
   'layout.panel.grammar': 'Proofreader',
   'shortcuts.action.substation/grammar/next': 'Proofreader: show the panel, then next issue',
   'grammar.kind.spelling': 'Spelling',

@@ -1,4 +1,5 @@
 import { languageOfTag } from '../shared/languages';
+import { PRODUCT_NAME, SUBLIME } from '../shared/edition';
 /**
  * Textes du processus principal (menus et boîtes de dialogue natives), dans l'ordre :
  * en, de, es, it, pt, nl, pl, ru, hu, cs, ja, ko, zh-Hans, zh-Hant. Le français sert de clé.
@@ -21,6 +22,137 @@ export const MAIN_LANGUAGES = [
 ] as const;
 
 export const MAIN_TABLE: Record<string, string[]> = {
+  'Guide d’utilisation': [
+    'User guide',
+    'Benutzerhandbuch',
+    'Guía de uso',
+    'Guida all’uso',
+    'Guia de utilização',
+    'Gebruikershandleiding',
+    'Przewodnik użytkownika',
+    'Руководство пользователя',
+    'Felhasználói útmutató',
+    'Uživatelská příručka',
+    'ユーザーガイド',
+    '사용 설명서',
+    '使用指南',
+    '使用指南',
+  ],
+  'Signaler un problème': [
+    'Report a problem',
+    'Problem melden',
+    'Informar de un problema',
+    'Segnala un problema',
+    'Comunicar um problema',
+    'Een probleem melden',
+    'Zgłoś problem',
+    'Сообщить о проблеме',
+    'Hiba bejelentése',
+    'Nahlásit problém',
+    '問題を報告',
+    '문제 신고',
+    '报告问题',
+    '回報問題',
+  ],
+  'À propos de {name}': [
+    'About {name}',
+    'Über {name}',
+    'Acerca de {name}',
+    'Informazioni su {name}',
+    'Sobre o {name}',
+    'Over {name}',
+    'O programie {name}',
+    'О программе {name}',
+    'A(z) {name} névjegye',
+    'O aplikaci {name}',
+    '{name} について',
+    '{name} 정보',
+    '关于 {name}',
+    '關於 {name}',
+  ],
+  'Version {version}': [
+    'Version {version}',
+    'Version {version}',
+    'Versión {version}',
+    'Versione {version}',
+    'Versão {version}',
+    'Versie {version}',
+    'Wersja {version}',
+    'Версия {version}',
+    'Verzió: {version}',
+    'Verze {version}',
+    'バージョン {version}',
+    '버전 {version}',
+    '版本 {version}',
+    '版本 {version}',
+  ],
+  'Éditeur de sous-titres libre et gratuit pour ASS, SRT, WebVTT et TTML : calage sur la forme d’onde, Whisper, OCR et correcteur, le tout sur votre ordinateur.':
+    [
+      'A free, open subtitle editor for ASS, SRT, WebVTT and TTML: waveform timing, Whisper, OCR and a spelling and grammar checker, all on your own computer.',
+      'Freier, kostenloser Untertitel-Editor für ASS, SRT, WebVTT und TTML: Timing an der Wellenform, Whisper, OCR und Korrektur, alles auf Ihrem Computer.',
+      'Editor de subtítulos libre y gratuito para ASS, SRT, WebVTT y TTML: sincronización sobre la forma de onda, Whisper, OCR y corrector, todo en tu ordenador.',
+      'Editor di sottotitoli libero e gratuito per ASS, SRT, WebVTT e TTML: sincronizzazione sulla forma d’onda, Whisper, OCR e correttore, tutto sul tuo computer.',
+      'Editor de legendas livre e gratuito para ASS, SRT, WebVTT e TTML: sincronização na forma de onda, Whisper, OCR e corretor, tudo no seu computador.',
+      'Vrije, gratis ondertiteleditor voor ASS, SRT, WebVTT en TTML: timing op de golfvorm, Whisper, OCR en correctie, allemaal op je eigen computer.',
+      'Wolny i darmowy edytor napisów ASS, SRT, WebVTT i TTML: synchronizacja na przebiegu fali, Whisper, OCR i korektor, wszystko na Twoim komputerze.',
+      'Свободный и бесплатный редактор субтитров ASS, SRT, WebVTT и TTML: тайминг по волновой форме, Whisper, OCR и проверка текста — всё на вашем компьютере.',
+      'Szabad és ingyenes feliratszerkesztő ASS, SRT, WebVTT és TTML fájlokhoz: időzítés a hullámformán, Whisper, OCR és helyesírás-ellenőrzés, mind a saját gépén.',
+      'Svobodný a bezplatný editor titulků ASS, SRT, WebVTT a TTML: časování na zvukové stopě, Whisper, OCR a kontrola textu, vše na vašem počítači.',
+      'ASS・SRT・WebVTT・TTML に対応した無料のオープンな字幕エディター。波形でのタイミング調整、Whisper、OCR、校正をすべてお使いのコンピューターで。',
+      'ASS, SRT, WebVTT, TTML용 무료 공개 자막 편집기: 파형 타이밍, Whisper, OCR, 교정 기능을 모두 내 컴퓨터에서.',
+      '免费开放的 ASS、SRT、WebVTT 和 TTML 字幕编辑器：波形定时、Whisper、OCR 和校对，全部在您的电脑上完成。',
+      '免費開放的 ASS、SRT、WebVTT 與 TTML 字幕編輯器：波形定時、Whisper、OCR 與校對，全部在您的電腦上完成。',
+    ],
+  'Logiciel libre et open source développé par le groupe Kumolys, en partenariat avec Yuzuki (www.yuzuki.tv).':
+    [
+      'Free and open-source software developed by the Kumolys group, in partnership with Yuzuki (www.yuzuki.tv).',
+      'Freie Open-Source-Software, entwickelt von der Kumolys-Gruppe in Partnerschaft mit Yuzuki (www.yuzuki.tv).',
+      'Software libre y de código abierto desarrollado por el grupo Kumolys, en colaboración con Yuzuki (www.yuzuki.tv).',
+      'Software libero e open source sviluppato dal gruppo Kumolys, in collaborazione con Yuzuki (www.yuzuki.tv).',
+      'Software livre e de código aberto desenvolvido pelo grupo Kumolys, em parceria com a Yuzuki (www.yuzuki.tv).',
+      'Vrije en opensourcesoftware, ontwikkeld door de Kumolys-groep in samenwerking met Yuzuki (www.yuzuki.tv).',
+      'Wolne i otwarte oprogramowanie rozwijane przez grupę Kumolys we współpracy z Yuzuki (www.yuzuki.tv).',
+      'Свободное программное обеспечение с открытым исходным кодом, созданное группой Kumolys в партнёрстве с Yuzuki (www.yuzuki.tv).',
+      'A Kumolys csoport által fejlesztett szabad, nyílt forráskódú szoftver, a Yuzukival (www.yuzuki.tv) együttműködésben.',
+      'Svobodný software s otevřeným zdrojovým kódem vyvíjený skupinou Kumolys ve spolupráci s Yuzuki (www.yuzuki.tv).',
+      'Kumolys グループが Yuzuki（www.yuzuki.tv）と提携して開発する、自由なオープンソースソフトウェアです。',
+      'Kumolys 그룹이 Yuzuki(www.yuzuki.tv)와 협력하여 개발한 자유 오픈 소스 소프트웨어입니다.',
+      '由 Kumolys 团队与 Yuzuki（www.yuzuki.tv）合作开发的自由开源软件。',
+      '由 Kumolys 團隊與 Yuzuki（www.yuzuki.tv）合作開發的自由開源軟體。',
+    ],
+  'Licence AGPL-3.0. Inclut FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) et LanguageTool (LGPL).':
+    [
+      'AGPL-3.0 licence. Includes FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) and LanguageTool (LGPL).',
+      'Lizenz AGPL-3.0. Enthält FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) und LanguageTool (LGPL).',
+      'Licencia AGPL-3.0. Incluye FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) y LanguageTool (LGPL).',
+      'Licenza AGPL-3.0. Include FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) e LanguageTool (LGPL).',
+      'Licença AGPL-3.0. Inclui FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) e LanguageTool (LGPL).',
+      'Licentie AGPL-3.0. Bevat FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) en LanguageTool (LGPL).',
+      'Licencja AGPL-3.0. Zawiera FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) i LanguageTool (LGPL).',
+      'Лицензия AGPL-3.0. Включает FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) и LanguageTool (LGPL).',
+      'AGPL-3.0 licenc. Tartalmazza: FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) és LanguageTool (LGPL).',
+      'Licence AGPL-3.0. Obsahuje FFmpeg (LGPL), whisper.cpp (MIT), PaddleOCR (Apache-2.0) a LanguageTool (LGPL).',
+      'ライセンス：AGPL-3.0。FFmpeg（LGPL）、whisper.cpp（MIT）、PaddleOCR（Apache-2.0）、LanguageTool（LGPL）を含みます。',
+      '라이선스: AGPL-3.0. FFmpeg(LGPL), whisper.cpp(MIT), PaddleOCR(Apache-2.0), LanguageTool(LGPL) 포함.',
+      '许可证：AGPL-3.0。包含 FFmpeg（LGPL）、whisper.cpp（MIT）、PaddleOCR（Apache-2.0）和 LanguageTool（LGPL）。',
+      '授權：AGPL-3.0。包含 FFmpeg（LGPL）、whisper.cpp（MIT）、PaddleOCR（Apache-2.0）與 LanguageTool（LGPL）。',
+    ],
+  'Code source': [
+    'Source code',
+    'Quellcode',
+    'Código fuente',
+    'Codice sorgente',
+    'Código-fonte',
+    'Broncode',
+    'Kod źródłowy',
+    'Исходный код',
+    'Forráskód',
+    'Zdrojový kód',
+    'ソースコード',
+    '소스 코드',
+    '源代码',
+    '原始碼',
+  ],
   'Annuler|édition': [
     'Undo',
     'Rückgängig',
@@ -846,6 +978,11 @@ export function setMainLanguage(locale: string): void {
   language = languageOfTag(locale);
 }
 
+/** Langue des textes du processus principal (`fr`, `en`, `zh-Hant`…). */
+export function mainLanguage(): string {
+  return language;
+}
+
 /** Texte traduit (le français si la langue n'est pas prise en charge). */
 /** `fr` peut porter un contexte après « | » (« Annuler|édition ») : il n'est pas affiché. */
 export function tr(fr: string, vars: Record<string, string | number> = {}): string {
@@ -853,6 +990,8 @@ export function tr(fr: string, vars: Record<string, string | number> = {}): stri
   const i = (MAIN_LANGUAGES as readonly string[]).indexOf(
     language === 'fr' || (MAIN_LANGUAGES as readonly string[]).includes(language) ? language : 'en',
   );
-  const text = (i >= 0 ? MAIN_TABLE[fr]?.[i] : undefined) ?? fr.split('|')[0]!;
+  let text = (i >= 0 ? MAIN_TABLE[fr]?.[i] : undefined) ?? fr.split('|')[0]!;
+  // Kumolys SubLime : mêmes textes, sous son propre nom.
+  if (SUBLIME) text = text.replaceAll('Kumolys Substation', PRODUCT_NAME);
   return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }

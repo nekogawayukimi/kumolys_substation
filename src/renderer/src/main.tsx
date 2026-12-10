@@ -4,6 +4,7 @@ import { LanguageProvider } from '@kumolys-web/i18n';
 import '@kumolys-web/apps/substation/ui/styles/theme.css';
 import '@kumolys-web/apps/substation/kumolys.css';
 import './desktop.css';
+import './sublime.css';
 import { DesktopApp } from './DesktopApp';
 import { installSubstationHost } from './host';
 import { installDesktopTexts, loadAppLanguage, useAppLanguage } from './language';

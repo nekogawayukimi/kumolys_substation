@@ -10,6 +10,8 @@ import type { PreferencesSection } from '../shared/tools';
 import { APP_LANGUAGES, SYSTEM_LANGUAGE } from '../shared/languages';
 import { LOCAL_ORIGIN } from './protocol';
 import { tr } from './texts';
+import { PRODUCT_NAME, REPOSITORY, SUBLIME } from '../shared/edition';
+import { guideUrl, showAbout } from './about';
 
 /** Fenêtre d'un fichier d'instance (servie par l'adresse de son instance). */
 const isInstanceWindow = (w: BrowserWindow) =>
@@ -212,7 +214,12 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
           {
             label: app.name,
             submenu: [
-              { role: 'about' },
+              SUBLIME
+                ? {
+                    label: tr('À propos de {name}', { name: PRODUCT_NAME }),
+                    click: () => void showAbout(win()),
+                  }
+                : { role: 'about' },
               updatesItem,
               { type: 'separator' },
               { label: tr('Préférences…'), accelerator: 'Cmd+,', click: () => openPreferences() },
@@ -233,12 +240,17 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
       submenu: [
         { label: tr('Nouveau'), accelerator: 'CmdOrCtrl+N', click: send('new') },
         { label: tr('Ouvrir…'), accelerator: 'CmdOrCtrl+O', click: send('open') },
-        // Fichiers des instances, ouverts dans l'éditeur de l'app (maquette 1.1.2).
-        {
-          label: tr('Ouvrir depuis Kumolys…'),
-          accelerator: 'CmdOrCtrl+Shift+O',
-          click: () => openFromKumolys(win()),
-        },
+        // Fichiers des instances, ouverts dans l'éditeur de l'app (maquette 1.1.2) ; pas dans
+        // Kumolys SubLime, sans instance.
+        ...(SUBLIME
+          ? []
+          : [
+              {
+                label: tr('Ouvrir depuis Kumolys…'),
+                accelerator: 'CmdOrCtrl+Shift+O',
+                click: () => openFromKumolys(win()),
+              },
+            ]),
         { label: tr('Accueil'), accelerator: 'CmdOrCtrl+Shift+H', click: showHome },
         { type: 'separator' },
         // Ctrl+S et F2 enregistrent vraiment (demande de Yukimi).
@@ -249,7 +261,7 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
           click: send('save-as'),
         },
         // Fichier de l'ordinateur envoyé sur une instance, puis co-édité (maquette 1.1.2).
-        ...(editor && target && !isInstanceWindow(target)
+        ...(!SUBLIME && editor && target && !isInstanceWindow(target)
           ? [{ label: tr('Enregistrer sur Kumolys…'), click: send('save-to-kumolys') }]
           : []),
         // Exporter juste sous « Enregistrer sous… », puis le reste du menu Fichier de l'éditeur.
@@ -340,11 +352,36 @@ function template(target: BrowserWindow | null): MenuItemConstructorOptions[] {
       label: tr('Aide'),
       submenu: [
         ...(isMac ? [] : [updatesItem, { type: 'separator' } as const]),
-        {
-          label: tr('Kumolys Substation sur GitHub'),
-          click: () =>
-            void shell.openExternal('https://github.com/nekogawayukimi/kumolys_substation'),
-        },
+        ...(SUBLIME
+          ? [
+              {
+                label: tr('Guide d’utilisation'),
+                click: () => void shell.openExternal(guideUrl()),
+              },
+              {
+                label: tr('Kumolys Substation sur GitHub'),
+                click: () => void shell.openExternal(REPOSITORY),
+              },
+              {
+                label: tr('Signaler un problème'),
+                click: () => void shell.openExternal(`${REPOSITORY}/issues/new`),
+              },
+              ...(isMac
+                ? []
+                : [
+                    { type: 'separator' } as const,
+                    {
+                      label: tr('À propos de {name}', { name: PRODUCT_NAME }),
+                      click: () => void showAbout(win()),
+                    },
+                  ]),
+            ]
+          : [
+              {
+                label: tr('Kumolys Substation sur GitHub'),
+                click: () => void shell.openExternal(REPOSITORY),
+              },
+            ]),
       ],
     },
   ];

@@ -70,7 +70,6 @@ export const en: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Detect overlaps',
   'menu.tools.enforceMinGap': 'Space out glued or overlapping lines (min. 4 frames)',
   'menu.tools.frenchCorrections': 'French syntax & CPS corrections',
-  'menu.tools.spellcheck': 'Check spelling',
   'menu.tools.aiTranslate': 'AI Translation',
 
   'menu.account.label': 'Account',
@@ -1345,6 +1344,11 @@ export const en: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Proofreader',
   'menu.tools.grammarSettings': 'Proofreader settings…',
+  'menu.tools.section.text': 'Text and tags',
+  'menu.tools.section.timing': 'Timing',
+  'menu.tools.section.review': 'Proofreading',
+  'menu.tools.section.media': 'Video, voice and translation',
+  'menu.tools.section.admin': 'Administration',
   'layout.panel.grammar': 'Proofreader',
   'shortcuts.action.substation/grammar/next': 'Proofreader: show the panel, then next issue',
   'grammar.kind.spelling': 'Spelling',

@@ -88,7 +88,6 @@ export const de: Record<StringKey, string> = {
   'menu.tools.detectOverlaps': 'Überlappungen erkennen',
   'menu.tools.enforceMinGap': 'Verklebte oder überlappende Zeilen trennen (min. 4 Frames)',
   'menu.tools.frenchCorrections': 'Französische Syntax und CPS-Korrekturen',
-  'menu.tools.spellcheck': 'Rechtschreibung prüfen',
   'menu.tools.aiTranslate': 'KI-Übersetzung',
 
   'menu.account.label': 'Konto',
@@ -1386,6 +1385,11 @@ export const de: Record<StringKey, string> = {
   // --- Correcteur (panneau, soulignés, réglages ; 09/12/2026) ---
   'menu.tools.grammar': 'Korrektur',
   'menu.tools.grammarSettings': 'Korrektur-Einstellungen…',
+  'menu.tools.section.text': 'Text und Tags',
+  'menu.tools.section.timing': 'Timing',
+  'menu.tools.section.review': 'Korrektur',
+  'menu.tools.section.media': 'Video, Sprache und Übersetzung',
+  'menu.tools.section.admin': 'Verwaltung',
   'layout.panel.grammar': 'Korrektur',
   'shortcuts.action.substation/grammar/next': 'Korrektur: Bereich anzeigen, dann nächster Fund',
   'grammar.kind.spelling': 'Rechtschreibung',
