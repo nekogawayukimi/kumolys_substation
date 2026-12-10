@@ -73,7 +73,7 @@ export function licenceState(
     return { status: 'clock', deadline };
   const left = deadline - now;
   if (left <= 0) return { status: 'expired', deadline, daysLeft: 0 };
-  // Pas de rappel avant l'échéance (Idriss) : l'attestation se renouvelle seule dès qu'une
+  // Pas de rappel avant l'échéance (Yukimi) : l'attestation se renouvelle seule dès qu'une
   // instance est jointe.
   return { status: 'ok', deadline, daysLeft: Math.ceil(left / DAY) };
 }
