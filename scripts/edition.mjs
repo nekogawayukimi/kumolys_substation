@@ -5,13 +5,18 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const root = resolve(import.meta.dirname, '..');
+// La configuration de Vite est regroupée dans un fichier temporaire : import.meta.dirname n'y
+// désigne plus scripts/. On cherche donc aussi dans le dossier courant (racine du dépôt).
+const candidates = [
+  resolve(import.meta.dirname, '..', 'edition.json'),
+  resolve(process.cwd(), 'edition.json'),
+];
 
 export function edition() {
   const env = process.env.KUMOLYS_EDITION;
   if (env) return env === 'sublime' ? 'sublime' : 'substation';
-  const file = resolve(root, 'edition.json');
-  if (existsSync(file)) {
+  const file = candidates.find((f) => existsSync(f));
+  if (file) {
     const { edition: e } = JSON.parse(readFileSync(file, 'utf8'));
     return e === 'sublime' ? 'sublime' : 'substation';
   }
