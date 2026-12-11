@@ -79,7 +79,7 @@ for (const target of targets) {
     writeFileSync(archive, data);
     const out = path.join(work, 'x');
     mkdirSync(out);
-    if (t.ext === 'zip') execFileSync('unzip', ['-q', archive, '-d', out]);
+    if (t.ext === 'zip') unzip(archive, out);
     else execFileSync('tar', ['-xJf', archive, '-C', out]);
     const dest = path.join(root, 'vendor', 'bin', target);
     mkdirSync(dest, { recursive: true });
@@ -95,5 +95,22 @@ for (const target of targets) {
     console.log(`→ vendor/bin/${target}/ (ffmpeg, ffprobe)`);
   } finally {
     rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Archive .zip : unzip, sinon (machines Windows de GitHub Actions sans unzip depuis
+ * l'image du 7 décembre 2026) Expand-Archive de PowerShell.
+ */
+function unzip(archive, out) {
+  try {
+    execFileSync('unzip', ['-q', archive, '-d', out]);
+  } catch (err) {
+    if (err?.code !== 'ENOENT' || process.platform !== 'win32') throw err;
+    execFileSync('powershell', [
+      '-NoProfile',
+      '-Command',
+      `Expand-Archive -LiteralPath '${archive.replaceAll("'", "''")}' -DestinationPath '${out.replaceAll("'", "''")}' -Force`,
+    ]);
   }
 }
