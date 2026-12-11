@@ -1522,6 +1522,7 @@ export const fr = {
   'scripts.settings.empty': "Aucun script installé pour l'instant.",
   'scripts.settings.commands': '{count} commande(s)',
   'scripts.settings.fromCatalog': "Catalogue de l'instance",
+  'scripts.settings.fromApp': "Livré avec l'application",
   'scripts.settings.fromFile': 'Ajouté depuis un fichier',
   'scripts.settings.updateBadge': 'Mise à jour',
   'scripts.settings.update': 'Mettre à jour',

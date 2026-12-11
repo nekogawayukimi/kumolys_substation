@@ -1470,6 +1470,7 @@ export const th: Record<StringKey, string> = {
   'scripts.settings.empty': 'No scripts installed yet.',
   'scripts.settings.commands': '{count} command(s)',
   'scripts.settings.fromCatalog': 'Instance catalog',
+  'scripts.settings.fromApp': 'Included with the app',
   'scripts.settings.fromFile': 'Added from a file',
   'scripts.settings.updateBadge': 'Update',
   'scripts.settings.update': 'Update',

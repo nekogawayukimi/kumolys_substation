@@ -156,7 +156,9 @@ export function ScriptsSettings({ host }: { host?: HostScripts } = {}) {
             </div>
             <div style={muted}>
               {s.catalogId !== null
-                ? t('scripts.settings.fromCatalog')
+                ? lib.kind === 'device'
+                  ? t('scripts.settings.fromApp')
+                  : t('scripts.settings.fromCatalog')
                 : t('scripts.settings.fromFile')}
               {' · '}
               {t('scripts.settings.commands', { count: s.meta.macros.length })}
