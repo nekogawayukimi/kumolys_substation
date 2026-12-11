@@ -1,4 +1,9 @@
 import type { OcrAdvanced, OcrLine, OcrModelInfo, OcrProgress, OcrZone, ZoneMode } from './ocr';
+import type {
+  MediaSubtitleTrack,
+  SubtitleTrackExtension,
+  SubtitleTrackFormat,
+} from '@kumolys/shared';
 
 /**
  * Outils de l'app (FFmpeg, Whisper, traduction IA) : types partagés entre le processus
@@ -168,6 +173,12 @@ export interface AiInput {
  */
 export type OnAbort = (cancel: () => void) => void;
 
+export interface OcrImagesInput {
+  lang: string;
+  acceleration: string;
+  images: { width: number; height: number; rgba: Uint8Array }[];
+}
+
 export type PreferencesSection =
   | 'general'
   | 'instances'
@@ -234,6 +245,38 @@ export interface ToolsBridge {
   ocrRelease(id: number): void;
   /** Met l'ordinateur en veille (fin de la file d'attente). */
   ocrSleep(): void;
+  /**
+   * Lit le texte d'images de sous-titres (PGS) : une ligne de texte par ligne de l'image,
+   * avec la confiance moyenne. Images RGBA, texte sombre sur fond clair.
+   */
+  ocrImages(
+    input: OcrImagesInput,
+    onProgress: (done: number) => void,
+    onAbort: OnAbort,
+  ): Promise<{ text: string; confidence: number }[]>;
+
+  /** Pistes de sous-titres d'une vidéo de l'ordinateur (ffprobe de l'app). */
+  tracksList(file: File): Promise<{ durationMs: number; tracks: MediaSubtitleTrack[] }>;
+  /** Une piste extraite par FFmpeg (format d'origine, .ass, .srt ou .sup). */
+  tracksExtract(
+    file: File,
+    index: number,
+    format: SubtitleTrackFormat,
+  ): Promise<{ data: Uint8Array; extension: SubtitleTrackExtension }>;
+  /** Identifiant d'un fichier de l'ordinateur, valable pour les autres fenêtres de l'app. */
+  tracksShare(file: File): Promise<string>;
+  /** Boîte « Choisir un dossier » (au départ : celui de `near`). */
+  tracksChooseFolder(near?: File): Promise<{ token: string; label: string } | null>;
+  /** Dossier d'un fichier de l'ordinateur, sans boîte. */
+  tracksFolderOf(file: File): Promise<{ token: string; label: string } | null>;
+  /** Écrit un fichier dans un dossier choisi ; rend le nom écrit. */
+  tracksWrite(
+    folder: string,
+    name: string,
+    data: Uint8Array,
+    conflict: 'rename' | 'replace',
+  ): Promise<string>;
+  tracksShowFolder(folder: string): void;
 
   aiStatus(): Promise<AiStatus>;
   setAiPrefs(prefs: {
@@ -276,6 +319,14 @@ export const TOOLS_IPC = {
   ocrAwake: 'tools:ocr-awake',
   ocrRelease: 'tools:ocr-release',
   ocrSleep: 'tools:ocr-sleep',
+  ocrImages: 'tools:ocr-images',
+  tracksList: 'tools:tracks-list',
+  tracksExtract: 'tools:tracks-extract',
+  tracksShare: 'tools:tracks-share',
+  tracksFolder: 'tools:tracks-folder',
+  tracksFolderOf: 'tools:tracks-folder-of',
+  tracksWrite: 'tools:tracks-write',
+  tracksShow: 'tools:tracks-show',
   aiStatus: 'tools:ai-status',
   aiPrefs: 'tools:ai-prefs',
   aiKey: 'tools:ai-key',

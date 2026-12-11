@@ -50,8 +50,8 @@ fileAssociations:
     name: Sous-titres WebVTT
     role: Editor
     icon: vtt
-  - ext: [ttml, ttml2]
-    name: Sous-titres TTML
+  - ext: [ttml, ttml2, dfxp]
+    name: Sous-titres TTML / DFXP
     role: Editor
     icon: ttml
 

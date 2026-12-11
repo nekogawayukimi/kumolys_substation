@@ -31,7 +31,7 @@ on y retrouve tout de suite ses habitudes.
 
 ## Fonctions
 
-- **Fichiers ASS, SSA, SRT, WebVTT et TTML2**, ouverts depuis l'ordinateur ou depuis une instance
+- **Fichiers ASS, SSA, SRT, WebVTT, TTML2 et DFXP**, ouverts depuis l'ordinateur ou depuis une instance
   Kumolys (dossier personnel, partages, dossiers de groupe et dossiers serveur), export en
   XML (USF) et TXT.
 - **Co-édition avec une instance Kumolys** : chacun voit les lignes que les autres modifient,

@@ -23,6 +23,8 @@ import { INFO_WORDS, projectWords, serializeWords } from '../lib/grammar';
 import { AiTranslateModal } from '../components/AiTranslateModal/AiTranslateModal';
 import { WhisperModal } from '../components/WhisperModal/WhisperModal';
 import { OcrModal } from '../components/OcrModal/OcrModal';
+import { TracksHost } from '../../tracks/TracksHost';
+import { PgsImagePanel } from '../../tracks/PgsImagePanel';
 import { Toast } from '../components/Toast/Toast';
 import { HistoryPanel } from '../components/HistoryPanel/HistoryPanel';
 import { LayoutsModal } from '../components/LayoutsModal/LayoutsModal';
@@ -1488,6 +1490,15 @@ export function EditorPage() {
         />
       </div>
     ),
+    pgs: (
+      <div className="ms-dock-fill ms-dock-fill--scroll">
+        <PgsImagePanel
+          lines={project?.lines ?? []}
+          selectedLineIds={selectedLineIds}
+          onSelect={(id) => setSelectedLineIds([id])}
+        />
+      </div>
+    ),
   };
   const phoneWaveform = (
     <div className="ms-dock-fill ms-dock-fill--column">
@@ -1623,6 +1634,18 @@ export function EditorPage() {
             author={author}
             importIntoProject={importIntoProject}
             onClose={() => setOcrOpen(false)}
+          />
+          <TracksHost
+            project={project}
+            author={author}
+            localVideoFile={localVideo?.file ?? null}
+            importIntoProject={importIntoProject}
+            updateScriptInfo={updateScriptInfo}
+            setVideoUrl={setVideoUrl}
+            openLocalVideo={(file) => handleLocalVideoFileSelected(file)}
+            showPgsPanel={() => {
+              if (!useUiStore.getState().visiblePanels.includes('pgs')) togglePanel('pgs');
+            }}
           />
           <LayoutsModal />
           <ShortcutsModal />

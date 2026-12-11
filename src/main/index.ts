@@ -1,4 +1,4 @@
-import { openBeside, relativeTo } from './hostFiles';
+import { openBeside, relativeTo, shareFile } from './hostFiles';
 import { localPath } from './tools/ipc';
 import os from 'node:os';
 import path from 'node:path';
@@ -325,7 +325,7 @@ const filters = () => [
   { name: 'ASS / SSA', extensions: ['ass', 'ssa'] },
   { name: 'SRT', extensions: ['srt'] },
   { name: 'WebVTT', extensions: ['vtt'] },
-  { name: 'TTML', extensions: ['ttml', 'ttml2', 'xml'] },
+  { name: 'TTML / DFXP', extensions: ['ttml', 'ttml2', 'dfxp', 'xml'] },
 ];
 
 function summaries(): InstanceSummary[] {
@@ -442,7 +442,13 @@ function registerIpc(): void {
       requireLicence();
       const res = await dialog.showOpenDialog(w.win, {
         properties: ['openFile', 'multiSelections'],
-        filters: filters(),
+        filters: [
+          ...filters(),
+          {
+            name: tr('Vidéos (pistes de sous-titres) et .sup'),
+            extensions: [...TRACK_EXTENSIONS],
+          },
+        ],
       });
       if (res.canceled || res.filePaths.length === 0) return null;
       // Un fichier par fenêtre : la première ouverture reste dans cette fenêtre si elle est
@@ -451,7 +457,11 @@ function registerIpc(): void {
       for (const file of res.filePaths) {
         const already = windowShowing(file);
         if (already) bringToFront(already);
-        else if (!here && newWindow !== true) here = await openLocal(file);
+        else if (isTrackSource(file)) {
+          // Vidéo ou .sup : nouveau sous-titre, l'éditeur ouvre les pistes (ou lit le PGS).
+          if (!here && newWindow !== true) here = trackDocument(file);
+          else newFileWindow(async () => trackDocument(file));
+        } else if (!here && newWindow !== true) here = await openLocal(file);
         else newFileWindow(() => openLocal(file));
       }
       return here;
@@ -529,6 +539,12 @@ function registerIpc(): void {
     if (!w || w.ctx.kind === 'instance' || !usable()) return;
     if (typeof templateId !== 'string' || templateId.length > 50) return;
     createWindow({ kind: 'local', template: templateId });
+  });
+  ipcMain.on(IPC.openDocument, (e, name: unknown, text: unknown) => {
+    if (!sender(e) || !usable()) return;
+    if (typeof name !== 'string' || typeof text !== 'string') return;
+    if (name.length > 255 || text.length > 50_000_000) return;
+    newFileWindow(async () => ({ token: '', name, text, encoding: 'utf-8' }));
   });
   ipcMain.on(IPC.backup, (e, name: unknown, text: unknown) => {
     const w = sender(e);
@@ -748,6 +764,24 @@ function parseInstanceFile(v: unknown): InstanceFile | undefined {
     return undefined;
   if (space.length > 200 || p.length > 4096 || name.length > 255) return undefined;
   return { space, path: p, name };
+}
+
+/** Vidéos dont l'éditeur lit les pistes de sous-titres, et sous-titres PGS (.sup). */
+const TRACK_EXTENSIONS = ['mkv', 'mk3d', 'mp4', 'm4v', 'mov', 'm2ts', 'mts', 'ts', 'sup'];
+
+function isTrackSource(file: string): boolean {
+  return TRACK_EXTENSIONS.includes(path.extname(file).slice(1).toLowerCase());
+}
+
+function trackDocument(file: string): OpenedFile {
+  const name = path.basename(file);
+  return {
+    token: '',
+    name: `${name.replace(/\.[^.]+$/, '')}.ass`,
+    text: '',
+    encoding: 'utf-8',
+    trackSource: { id: shareFile(file), name },
+  };
 }
 
 async function openLocal(file: string): Promise<OpenedFile> {

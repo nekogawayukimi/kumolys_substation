@@ -22,6 +22,9 @@ import {
   type SubtitleTemplate,
 } from './templates';
 import './substation-home.css';
+import { openFromHome } from './tracks/homeOpen';
+import { isSupName, isTrackVideoName } from './tracks/tracks';
+import './tracks/tracks.css';
 import { currentLocale, N_, tNow, useT } from '../../i18n';
 
 export type LauncherMode = 'home' | 'new' | 'open';
@@ -1177,18 +1180,44 @@ export function OpenSubtitleDialog({
   onClose: () => void;
 }) {
   const { t } = useT();
+  const [error, setError] = useState<string | null>(null);
+  if (error)
+    return (
+      <div className="sst-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="sst-dialog sst-dialog--narrow" role="alertdialog" aria-modal="true">
+          <p className="sst-error">{t('Ouverture de la piste impossible : {error}', { error })}</p>
+          <div className="sst-actions">
+            <button type="button" onClick={onClose}>
+              {t('Fermer')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   return (
     <FilePickerDialog
       mode="files"
       title={t('Ouvrir un sous-titre')}
       rememberKey="open-substation"
       pickLabel={t('Ouvrir')}
-      accept={(e) => isSubtitleName(e.name)}
-      onPick={({ entries }) =>
-        onPick(
-          entries.map((e) => ({ space: e.space, path: e.path, name: e.name || baseName(e.path) })),
-        )
-      }
+      accept={(e) => isSubtitleName(e.name) || isTrackVideoName(e.name) || isSupName(e.name)}
+      onPick={({ entries }) => {
+        // Une vidéo ou un .sup : nouveau .ass à côté, qui s'ouvre sur ses pistes ou sur le PGS.
+        const subtitles = entries.filter((e) => isSubtitleName(e.name));
+        const other = entries.filter((e) => !isSubtitleName(e.name));
+        void Promise.all(other.map(openFromHome)).then(
+          (created) =>
+            onPick([
+              ...subtitles.map((e) => ({
+                space: e.space,
+                path: e.path,
+                name: e.name || baseName(e.path),
+              })),
+              ...created,
+            ]),
+          (err: unknown) => setError(err instanceof Error ? err.message : String(err)),
+        );
+      }}
       onClose={onClose}
     />
   );

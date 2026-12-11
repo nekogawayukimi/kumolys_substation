@@ -34,6 +34,7 @@ import { ACTIONS_BY_ID } from '../../shortcuts/actions';
 import { displayCombo } from '../../shortcuts/keys';
 import { profileBindings } from '../../shortcuts/profiles';
 import { keyLabels } from '../ShortcutsModal/ShortcutsModal';
+import { needsCheck, usePgsStore } from '../../../tracks/pgsImport';
 
 interface Props {
   project: SubtitleProject | null;
@@ -241,6 +242,7 @@ export function SubtitleGrid({
   grammarIssues = null,
 }: Props) {
   const t = useT();
+  const pgsSession = usePgsStore((s) => s.session);
   // Raccourcis affichés dans le menu du clic droit : ceux du profil actif.
   const activeProfile = useUiStore((st) => st.activeShortcutProfile);
   const customProfiles = useUiStore((st) => st.shortcutProfiles);
@@ -763,7 +765,14 @@ export function SubtitleGrid({
                     cursor: 'pointer',
                   }}
                 >
-                  <td style={{ padding: 4, whiteSpace: 'nowrap' }}>{line.index}</td>
+                  <td style={{ padding: 4, whiteSpace: 'nowrap' }}>
+                    {line.index}
+                    {needsCheck(pgsSession, line) && (
+                      <span className="sst-ocrflag" title={t('grid.ocrUncertain')}>
+                        OCR ?
+                      </span>
+                    )}
+                  </td>
                   <td
                     style={{ padding: 4, whiteSpace: 'nowrap' }}
                     title={

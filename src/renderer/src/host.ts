@@ -191,6 +191,18 @@ export function installSubstationHost(options: { instance: boolean }): void {
     ...(bridge.ocrSupported ? { ocr: ocrHost() } : {}),
     // Scripts Lua du dossier des scripts de l'ordinateur (Préférences › Scripts).
     scripts: desktopScripts,
+    tracks: {
+      list: (file) => bridge.tracksList(file),
+      extract: (file, index, format) => bridge.tracksExtract(file, index, format),
+      share: (file) => bridge.tracksShare(file),
+      // `File` vide que le pont sait retrouver (voir HOST_FILE_TYPE).
+      fileFor: (id, name) => new File([], name, { type: HOST_FILE_TYPE + id }),
+      chooseFolder: (near) => bridge.tracksChooseFolder(near),
+      folderOf: (file) => bridge.tracksFolderOf(file),
+      write: (folder, name, data, conflict) => bridge.tracksWrite(folder, name, data, conflict),
+      showFolder: (folder) => bridge.tracksShowFolder(folder),
+      openDocument: (name, text) => bridge.openDocument(name, text),
+    },
     ai: {
       settings: async (): Promise<HostAiSettings> => {
         const remote = await useInstance();
@@ -378,6 +390,12 @@ function ocrHost(): HostOcr {
       );
       return lines.map((l) => ({ startMs: l.start, endMs: l.end, text: l.text, zone: l.zone }));
     },
+    recognize: (request, onProgress, signal) =>
+      bridge.ocrImages(
+        { lang: request.lang, acceleration: request.acceleration, images: request.images },
+        () => onProgress(0, request.images.length),
+        onAbort(signal),
+      ),
     saveBeside: (source, extension, text) =>
       source.kind === 'file'
         ? bridge.ocrSaveBeside(source.file, extension, text)

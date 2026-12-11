@@ -20,6 +20,7 @@ import { screens } from './screens';
 import { settings } from './settings';
 import { substation } from './substation';
 import { torrent } from './torrent';
+import { tracks } from './tracks';
 import { terminal } from './terminal';
 import type { Table } from './table';
 
@@ -64,6 +65,7 @@ export const APP_TABLES: Record<string, Table> = {
   'apps/ui.tsx': screens,
   'apps/settings': settings,
   'apps/substation/fonts': fonts,
+  'apps/substation/tracks': tracks,
   'apps/substation/SubstationHome.tsx': substation,
   'apps/substation/SubstationPage.tsx': substation,
   'apps/substation/SubstationWindow.tsx': substation,

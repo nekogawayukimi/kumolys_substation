@@ -144,6 +144,26 @@ export interface MediaSubtitleTrack {
   title?: string;
   default: boolean;
   forced: boolean;
+  /** Nombre de sous-titres (images pour un PGS) quand le conteneur l'indique (MKV). */
+  count?: number;
+}
+
+/** Format de sortie d'une piste de sous-titres extraite. */
+export type SubtitleTrackFormat = 'original' | 'ass' | 'srt' | 'sup';
+
+export type SubtitleTrackExtension = 'ass' | 'srt' | 'vtt' | 'ttml' | 'sup';
+
+/** Extension du fichier d'une piste extraite « au format d'origine ». */
+export function subtitleTrackExtension(
+  track: Pick<MediaSubtitleTrack, 'codec' | 'bitmap'>,
+  format: SubtitleTrackFormat,
+): SubtitleTrackExtension {
+  if (format === 'ass' || format === 'srt' || format === 'sup') return format;
+  if (track.codec === 'hdmv_pgs_subtitle') return 'sup';
+  if (track.codec === 'ttml') return 'ttml';
+  if (track.codec === 'ass' || track.codec === 'ssa') return 'ass';
+  if (track.codec === 'webvtt') return 'vtt';
+  return 'srt';
 }
 
 export interface MediaFontAttachment {

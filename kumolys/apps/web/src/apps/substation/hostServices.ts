@@ -1,3 +1,8 @@
+import type {
+  MediaSubtitleTrack,
+  SubtitleTrackExtension,
+  SubtitleTrackFormat,
+} from '@kumolys/shared';
 import type { RawGrammarMatch } from './ui/lib/grammar';
 import type { HostScripts } from './lua/hostScripts';
 
@@ -241,6 +246,59 @@ export interface HostOcr {
   /** Met l'ordinateur en veille (fin de la file d'attente). */
   sleep(): void;
   openSettings(): void;
+  /**
+   * Lit le texte d'images déjà découpées (sous-titres PGS) : une réponse par image, avec la
+   * confiance moyenne (0 à 1). Absent : version de l'app sans cette fonction.
+   */
+  recognize?(
+    request: HostOcrImagesRequest,
+    onProgress: (done: number, total: number) => void,
+    signal: AbortSignal,
+  ): Promise<HostOcrImageText[]>;
+}
+
+export interface HostOcrImagesRequest {
+  /** Code de langue de PaddleOCR (voir `HostOcrInfo.languages`). */
+  lang: string;
+  acceleration: string;
+  /** Images RGBA opaques (texte sombre sur fond clair). */
+  images: { width: number; height: number; rgba: Uint8Array }[];
+}
+
+export interface HostOcrImageText {
+  text: string;
+  confidence: number;
+}
+
+/**
+ * Pistes de sous-titres des vidéos de l'ordinateur et dossiers de l'ordinateur (app pour
+ * ordinateur) : FFmpeg de l'app, fichiers désignés par un jeton, jamais par un chemin.
+ */
+export interface HostTracks {
+  list(file: File): Promise<{ durationMs: number; tracks: MediaSubtitleTrack[] }>;
+  extract(
+    file: File,
+    index: number,
+    format: SubtitleTrackFormat,
+  ): Promise<{ data: Uint8Array; extension: SubtitleTrackExtension }>;
+  /** Désigne un fichier de l'ordinateur pour une autre fenêtre de l'app. */
+  share(file: File): Promise<string>;
+  /** Fichier désigné par `share`, utilisable comme un fichier choisi. */
+  fileFor(id: string, name: string): File;
+  /** Boîte « Choisir un dossier » (au départ : celui de `near` s'il est donné). */
+  chooseFolder(near?: File): Promise<{ token: string; label: string } | null>;
+  /** Dossier de `file` (sans boîte), ou null s'il n'est pas sur l'ordinateur. */
+  folderOf(file: File): Promise<{ token: string; label: string } | null>;
+  /** Écrit un fichier dans le dossier ; rend le nom réellement écrit. */
+  write(
+    folder: string,
+    name: string,
+    data: Uint8Array,
+    conflict: 'rename' | 'replace',
+  ): Promise<string>;
+  showFolder(folder: string): void;
+  /** Ouvre un sous-titre dans une nouvelle fenêtre de l'app (document sans nom de fichier). */
+  openDocument(name: string, text: string): void;
 }
 
 /** Police installée sur l'ordinateur (app pour ordinateur). */
@@ -323,6 +381,8 @@ export interface SubstationHostServices {
   ai?: HostAi;
   /** OCR des sous-titres incrustés (reprise de VideOCR), app pour ordinateur seulement. */
   ocr?: HostOcr;
+  /** Pistes de sous-titres des vidéos de l'ordinateur et dossiers de l'ordinateur. */
+  tracks?: HostTracks;
   /** Scripts Lua de l'ordinateur ; absent : scripts liés au compte (cloud). */
   scripts?: HostScripts;
 }

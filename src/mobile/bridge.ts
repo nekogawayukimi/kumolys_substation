@@ -117,6 +117,9 @@ export function createMobileBridge(tr: (text: string) => string): DesktopBridge 
     newWindow() {
       // Une seule fenêtre sur Android : l'accueil crée le fichier lui-même.
     },
+    openDocument() {
+      // Pas de pistes de vidéos sur Android (ni FFmpeg ni fenêtres multiples).
+    },
     backup(name, text) {
       if (text === null) localStorage.removeItem(BACKUP_KEY);
       else localStorage.setItem(BACKUP_KEY, JSON.stringify({ name, text, at: Date.now() }));

@@ -2,7 +2,7 @@ import type { FileEntry } from '@kumolys/shared';
 import type { WindowFile } from '../../desktop/windows';
 
 /** Extensions que Substation ouvre (comme son entrée dans le registre des apps). */
-export const SUBTITLE_EXTENSIONS = ['ass', 'ssa', 'srt', 'vtt', 'xml', 'ttml'];
+export const SUBTITLE_EXTENSIONS = ['ass', 'ssa', 'srt', 'vtt', 'xml', 'ttml', 'ttml2', 'dfxp'];
 
 export function isSubtitleName(name: string): boolean {
   const ext = /\.([^./]+)$/.exec(name)?.[1]?.toLowerCase();

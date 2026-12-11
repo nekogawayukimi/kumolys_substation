@@ -300,3 +300,31 @@ export function progressSeconds(line: string): number | null {
   const m = /^out_time_(?:us|ms)=(\d+)$/.exec(line.trim());
   return m ? Number(m[1]) / 1e6 : null;
 }
+
+/**
+ * Piste de sous-titres extraite telle quelle ou convertie (mêmes arguments que le serveur
+ * Kumolys) : « copy » garde la piste d'origine (ASS, SRT, WebVTT, PGS en .sup), « ass » et
+ * « srt » convertissent une piste texte.
+ */
+export function trackArgs(
+  input: string,
+  index: number,
+  codec: 'copy' | 'ass' | 'srt',
+  muxer: 'ass' | 'srt' | 'webvtt' | 'ttml' | 'sup',
+): string[] {
+  return [
+    '-v',
+    'error',
+    '-nostdin',
+    ...SAFE_INPUT,
+    '-i',
+    input,
+    '-map',
+    `0:${index}`,
+    '-c:s',
+    codec,
+    '-f',
+    muxer,
+    'pipe:1',
+  ];
+}

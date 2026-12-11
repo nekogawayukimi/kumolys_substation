@@ -119,6 +119,28 @@ const tools: ToolsBridge = {
   ocrKeepAwake: () => call(T.ocrAwake),
   ocrRelease: (id) => ipcRenderer.send(T.ocrRelease, id),
   ocrSleep: () => ipcRenderer.send(T.ocrSleep),
+  ocrImages: (input, onProgress, onAbort) => job(T.ocrImages, onProgress, onAbort, input),
+  tracksList: (file) => call(T.tracksList, pathOf(file)),
+  tracksExtract: (file, index, format) => call(T.tracksExtract, pathOf(file), index, format),
+  tracksShare: (file) => call(T.tracksShare, pathOf(file)),
+  tracksChooseFolder: (near) => {
+    let p: string | undefined;
+    try {
+      p = near ? pathOf(near) : undefined;
+    } catch {
+      p = undefined;
+    }
+    return call(T.tracksFolder, p);
+  },
+  tracksFolderOf: (file) => {
+    try {
+      return call(T.tracksFolderOf, pathOf(file));
+    } catch {
+      return Promise.resolve(null);
+    }
+  },
+  tracksWrite: (folder, name, data, conflict) => call(T.tracksWrite, folder, name, data, conflict),
+  tracksShowFolder: (folder) => void call(T.tracksShow, folder).catch(() => undefined),
   aiStatus: () => call(T.aiStatus),
   setAiPrefs: (prefs) => call(T.aiPrefs, prefs),
   setAiKey: (key) => call(T.aiKey, key),
@@ -177,6 +199,7 @@ const bridge: DesktopBridge = {
   projectRelativePath: (token, file) => call(IPC.projectRelative, token, pathOf(file)),
   openFile: (newWindow) => ipcRenderer.invoke(IPC.open, newWindow),
   newWindow: (templateId) => ipcRenderer.send(IPC.newWindow, templateId),
+  openDocument: (name, text) => ipcRenderer.send(IPC.openDocument, name, text),
   takePendingFile: () => ipcRenderer.invoke(IPC.pending),
   saveFile: (token, text) => ipcRenderer.invoke(IPC.save, token, text),
   saveFileAs: (name, text) => ipcRenderer.invoke(IPC.saveAs, name, text),

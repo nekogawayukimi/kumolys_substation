@@ -34,7 +34,7 @@ export function importSubtitleFile(filename: string, content: string): ImportRes
   const format = detectFormatFromFilename(filename);
   if (!format) {
     throw new Error(
-      `Format non reconnu pour le fichier « ${filename} » (extensions supportées : .ass/.ssa, .srt, .vtt, .xml, .ttml/.ttml2).`,
+      `Format non reconnu pour le fichier « ${filename} » (extensions supportées : .ass/.ssa, .srt, .vtt, .xml, .ttml/.ttml2/.dfxp).`,
     );
   }
   switch (format) {

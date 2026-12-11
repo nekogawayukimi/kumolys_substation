@@ -17,6 +17,7 @@ import { AppCache } from './cache';
 import { MediaEngine, type FfmpegTools } from './media';
 import { PrefsStore } from './prefs';
 import { localPath, MediaTokens, registerToolsIpc, type Caller } from './ipc';
+import { registerTracksIpc } from './tracksIpc';
 import { registerOcrIpc, sleepComputer } from './ocrIpc';
 import { OcrService } from '../ocr/service';
 import { WhisperEngine, type Acceleration, type GpuHint } from './whisper';
@@ -175,6 +176,25 @@ export async function setupTools(opts: {
         if (opts.caller(e)) fn(e, ...args);
       }),
     localPath,
+  });
+  registerTracksIpc({
+    media,
+    ffmpeg: () => ffmpeg()?.ffmpeg ?? null,
+    localPath,
+    chooseFolder: async (e, near) => {
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const options: Electron.OpenDialogOptions = {
+        title: tr('Choisir le dossier de destination'),
+        properties: ['openDirectory', 'createDirectory'],
+        ...(near ? { defaultPath: near } : {}),
+      };
+      const res = win
+        ? await dialog.showOpenDialog(win, options)
+        : await dialog.showOpenDialog(options);
+      return res.canceled ? null : (res.filePaths[0] ?? null);
+    },
+    showFolder: (dir) => void shell.openPath(dir),
+    handle: api.handle,
   });
   // Restes d'une préparation interrompue, limite du cache.
   void cache.prune([], media.writing).catch(() => undefined);
