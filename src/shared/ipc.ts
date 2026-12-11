@@ -196,6 +196,8 @@ export interface UpdateInfo {
 }
 
 export interface DesktopBridge extends ToolsBridge, FontsBridge, ScriptsBridge {
+  /** Android : pas de fenêtre de préférences (réglages gérés dans l'éditeur). */
+  noPreferencesWindow?: true;
   info(): Promise<AppInfo>;
   /** Vidéo (ou audio) `relative` au sous-titre ouvert sous ce jeton (section projet .ass). */
   projectOpenBeside(token: string, relative: string): Promise<BesideMedia>;

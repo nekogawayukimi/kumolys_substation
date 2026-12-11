@@ -24,10 +24,20 @@ export interface RunEnv {
   fonts: MeasureFont[];
   /** Fichiers voisins du script, pour `include` (nom → source). */
   files: Record<string, string>;
+  /** Langue de l'interface et édition (voir `aegisub.kumolys`). */
+  language?: string;
+  edition?: string;
 }
 
 export type ToWorker =
-  | { type: 'inspect'; wasmUri?: string; source: string; fileName: string }
+  | {
+      type: 'inspect';
+      wasmUri?: string;
+      source: string;
+      fileName: string;
+      language?: string;
+      edition?: string;
+    }
   | {
       type: 'run';
       wasmUri?: string;
@@ -49,6 +59,7 @@ export type FromWorker =
       filters: FilterInfo[];
     }
   | { type: 'log'; level: number; text: string }
+  | { type: 'notice'; text: string }
   | { type: 'progress'; percent?: number; task?: string; title?: string }
   | { type: 'dialog'; id: number; request: DialogRequest }
   | { type: 'not-applicable' }
