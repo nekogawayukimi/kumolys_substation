@@ -19,6 +19,7 @@ export const hu: Record<StringKey, string> = {
   'menu.file.home': 'Substation kezdőlap',
   'menu.file.save': 'Mentés',
   'menu.file.importSubtitles': 'Meglévő felirat importálása',
+  'menu.file.subtitleTracks': 'Videó feliratsávjai…',
   'menu.file.renameProject': 'Projekt átnevezése',
   'menu.file.export': 'Exportálás',
   'menu.file.scriptInfo': 'Szkriptfejléc (Script Info)',
@@ -48,6 +49,7 @@ export const hu: Record<StringKey, string> = {
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
   'menu.video.close': 'Videó/Audió bezárása',
+  'menu.video.subtitleTracks': 'A megnyitott videó feliratsávjai…',
   'menu.video.exportKeyframes': 'Kulcskockák exportálása',
   'menu.video.importKeyframes': 'Kulcskocka-fájl importálása',
   'menu.tools.label': 'Eszköztár',
@@ -1301,6 +1303,7 @@ export const hu: Record<StringKey, string> = {
   'menu.tools.section.media': 'Videó, hang és fordítás',
   'menu.tools.section.admin': 'Adminisztráció',
   'layout.panel.grammar': 'Nyelvi ellenőrző',
+  'layout.panel.pgs': 'Eredeti kép (PGS)',
   'shortcuts.action.substation/grammar/next':
     'Ellenőrző: panel megjelenítése, majd a következő találat',
   'grammar.kind.spelling': 'Helyesírás',
@@ -1392,6 +1395,7 @@ export const hu: Record<StringKey, string> = {
   'grammar.undoHint':
     'Minden javítás a közös szerkesztésen keresztül történik, és Ctrl+Z-vel visszavonható.',
   'grammar.unknownWord': 'A szó nincs a szótárban.',
+  'grid.ocrUncertain': 'Bizonytalan felismerés (OCR): ellenőrizze',
   'menu.tools.section.scripts': 'Scripts',
   'menu.tools.scripts.none': 'No scripts installed',
   'menu.tools.scripts.repeat': 'Repeat last script',
@@ -1416,8 +1420,10 @@ export const hu: Record<StringKey, string> = {
   'scripts.dialog.ok': 'OK',
   'scripts.dialog.cancel': 'Cancel',
   'scripts.settings.title': 'Scripts',
-  'scripts.settings.introAccount': 'Lua scripts, Automation 4 format. They are linked to your account and follow you on all your devices. They run in an isolated space, with no network or file access.',
-  'scripts.settings.introDevice': 'Lua scripts, Automation 4 format, stored on this computer. They run in an isolated space, with no network access.',
+  'scripts.settings.introAccount':
+    'Lua scripts, Automation 4 format. They are linked to your account and follow you on all your devices. They run in an isolated space, with no network or file access.',
+  'scripts.settings.introDevice':
+    'Lua scripts, Automation 4 format, stored on this computer. They run in an isolated space, with no network access.',
   'scripts.settings.tabInstalled': 'Installed',
   'scripts.settings.tabCatalog': 'Catalog',
   'scripts.settings.tabJournal': 'Log',

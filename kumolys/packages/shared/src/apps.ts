@@ -248,7 +248,7 @@ export const BUILTIN_APPS: readonly AppManifest[] = [
     adminOnly: false,
     multiWindow: true,
     defaultSize: { width: 1100, height: 700 },
-    fileExtensions: ['ass', 'ssa', 'srt', 'vtt', 'xml', 'ttml'],
+    fileExtensions: ['ass', 'ssa', 'srt', 'vtt', 'xml', 'ttml', 'ttml2', 'dfxp'],
     menus: [],
     description: 'Solution collaborative d’édition de sous-titres',
   },

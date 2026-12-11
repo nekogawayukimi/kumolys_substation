@@ -43,6 +43,7 @@ export const nl: Record<StringKey, string> = {
   'menu.file.home': 'Substation-startpagina',
   'menu.file.save': 'Opslaan',
   'menu.file.importSubtitles': 'Bestaande ondertitels importeren',
+  'menu.file.subtitleTracks': 'Ondertitelsporen van een video…',
   'menu.file.renameProject': 'Project hernoemen',
   'menu.file.export': 'Exporteren',
   'menu.file.scriptInfo': 'Scriptkop (Script Info)',
@@ -75,6 +76,7 @@ export const nl: Record<StringKey, string> = {
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
   'menu.video.close': 'Video/Audio sluiten',
+  'menu.video.subtitleTracks': 'Ondertitelsporen van de geopende video…',
   'menu.video.exportKeyframes': 'Keyframes exporteren',
   'menu.video.importKeyframes': 'Keyframe-bestand importeren',
 
@@ -1397,6 +1399,7 @@ export const nl: Record<StringKey, string> = {
   'menu.tools.section.media': 'Video, spraak en vertaling',
   'menu.tools.section.admin': 'Beheer',
   'layout.panel.grammar': 'Corrector',
+  'layout.panel.pgs': 'Oorspronkelijke afbeelding (PGS)',
   'shortcuts.action.substation/grammar/next': 'Corrector: paneel tonen, daarna volgende melding',
   'grammar.kind.spelling': 'Spelling',
   'grammar.kind.grammar': 'Grammatica',
@@ -1489,6 +1492,7 @@ export const nl: Record<StringKey, string> = {
   'grammar.undoHint':
     'Elke correctie loopt via het samen bewerken en kan ongedaan worden gemaakt met Ctrl+Z.',
   'grammar.unknownWord': 'Woord staat niet in het woordenboek.',
+  'grid.ocrUncertain': 'Onzekere herkenning (OCR): controleren',
   'menu.tools.section.scripts': 'Scripts',
   'menu.tools.scripts.none': 'No scripts installed',
   'menu.tools.scripts.repeat': 'Repeat last script',
@@ -1513,8 +1517,10 @@ export const nl: Record<StringKey, string> = {
   'scripts.dialog.ok': 'OK',
   'scripts.dialog.cancel': 'Cancel',
   'scripts.settings.title': 'Scripts',
-  'scripts.settings.introAccount': 'Lua scripts, Automation 4 format. They are linked to your account and follow you on all your devices. They run in an isolated space, with no network or file access.',
-  'scripts.settings.introDevice': 'Lua scripts, Automation 4 format, stored on this computer. They run in an isolated space, with no network access.',
+  'scripts.settings.introAccount':
+    'Lua scripts, Automation 4 format. They are linked to your account and follow you on all your devices. They run in an isolated space, with no network or file access.',
+  'scripts.settings.introDevice':
+    'Lua scripts, Automation 4 format, stored on this computer. They run in an isolated space, with no network access.',
   'scripts.settings.tabInstalled': 'Installed',
   'scripts.settings.tabCatalog': 'Catalog',
   'scripts.settings.tabJournal': 'Log',

@@ -21,9 +21,11 @@ export function detectFormatFromFilename(filename: string): SubtitleFormat | nul
       return 'xml';
     case 'ttml':
     case 'ttml2':
+    case 'dfxp':
       return 'ttml2';
     default:
       return null;
   }
 }
 export * from './assProject.js';
+export * from './pgs.js';

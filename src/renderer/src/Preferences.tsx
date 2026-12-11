@@ -17,6 +17,7 @@ import { accelerationLabel, encoderLabel, ocrAccelerationLabel } from './host';
 import { UpdatesPanel } from './Updates';
 import { SUBLIME } from '../../shared/edition';
 import { GeneralPanel } from './GeneralPanel';
+import { loadPgsOptions, savePgsOptions } from '@kumolys-web/apps/substation/tracks/pgsImport';
 import { useUiStore, type ProjectSaveChoice } from '@kumolys-web/apps/substation/ui/state/uiStore';
 
 /**
@@ -844,6 +845,25 @@ const OCR_GROUPS: { id: OcrModelInfo['group']; label: string; langs: string }[] 
 ];
 
 /** Préférences › OCR des sous-titres (maquettes « OCR », écran 7). */
+/** « Lancer l'OCR tout de suite » de la fenêtre PGS de l'éditeur (même réglage). */
+function PgsAutoOcr() {
+  const { t } = useT();
+  const [auto, setAuto] = useState(() => loadPgsOptions().autoOcr);
+  return (
+    <label className="dk-check">
+      <input
+        type="checkbox"
+        checked={auto}
+        onChange={() => {
+          savePgsOptions({ ...loadPgsOptions(), autoOcr: !auto });
+          setAuto(!auto);
+        }}
+      />
+      {t('Lancer l’OCR tout de suite à chaque ouverture d’un PGS (sans cette fenêtre)')}
+    </label>
+  );
+}
+
 function OcrSection() {
   const { t, locale } = useT();
   const [status] = useTool(bridge.ocrStatus);
@@ -931,6 +951,8 @@ function OcrSection() {
           'DirectML sous Windows (toute carte graphique), Core ML sur Mac, processeur sous Linux.',
         )}
       </p>
+      <h2>{t('Sous-titres en images (PGS)')}</h2>
+      <PgsAutoOcr />
       <h2>{t('Modèles')}</h2>
       <table className="dk-table">
         <thead>

@@ -22,6 +22,7 @@ const TEXT_SUBTITLES = new Set([
   'ass',
   'ssa',
   'webvtt',
+  'ttml',
   'mov_text',
   'text',
   'microdvd',
@@ -90,6 +91,16 @@ function language(tags: Map<string, string>): string | undefined {
   return l && l !== 'und' ? l.slice(0, 16) : undefined;
 }
 
+/** Statistiques de mkvmerge (« NUMBER_OF_FRAMES » ou « NUMBER_OF_FRAMES-eng »). */
+function countOf(tags: Map<string, string>): number | undefined {
+  for (const [k, v] of tags)
+    if (k === 'number_of_frames' || k.startsWith('number_of_frames-')) {
+      const n = Number(v);
+      if (Number.isInteger(n) && n > 0) return n;
+    }
+  return undefined;
+}
+
 const FONT_EXT = /\.(ttf|otf|ttc|woff2?)$/i;
 
 /** Lit la sortie JSON de ffprobe (fonction pure, testée). */
@@ -156,6 +167,7 @@ export function parseProbe(
         codec,
         bitmap: BITMAP_SUBTITLES.has(codec),
         forced: d.forced === 1,
+        ...(countOf(tags) ? { count: countOf(tags) } : {}),
       });
     } else if (s.codec_type === 'attachment') {
       const name = tags.get('filename') ?? '';

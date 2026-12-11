@@ -264,6 +264,26 @@ export function registerOcrIpc(deps: OcrIpcDeps): void {
     }),
   );
 
+  deps.handle(TOOLS_IPC.ocrImages, (_c, e, id, raw) =>
+    deps.job(e, id, async (progress, signal) => {
+      const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+      if (typeof o.lang !== 'string' || !(o.lang in OCR_LANGUAGES))
+        throw new Error('Langue inconnue.');
+      const accel = ['auto', 'dml', 'coreml', 'cpu'].includes(String(o.acceleration))
+        ? (o.acceleration as OcrAcceleration)
+        : 'auto';
+      const list = Array.isArray(o.images) ? o.images.slice(0, 64) : [];
+      const images = list.map((raw) => {
+        const img = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+        const width = Math.round(num(img.width, 1, 8192, 1));
+        const height = Math.round(num(img.height, 1, 8192, 1));
+        if (!(img.rgba instanceof Uint8Array) || img.rgba.length !== width * height * 4)
+          throw new Error('Image invalide.');
+        return { width, height, rgba: img.rgba };
+      });
+      return deps.service.recognizeImages(o.lang, accel, images, progress, signal);
+    }),
+  );
   deps.handle(TOOLS_IPC.ocrDownload, (_c, e, id, model) =>
     deps.job(e, id, async (progress, signal) => {
       if (typeof model !== 'string') throw new Error('Modèle invalide.');

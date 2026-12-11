@@ -45,9 +45,12 @@ L'accueil affiche vos **fichiers récents** et les **modèles de projet** :
 | Sourds et malentendants     | Une couleur par locuteur                                           |
 
 - **Nouveau projet** (Ctrl+N) part du projet vide ; cliquez sur un modèle pour partir de lui.
-- **Ouvrir…** (Ctrl+O) ouvre un fichier `.ass`, `.ssa`, `.srt`, `.vtt` ou `.ttml`. Vous pouvez
-  aussi déposer un fichier sur la fenêtre, ou double-cliquer dessus dans votre gestionnaire de
-  fichiers.
+- **Ouvrir…** (Ctrl+O) ouvre un fichier `.ass`, `.ssa`, `.srt`, `.vtt`, `.ttml` ou `.dfxp`. Vous
+  pouvez aussi déposer un fichier sur la fenêtre, ou double-cliquer dessus dans votre gestionnaire
+  de fichiers.
+- **Ouvrir…** accepte aussi une vidéo (`.mkv`, `.mp4`, `.m2ts`, `.ts`) ou un fichier `.sup` :
+  la fenêtre **Pistes de sous-titres** liste les pistes de la vidéo, en ouvre une ou en extrait
+  plusieurs dans le dossier de votre choix. Les pistes PGS (images) peuvent être lues par OCR.
 - **Dossiers récents**, dans la barre latérale, liste les dossiers des derniers fichiers ouverts.
 
 Pour ajouter une vidéo, utilisez _Vidéo/Audio › Import vidéo locale_. Dans un fichier

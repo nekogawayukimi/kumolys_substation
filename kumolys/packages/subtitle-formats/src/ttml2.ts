@@ -3,9 +3,10 @@
 // Voir docs/CAHIER_DES_CHARGES.md §8 (phase 4) et §9.
 //
 // Limitations connues (v1) :
-// - Timecodes "clock-time" uniquement (hh:mm:ss.mmm), en import comme en
-//   export — le format ticks/frames de TTML2 n'est pas pris en charge à
-//   l'import (lignes ignorées si begin/end absents ou non reconnus).
+// - Import : TTML1/DFXP et TTML2, éléments avec ou sans préfixe (`<tt:p>`),
+//   temps « clock-time » (hh:mm:ss, hh:mm:ss.f, hh:mm:ss:ff) et « offset-time »
+//   (12.5s, 450ms, 1.2m, 0.5h, 25f, 45000000t avec ttp:tickRate), `end` ou `dur`,
+//   décalage `begin` d'un <body>/<div> parent. Export : clock-time hh:mm:ss.mmm.
 // - Pas de <region> nommées : l'alignement (textAlign/displayAlign, dérivé
 //   de \an façon ASS) est porté en attribut tts: directement sur chaque
 //   <style>, ce qui reste valide TTML2 (les attributs de style peuvent être
@@ -21,35 +22,115 @@ import type {
   SubtitleProject,
   SubtitleStyle,
 } from '@kumolys/subtitle-core';
-import {
-  exportHeaderComment,
-  formatVttTime,
-  generateId,
-  parseVttTime,
-} from '@kumolys/subtitle-core';
+import { exportHeaderComment, formatVttTime, generateId } from '@kumolys/subtitle-core';
 
 type ParsedTtml2 = Pick<SubtitleProject, 'scriptInfo' | 'styles' | 'lines'>;
 
+/** Préfixe d'espace de noms facultatif (`<tt:p>` dans certains DFXP). */
+const NS = '(?:[\\w.-]+:)?';
+
 function getSection(xml: string, tag: string): string | null {
-  const match = xml.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+  const match = xml.match(
+    new RegExp(`<${NS}${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${NS}${tag}\\s*>`, 'i'),
+  );
   return match ? match[1] : null;
 }
 
 function getElements(xml: string, tag: string): Array<{ attrs: string; inner: string }> {
-  const regex = new RegExp(`<${tag}([^>]*)>([\\s\\S]*?)<\\/${tag}>`, 'gi');
+  const regex = new RegExp(
+    `<${NS}${tag}((?:\\s[^>]*)?)(?<!\\/)>([\\s\\S]*?)<\\/${NS}${tag}\\s*>`,
+    'gi',
+  );
   return Array.from(xml.matchAll(regex)).map((m) => ({ attrs: m[1], inner: m[2] }));
 }
 
 /** Comme getElements, mais pour les éléments auto-fermants (ex. `<style .../>`), sans contenu. */
 function getSelfClosingElements(xml: string, tag: string): Array<{ attrs: string }> {
-  const regex = new RegExp(`<${tag}([^>]*)\\/>`, 'gi');
+  const regex = new RegExp(`<${NS}${tag}((?:\\s[^>]*)?)\\/>`, 'gi');
   return Array.from(xml.matchAll(regex)).map((m) => ({ attrs: m[1] }));
 }
 
 function getAttr(attrString: string | null | undefined, name: string): string | undefined {
   if (!attrString) return undefined;
-  const match = attrString.match(new RegExp(`(?:^|[\\s:])${name}="([^"]*)"`, 'i'));
-  return match ? match[1] : undefined;
+  const match = attrString.match(
+    new RegExp(`(?:^|[\\s:])${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'),
+  );
+  return match ? (match[1] ?? match[2]) : undefined;
+}
+
+function decodeXml(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (all, code: string) => {
+    const c = code.toLowerCase();
+    if (c.startsWith('#x')) return String.fromCodePoint(parseInt(c.slice(2), 16));
+    if (c.startsWith('#')) return String.fromCodePoint(parseInt(c.slice(1), 10));
+    return (
+      (
+        { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' } as Record<
+          string,
+          string
+        >
+      )[c] ?? all
+    );
+  });
+}
+
+/** Paramètres de temps du document (attributs ttp: de l'élément racine <tt>). */
+interface TimeBase {
+  frameRate: number;
+  subFrameRate: number;
+  tickRate: number;
+}
+
+function timeBaseOf(content: string): TimeBase {
+  const root = content.match(new RegExp(`<${NS}tt(\\s[^>]*)?>`, 'i'))?.[1] ?? '';
+  const num = (name: string): number | undefined => {
+    const v = Number(getAttr(root, name));
+    return Number.isFinite(v) && v > 0 ? v : undefined;
+  };
+  const [num1 = 0, den = 0] = (getAttr(root, 'frameRateMultiplier') ?? '')
+    .trim()
+    .split(/\s+/)
+    .map(Number);
+  const baseRate = num('frameRate');
+  const frameRate = (baseRate ?? 30) * (num1 > 0 && den > 0 ? num1 / den : 1);
+  const subFrameRate = num('subFrameRate') ?? 1;
+  const tickRate = num('tickRate') ?? (baseRate ? frameRate * subFrameRate : 1);
+  return { frameRate, subFrameRate, tickRate };
+}
+
+/**
+ * Lit un temps TTML (TTML1/DFXP et TTML2) en millisecondes : « clock-time » (hh:mm:ss,
+ * hh:mm:ss.fraction, hh:mm:ss:images[.sous-images]) ou « offset-time » (nombre suivi de h, m,
+ * s, ms, f ou t). `null` si la valeur n'est pas reconnue.
+ */
+export function parseTtmlTime(value: string, base: TimeBase): number | null {
+  const v = value.trim();
+  const clock = v.match(/^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)(?::(\d+)(?:\.(\d+))?)?$/);
+  if (clock) {
+    const [, h, m, s, frames, sub] = clock;
+    let seconds = Number(h) * 3600 + Number(m) * 60 + Number(s);
+    if (frames !== undefined) {
+      seconds += (Number(frames) + (sub ? Number(sub) / base.subFrameRate : 0)) / base.frameRate;
+    }
+    return Math.round(seconds * 1000);
+  }
+  const offset = v.match(/^(\d+(?:\.\d+)?)(h|ms|m|s|f|t)$/);
+  if (!offset) return null;
+  const n = Number(offset[1]);
+  const unit = offset[2];
+  const seconds =
+    unit === 'h'
+      ? n * 3600
+      : unit === 'm'
+        ? n * 60
+        : unit === 's'
+          ? n
+          : unit === 'ms'
+            ? n / 1000
+            : unit === 'f'
+              ? n / base.frameRate
+              : n / base.tickRate;
+  return Math.round(seconds * 1000);
 }
 
 function escapeXml(value: string): string {
@@ -138,6 +219,9 @@ function rgbaToAssColor(css: string | undefined): string {
 
 function assTextToTtmlSpan(assText: string): string {
   return assText
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/\\N|\\n/g, '<br/>')
     .replace(/\{\\i1\}/g, '<span tts:fontStyle="italic">')
     .replace(/\{\\i0\}/g, '</span>')
@@ -158,15 +242,16 @@ function ttmlSpanToAssText(inner: string): string {
   const closeStack: string[] = [];
   let result = '';
   let lastIndex = 0;
-  const tokenRegex = /<br\s*\/?>|<span([^>]*)>|<\/span>/gi;
+  const tokenRegex =
+    /<(?:[\w.-]+:)?br\s*\/?>|<(?:[\w.-]+:)?span(\s[^>]*)?>|<\/(?:[\w.-]+:)?span\s*>/gi;
   let match: RegExpExecArray | null;
   while ((match = tokenRegex.exec(inner)) !== null) {
     result += inner.slice(lastIndex, match.index);
     lastIndex = tokenRegex.lastIndex;
     const token = match[0];
-    if (/^<br/i.test(token)) {
+    if (/^<(?:[\w.-]+:)?br/i.test(token)) {
       result += '\\N';
-    } else if (/^<span/i.test(token)) {
+    } else if (/^<(?:[\w.-]+:)?span/i.test(token)) {
       const attrs = match[1] || '';
       if (/fontStyle="italic"/i.test(attrs)) {
         result += '{\\i1}';
@@ -188,7 +273,13 @@ function ttmlSpanToAssText(inner: string): string {
     }
   }
   result += inner.slice(lastIndex);
-  return result.trim();
+  // Balises inconnues retirées, blancs XML ramenés à une espace, entités décodées.
+  return decodeXml(
+    result
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s*\\N\s*/g, '\\N')
+      .replace(/\s+/g, ' '),
+  ).trim();
 }
 
 // --- Import -------------------------------------------------------------
@@ -273,21 +364,35 @@ export function parseTtml2(content: string): ParsedTtml2 {
     });
   }
 
-  const bodySection = getSection(content, 'body') || content;
+  const timeBase = timeBaseOf(content);
+  const timeOf = (attrs: string, name: string): number | null => {
+    const raw = getAttr(attrs, name);
+    return raw === undefined ? null : parseTtmlTime(raw, timeBase);
+  };
+  const bodyMatch = content.match(
+    new RegExp(`<${NS}body((?:\\s[^>]*)?)>([\\s\\S]*?)<\\/${NS}body\\s*>`, 'i'),
+  );
+  const bodySection = bodyMatch ? bodyMatch[2] : content;
+  const bodyOffset = (bodyMatch && timeOf(bodyMatch[1], 'begin')) || 0;
+  // Les temps d'un <p> sont relatifs au début de son <div> parent (conteneur « par »).
+  const divs = getElements(bodySection, 'div');
+  const blocks = (divs.length ? divs : [{ attrs: '', inner: bodySection }]).map((d) => ({
+    inner: d.inner,
+    offset: bodyOffset + (timeOf(d.attrs, 'begin') ?? 0),
+  }));
   const lines: SubtitleLine[] = [];
-  getElements(bodySection, 'p').forEach(({ attrs, inner }, i) => {
-    const beginRaw = getAttr(attrs, 'begin');
-    const endRaw = getAttr(attrs, 'end');
-    if (!beginRaw || !endRaw) return; // formats ticks/frames ou "dur" seule : non gérés en v1
-    let startMs: number;
-    let endMs: number;
-    try {
-      startMs = parseVttTime(beginRaw);
-      endMs = parseVttTime(endRaw);
-    } catch {
-      return; // timecode non reconnu (ticks/frames) : ligne ignorée en v1
-    }
-    const styleId = getAttr(attrs, 'style') || styles[0].id;
+  const paragraphs = blocks.flatMap((b) =>
+    getElements(b.inner, 'p').map((p) => ({ ...p, offset: b.offset })),
+  );
+  paragraphs.forEach(({ attrs, inner, offset }, i) => {
+    const begin = timeOf(attrs, 'begin');
+    if (begin === null) return; // sans début reconnu : ligne ignorée
+    const end = timeOf(attrs, 'end');
+    const dur = timeOf(attrs, 'dur');
+    const startMs = offset + begin;
+    const endMs = end !== null ? offset + end : dur !== null ? startMs + dur : null;
+    if (endMs === null || endMs < startMs) return;
+    const styleId = getAttr(attrs, 'style')?.trim().split(/\s+/)[0] || styles[0].id;
     lines.push({
       id: generateId(),
       index: i + 1,

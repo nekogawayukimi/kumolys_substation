@@ -10,7 +10,16 @@ import type { PreferencesSection, ToolsBridge } from './tools';
  */
 
 /** Formats ouverts par l'app (cahier des charges, « Formats de sous-titres »). */
-export const SUBTITLE_EXTENSIONS = ['ass', 'ssa', 'srt', 'vtt', 'ttml', 'ttml2', 'xml'] as const;
+export const SUBTITLE_EXTENSIONS = [
+  'ass',
+  'ssa',
+  'srt',
+  'vtt',
+  'ttml',
+  'ttml2',
+  'dfxp',
+  'xml',
+] as const;
 
 export interface OpenedFile {
   /** Jeton du fichier choisi, valable jusqu'à la fermeture de l'app. */
@@ -21,6 +30,11 @@ export interface OpenedFile {
   encoding: 'utf-8' | 'utf-8-bom' | 'utf-16le' | 'utf-16be';
   /** Rouvert depuis une copie de secours : modifications pas encore enregistrées. */
   recovered?: boolean;
+  /**
+   * Vidéo ou .sup choisi avec « Ouvrir… » : la fenêtre montre un nouveau sous-titre vide et
+   * l'éditeur ouvre les pistes de la vidéo (ou lit le PGS). `id` : fichier partagé (hostFiles).
+   */
+  trackSource?: { id: string; name: string };
 }
 
 export interface SavedFile {
@@ -194,6 +208,8 @@ export interface DesktopBridge extends ToolsBridge, FontsBridge, ScriptsBridge {
   openFile(newWindow: boolean): Promise<OpenedFile | null>;
   /** Nouveau fichier d'après un modèle, dans une nouvelle fenêtre. */
   newWindow(templateId: string): void;
+  /** Sous-titre fabriqué par l'éditeur (piste d'une vidéo), dans une nouvelle fenêtre. */
+  openDocument(name: string, text: string): void;
   /** Ouvre un fichier passé à l'app (double-clic, glisser sur l'icône). */
   takePendingFile(): Promise<OpenedFile | null>;
   saveFile(token: string, text: string): Promise<void>;
@@ -291,6 +307,7 @@ export const IPC = {
   language: 'language:get',
   languageChanged: 'language:changed',
   newWindow: 'window:new',
+  openDocument: 'window:open-document',
   backup: 'file:backup',
   updates: 'updates:get',
   updateChanged: 'updates:changed',

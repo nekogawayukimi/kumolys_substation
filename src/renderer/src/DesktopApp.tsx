@@ -8,6 +8,8 @@ import { EditorPage } from '@kumolys-web/apps/substation/ui/routes/EditorPage';
 import { useUiStore } from '@kumolys-web/apps/substation/ui/state/uiStore';
 import { setKumolysUser } from '@kumolys-web/apps/substation/ui/state/authStore';
 import { templateById } from '@kumolys-web/apps/substation/templates';
+import { OPEN_TRACK_SOURCE_EVENT } from '@kumolys-web/apps/substation/tracks/TracksHost';
+import { HOST_FILE_TYPE } from '../../shared/ipc';
 import type { AppInfo, MenuCommand, OpenedFile } from '../../shared/ipc';
 import { errorText, HomeScreen, licenceUsable, LoginScreen, useConnection } from './Connection';
 import { LocalDocument, localAccount } from './localSession';
@@ -51,6 +53,19 @@ export function DesktopApp() {
   const usable = licenceUsable(licence);
   const fileRef = useRef(file);
   fileRef.current = file;
+  /** Vidéo ou .sup à ouvrir dans l'éditeur une fois affiché. */
+  const pendingTrack = useRef<OpenedFile['trackSource'] | null>(null);
+  useEffect(() => {
+    const track = pendingTrack.current;
+    if (!file || !track) return;
+    pendingTrack.current = null;
+    const source = {
+      kind: 'file' as const,
+      file: new File([], track.name, { type: HOST_FILE_TYPE + track.id }),
+      name: track.name,
+    };
+    document.dispatchEvent(new CustomEvent(OPEN_TRACK_SOURCE_EVENT, { detail: source }));
+  }, [file]);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   useEffect(() => {
     void bridge.info().then(setAppInfo);
@@ -68,7 +83,13 @@ export function DesktopApp() {
   // s'ouvrent dans de nouvelles fenêtres (cahier des charges, « Fenêtres et fichiers »).
   const show = useCallback((opened: OpenedFile) => {
     try {
-      const doc = new LocalDocument(opened.name, opened.text, authorRef.current, nextId++);
+      const track = opened.trackSource;
+      // Vidéo ou .sup : nouveau sous-titre vide, puis les pistes (ou le PGS) dans l'éditeur.
+      const text = track
+        ? templateById('ass').build(opened.name.replace(/\.[^.]+$/, ''))
+        : opened.text;
+      pendingTrack.current = track ?? null;
+      const doc = new LocalDocument(opened.name, text, authorRef.current, nextId++);
       if (opened.recovered) {
         doc.revision++;
         doc.setDirty(true);

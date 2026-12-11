@@ -28,6 +28,8 @@ import { applyLayout, resetLayout, togglePanel } from '../../layout/EditorLayout
 import { keyLabels } from '../ShortcutsModal/ShortcutsModal';
 import { displayCombo } from '../../shortcuts/keys';
 import { PANEL_IDS, PRESET_IDS } from '../../layout/presets';
+import { OPEN_TRACKS_EVENT } from '../../../tracks/TracksHost';
+import { usePgsStore } from '../../../tracks/pgsImport';
 import { menuCommands, useScriptsStore } from '../../state/scriptsStore';
 import { SUBLIME } from '../../../edition';
 
@@ -144,7 +146,7 @@ interface Props {
   serverFeatures?: boolean;
 }
 
-const IMPORT_ACCEPT = '.ass,.ssa,.srt,.vtt,.xml,.ttml,.ttml2';
+const IMPORT_ACCEPT = '.ass,.ssa,.srt,.vtt,.xml,.ttml,.ttml2,.dfxp';
 const LOCAL_VIDEO_ACCEPT = 'video/*';
 const LOCAL_AUDIO_ACCEPT = 'audio/*';
 // Fichier de keyframes façon Aegisub (§5.5/§10, Ajouté 15/09/2026) — voir lib/keyframesFile.ts.
@@ -299,6 +301,7 @@ export function AppHeader({
   const savedLayouts = useUiStore((s) => s.savedLayouts);
   const panelsLocked = useUiStore((s) => s.panelsLocked);
   const visiblePanels = useUiStore((s) => s.visiblePanels);
+  const pgsOpen = usePgsStore((s) => s.session !== null);
   const { user } = useAuthStore();
   const env = useSubstationEnv();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -537,6 +540,10 @@ export function AppHeader({
         : []),
       { label: t('menu.file.save'), onSelect: () => onSave?.(), disabled: !onSave },
       { label: t('menu.file.importSubtitles'), onSelect: triggerImport, disabled: !onImportFile },
+      {
+        label: t('menu.file.subtitleTracks'),
+        onSelect: () => document.dispatchEvent(new CustomEvent(OPEN_TRACKS_EVENT)),
+      },
       ...(substationHost().ocr
         ? [
             {
@@ -708,10 +715,13 @@ export function AppHeader({
   };
   const panelsSubmenu: MenuSubmenuDef = {
     label: t('menu.view.panels'),
-    submenu: PANEL_IDS.map((id) => ({
-      label: `${check(visiblePanels.includes(id))}${t(`layout.panel.${id}`)}`,
-      onSelect: () => togglePanel(id),
-    })),
+    // « Image d'origine (PGS) » : seulement pour un sous-titre lu depuis un PGS.
+    submenu: PANEL_IDS.filter((id) => id !== 'pgs' || pgsOpen || visiblePanels.includes(id)).map(
+      (id) => ({
+        label: `${check(visiblePanels.includes(id))}${t(`layout.panel.${id}`)}`,
+        onSelect: () => togglePanel(id),
+      }),
+    ),
   };
 
   const viewMenu: MenuDef = {
@@ -806,6 +816,12 @@ export function AppHeader({
             },
           ]),
       { label: t('menu.video.close'), onSelect: closeVideo, disabled: !hasAnyVideoSource },
+      {
+        label: t('menu.video.subtitleTracks'),
+        onSelect: () =>
+          document.dispatchEvent(new CustomEvent(OPEN_TRACKS_EVENT, { detail: { current: true } })),
+        disabled: !hasLocalVideo && !project?.videoUrl,
+      },
       // Export/import de fichier de keyframes (§5.5/§10, Ajouté 15/09/2026, sur demande) —
       // DISTINCT de la détection automatique déjà existante (purement interne/indicative,
       // apps/server/src/routes/keyframes.ts et apps/web/src/lib/localKeyframes.ts) : ici, on

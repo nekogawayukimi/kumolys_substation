@@ -14,5 +14,17 @@ export interface WorkerEnv {
 
 export type WorkerMessage =
   | { type: 'progress'; progress: OcrProgress }
+  | { type: 'images'; id: number; texts: { text: string; confidence: number }[] }
+  | { type: 'images-error'; id: number; message: string }
   | { type: 'result'; result: JobResult }
   | { type: 'error'; message: string; aborted: boolean };
+
+/** Lot d'images de sous-titres (PGS) à lire ; le fil de travail garde ses modèles ouverts. */
+export interface ImagesRequest {
+  type: 'images';
+  id: number;
+  modelsDir: string;
+  lang: string;
+  backend: Exclude<OcrAcceleration, 'auto'>;
+  images: { width: number; height: number; rgba: Uint8Array }[];
+}

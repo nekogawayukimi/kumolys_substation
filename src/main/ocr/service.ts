@@ -15,7 +15,7 @@ import type {
 } from '../../shared/ocr';
 import type { JobResult } from './job';
 import { ModelStore, requiredModels } from './models';
-import type { WorkerEnv, WorkerMessage } from './workerTypes';
+import type { ImagesRequest, WorkerEnv, WorkerMessage } from './workerTypes';
 
 export interface OcrServiceDeps {
   modelsDir: string;
@@ -87,6 +87,103 @@ export class OcrService {
     return this.store.remove(id);
   }
 
+  /** Fil de travail des images PGS, gardé quelques instants entre deux lots. */
+  private images: { worker: Worker; timer: NodeJS.Timeout | null; next: number } | null = null;
+
+  private imagesWorker(): { worker: Worker; next: number } {
+    if (this.images) {
+      if (this.images.timer) clearTimeout(this.images.timer);
+      this.images.timer = null;
+      return this.images;
+    }
+    const worker = new Worker(this.deps.workerFile);
+    const entry = { worker, timer: null as NodeJS.Timeout | null, next: 1 };
+    worker.on('error', () => {
+      if (this.images?.worker === worker) this.images = null;
+    });
+    worker.on('exit', () => {
+      if (this.images?.worker === worker) this.images = null;
+    });
+    this.images = entry;
+    return entry;
+  }
+
+  private releaseImagesWorker(): void {
+    const entry = this.images;
+    if (!entry) return;
+    entry.timer = setTimeout(() => {
+      if (this.images === entry) this.images = null;
+      void entry.worker.terminate();
+    }, 120_000);
+    entry.timer.unref();
+  }
+
+  /**
+   * Lit le texte d'images de sous-titres (PGS) : une entrée par image, lignes séparées par
+   * « \n ». Les modèles (détection et reconnaissance de la langue) sont téléchargés au besoin.
+   */
+  async recognizeImages(
+    lang: string,
+    acceleration: OcrAcceleration,
+    images: ImagesRequest['images'],
+    onProgress: (ratio: number) => void,
+    signal: AbortSignal,
+  ): Promise<{ text: string; confidence: number }[]> {
+    const ids = requiredModels(lang, false, false, false);
+    for (let i = 0; i < ids.length; i++)
+      await this.store.ensure(
+        ids[i]!,
+        (done, total) => onProgress((i + (total ? done / total : 0)) / ids.length),
+        signal,
+      );
+    signal.throwIfAborted();
+    const hw = await this.hardware();
+    const auto = hw.auto === 'auto' ? 'cpu' : hw.auto;
+    const backend = acceleration === 'auto' ? auto : acceleration;
+    const entry = this.imagesWorker();
+    const id = entry.next++;
+    const { worker } = entry;
+    return new Promise((resolve, reject) => {
+      const finish = () => {
+        worker.off('message', onMessage);
+        worker.off('exit', onExit);
+        signal.removeEventListener('abort', onAbort);
+      };
+      const onMessage = (m: WorkerMessage) => {
+        if (m.type === 'images' && m.id === id) {
+          finish();
+          this.releaseImagesWorker();
+          resolve(m.texts);
+        } else if (m.type === 'images-error' && m.id === id) {
+          finish();
+          this.releaseImagesWorker();
+          reject(new Error(m.message));
+        }
+      };
+      const onExit = () => {
+        finish();
+        reject(new Error(signal.aborted ? 'Arrêté.' : 'OCR interrompu.'));
+      };
+      // Arrêt : le fil de travail s'arrête (les modèles seront rouverts au prochain lot).
+      const onAbort = () => {
+        if (this.images?.worker === worker) this.images = null;
+        void worker.terminate();
+      };
+      worker.on('message', onMessage);
+      worker.on('exit', onExit);
+      signal.addEventListener('abort', onAbort, { once: true });
+      const request: ImagesRequest = {
+        type: 'images',
+        id,
+        modelsDir: this.store.dir,
+        lang,
+        backend,
+        images,
+      };
+      worker.postMessage(request);
+    });
+  }
+
   /** Lance un travail ; `input` : chemin local ou adresse servie par le relais local. */
   async run(
     spec: OcrJobSpec,
@@ -137,7 +234,7 @@ export class OcrService {
         else if (m.type === 'result') {
           done();
           resolve(m.result);
-        } else {
+        } else if (m.type === 'error') {
           done();
           reject(new Error(m.message));
         }

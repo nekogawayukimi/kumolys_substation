@@ -14,6 +14,7 @@ export const PANEL_IDS = [
   'history',
   'ass',
   'grammar',
+  'pgs',
 ] as const;
 export type PanelId = (typeof PANEL_IDS)[number];
 
@@ -37,6 +38,7 @@ export const PANEL_MIN: Record<PanelId, { width: number; height: number }> = {
   history: { width: 220, height: 100 },
   ass: { width: 300, height: 200 },
   grammar: { width: 320, height: 180 },
+  pgs: { width: 280, height: 160 },
 };
 
 type Title = (id: PanelId) => string;
@@ -169,6 +171,12 @@ export function reopenPanel(api: DockviewApi, id: PanelId, title: Title): void {
       ['waveform', 'within'],
       ['line', 'within'],
       ['grid', 'within'],
+    ],
+    // Image d'origine d'un PGS : en onglet avec la ligne en cours, pour comparer.
+    pgs: [
+      ['line', 'within'],
+      ['waveform', 'within'],
+      ['video', 'right'],
     ],
   };
   for (const [ref, direction] of neighbours[id]) {

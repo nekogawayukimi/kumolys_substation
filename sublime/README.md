@@ -39,7 +39,7 @@ your files never leave it, and the app works fully offline.
 
 ## Features
 
-- **ASS, SSA, SRT, WebVTT and TTML2**, plus export to XML (USF) and plain text.
+- **ASS, SSA, SRT, WebVTT, TTML2 and DFXP**, subtitle tracks of MKV/MP4/M2TS/TS videos (open, extract, PGS with OCR), plus export to XML (USF) and plain text.
 - **Video player with FFmpeg built in**: H.264, H.265, AV1, VP9, AC-3, DTS, Opus, AAC, PCM, MP4
   and MKV, frame-accurate stepping with the arrow keys, times in frames as soon as a video is
   loaded.

@@ -28,6 +28,7 @@ export const it: Record<StringKey, string> = {
   'menu.file.home': 'Home di Substation',
   'menu.file.save': 'Salva',
   'menu.file.importSubtitles': 'Importa sottotitoli esistenti',
+  'menu.file.subtitleTracks': 'Tracce di sottotitoli di un video…',
   'menu.file.renameProject': 'Rinomina il progetto',
   'menu.file.export': 'Esporta',
   'menu.file.scriptInfo': 'Intestazione dello script (Script Info)',
@@ -60,6 +61,7 @@ export const it: Record<StringKey, string> = {
   'kumolysMedia.pick': 'Import',
   'kumolysMedia.hint': 'Videos and audio · saved with the project for every co-editor',
   'menu.video.close': 'Chiudi video/audio',
+  'menu.video.subtitleTracks': 'Tracce di sottotitoli del video aperto…',
   'menu.video.exportKeyframes': 'Esporta i fotogrammi chiave',
   'menu.video.importKeyframes': 'Importa file di fotogrammi chiave',
 
@@ -1380,6 +1382,7 @@ export const it: Record<StringKey, string> = {
   'menu.tools.section.media': 'Video, voce e traduzione',
   'menu.tools.section.admin': 'Amministrazione',
   'layout.panel.grammar': 'Correttore',
+  'layout.panel.pgs': 'Immagine originale (PGS)',
   'shortcuts.action.substation/grammar/next':
     'Correttore: mostra il pannello, poi segnalazione successiva',
   'grammar.kind.spelling': 'Ortografia',
@@ -1470,6 +1473,7 @@ export const it: Record<StringKey, string> = {
     'Solo ortografia: il correttore completo non è disponibile su questo server (serve Java 17 o successivo).',
   'grammar.undoHint': 'Ogni correzione passa per la co-modifica e si annulla con Ctrl+Z.',
   'grammar.unknownWord': 'Parola non presente nel dizionario.',
+  'grid.ocrUncertain': 'Lettura incerta (OCR): da verificare',
   'menu.tools.section.scripts': 'Scripts',
   'menu.tools.scripts.none': 'No scripts installed',
   'menu.tools.scripts.repeat': 'Repeat last script',
@@ -1494,8 +1498,10 @@ export const it: Record<StringKey, string> = {
   'scripts.dialog.ok': 'OK',
   'scripts.dialog.cancel': 'Cancel',
   'scripts.settings.title': 'Scripts',
-  'scripts.settings.introAccount': 'Lua scripts, Automation 4 format. They are linked to your account and follow you on all your devices. They run in an isolated space, with no network or file access.',
-  'scripts.settings.introDevice': 'Lua scripts, Automation 4 format, stored on this computer. They run in an isolated space, with no network access.',
+  'scripts.settings.introAccount':
+    'Lua scripts, Automation 4 format. They are linked to your account and follow you on all your devices. They run in an isolated space, with no network or file access.',
+  'scripts.settings.introDevice':
+    'Lua scripts, Automation 4 format, stored on this computer. They run in an isolated space, with no network access.',
   'scripts.settings.tabInstalled': 'Installed',
   'scripts.settings.tabCatalog': 'Catalog',
   'scripts.settings.tabJournal': 'Log',

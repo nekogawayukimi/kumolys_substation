@@ -42,8 +42,11 @@ The start screen shows your **recent files** and the **project templates**:
 | Deaf and hard of hearing   | One colour per speaker                                        |
 
 - **New project** (Ctrl+N) starts from the blank project; click a template to start from it.
-- **Open…** (Ctrl+O) opens an `.ass`, `.ssa`, `.srt`, `.vtt` or `.ttml` file. You can also drop a
-  file on the window, or double-click it in your file manager.
+- **Open…** (Ctrl+O) opens an `.ass`, `.ssa`, `.srt`, `.vtt`, `.ttml` or `.dfxp` file. You can
+  also drop a file on the window, or double-click it in your file manager.
+- **Open…** also accepts a video (`.mkv`, `.mp4`, `.m2ts`, `.ts`) or a `.sup` file: the
+  **Subtitle tracks** window lists the video's tracks, opens one or extracts several to the folder
+  of your choice. PGS (image) tracks can be read with OCR.
 - **Recent folders** in the sidebar lists the folders of the files you opened recently.
 
 To add a video, use _Video/Audio › Import local video_. In an `.ass`

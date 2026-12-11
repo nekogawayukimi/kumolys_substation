@@ -58,6 +58,7 @@ export function subtitleMime(name: string): string {
       return 'text/vtt';
     case 'ttml':
     case 'ttml2':
+    case 'dfxp':
     case 'xml':
       return 'application/ttml+xml';
     default:

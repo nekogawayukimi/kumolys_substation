@@ -68,3 +68,15 @@ export function relativeTo(subtitle: string, media: string): string {
   // Autre disque sous Windows : path.relative rend le chemin absolu.
   return rel.split(path.sep).join('/');
 }
+
+/**
+ * Identifiant d'un fichier de l'ordinateur déjà choisi par la personne, pour une autre fenêtre
+ * de l'app (piste ouverte dans un nouveau document, vidéo à charger) : même registre que les
+ * médias trouvés à côté d'un sous-titre.
+ */
+export function shareFile(file: string): string {
+  for (const [id, f] of files) if (f === file) return id;
+  const id = randomUUID();
+  files.set(id, file);
+  return id;
+}

@@ -29,3 +29,49 @@ export function askHost(type: SubstationHostRequest): void {
   if (!hostedInDesktop()) return;
   window.parent.postMessage({ type }, window.location.origin);
 }
+
+/** Ouvre un sous-titre de Kumolys dans sa propre fenêtre Substation (piste extraite). */
+export const OPEN_FILE_REQUEST = 'kumolys-substation:open-file';
+
+export interface OpenFileRequest {
+  type: typeof OPEN_FILE_REQUEST;
+  file: { space: string; path: string; name: string };
+}
+
+export function isOpenFileRequest(value: unknown): value is OpenFileRequest {
+  const v = value as Partial<OpenFileRequest> | null;
+  return (
+    !!v &&
+    v.type === OPEN_FILE_REQUEST &&
+    typeof v.file?.space === 'string' &&
+    typeof v.file.path === 'string' &&
+    typeof v.file.name === 'string'
+  );
+}
+
+/**
+ * Côté cadre : ouvre ce sous-titre dans une nouvelle fenêtre du bureau. Hors du bureau (page
+ * ouverte seule), la page passe à ce fichier.
+ */
+export function askHostOpenFile(file: OpenFileRequest['file']): void {
+  if (hostedInDesktop()) {
+    window.parent.postMessage(
+      { type: OPEN_FILE_REQUEST, file } satisfies OpenFileRequest,
+      window.location.origin,
+    );
+    return;
+  }
+  const q = new URLSearchParams({ space: file.space, path: file.path, name: file.name });
+  window.location.assign(`/substation.html?${q.toString()}`);
+}
+
+/** Ouvre une app du bureau (« files:<espace>|<dossier> ») depuis le cadre ou le bureau. */
+export function openDesktopLink(link: string): void {
+  const target = hostedInDesktop() ? window.parent : window;
+  try {
+    const Ev = (target as typeof window).CustomEvent;
+    target.dispatchEvent(new Ev<string>('kumolys:open-link', { detail: link }));
+  } catch {
+    // Bureau d'une autre origine : rien à faire.
+  }
+}
