@@ -95,6 +95,9 @@ export const ACTIONS: ShortcutAction[] = [
   a('subtitle/find', 'global', 'ms:open-find', ['Ctrl+F'], ['Ctrl+F'], { inText: true }),
   a('edit/find_replace', 'global', 'ms:open-replace', ['Ctrl+R'], ['Ctrl+H'], { inText: true }),
   a('time/shift', 'global', 'ms:open-retime', ['Ctrl+I'], ['Ctrl+I'], { inText: true }),
+  a('substation/script/repeat', 'global', 'ms:repeat-last-script', ['Ctrl+Alt+R'], [], {
+    inText: true,
+  }),
   a('video/jump/start', 'global', 'ms:seek-line-start', ['Ctrl+1'], ['Ctrl+1'], { inText: true }),
   a('video/jump/end', 'global', 'ms:seek-line-end', ['Ctrl+2'], ['Ctrl+2'], { inText: true }),
   a('time/snap/start_video', 'global', 'ms:snap-start-to-video', ['Ctrl+3', 'B'], ['Ctrl+3'], {

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { N_, useT } from '@kumolys-web/i18n';
+import { N_, useLanguage, useT } from '@kumolys-web/i18n';
+import { ScriptsSettings } from '@kumolys-web/apps/substation/ui/components/Scripts/ScriptsSettings';
+import { setHostLanguage } from '@kumolys-web/apps/substation/ui/lib/language';
+import { desktopScripts } from './scriptsHost';
 import { capabilities } from '@kumolys-web/apps/media/caps';
 import {
   AI_PROVIDER_LABELS,
@@ -31,6 +34,7 @@ const SECTIONS: { id: PreferencesSection; label: string }[] = [
   { id: 'ocr', label: N_('OCR des sous-titres') },
   { id: 'ai', label: N_('Traduction IA') },
   { id: 'grammar', label: N_('Correcteur') },
+  { id: 'scripts', label: N_('Scripts') },
   { id: 'updates', label: N_('Mises à jour') },
 ].filter((s) => s.id !== 'ocr' || bridge.ocrSupported) as {
   id: PreferencesSection;
@@ -118,6 +122,7 @@ export function PreferencesApp({ ctx }: { ctx: WindowContext }) {
         {section === 'ocr' && <OcrSection />}
         {section === 'ai' && <AiSection />}
         {section === 'grammar' && <GrammarSection />}
+        {section === 'scripts' && <ScriptsSection />}
         {section === 'updates' && <UpdatesSection />}
       </main>
     </div>
@@ -297,6 +302,69 @@ const GRAMMAR_LANGUAGE_NAMES = [N_('Français'), N_('Anglais'), N_('Espagnol'), 
  * Préférences › Correcteur (maquettes du correcteur, écran 5) : moteur livré avec l'app,
  * hors ligne, et choix du moteur pour les fichiers d'une instance.
  */
+/** Préférences › Scripts : scripts Lua (format Automation 4) du dossier des scripts. */
+function ScriptsSection() {
+  const { t } = useT();
+  const lang = useLanguage();
+  // Fenêtre reprise de l'éditeur : dans la langue de l'app.
+  setHostLanguage(lang);
+  const [list, refresh] = useTool(bridge.scriptsList);
+  const [timeout, setTimeoutSec] = useState<string>('');
+  useEffect(() => {
+    if (list) setTimeoutSec(String(list.timeoutSec));
+  }, [list]);
+  return (
+    <div className="dk-prefs__page">
+      <h1>{t('Scripts')}</h1>
+      {list?.folder !== '' && <h2>{t('Emplacement')}</h2>}
+      {list?.folder !== '' && (
+        <div className="dk-gr-row">
+          <div style={{ minWidth: 0 }}>
+            <div className="dk-small" style={{ overflowWrap: 'anywhere' }}>
+              {list?.folder ?? '…'}
+            </div>
+            <div className="dk-muted dk-small">
+              {t(
+                'Les fichiers .lua et .moon de ce dossier sont proposés dans Boîte à outils › Scripts.',
+              )}
+            </div>
+          </div>
+          <span style={{ display: 'flex', gap: 6, flex: 'none' }}>
+            <button
+              type="button"
+              className="dk-btn"
+              onClick={() => void bridge.scriptsChooseFolder().then(refresh)}
+            >
+              {t('Choisir…')}
+            </button>
+            <button
+              type="button"
+              className="dk-btn"
+              onClick={() => void bridge.scriptsOpenFolder()}
+            >
+              {t('Ouvrir le dossier')}
+            </button>
+          </span>
+        </div>
+      )}
+      <Field label={t('Durée maximale d’une exécution (secondes)')}>
+        <input
+          className="dk-input"
+          style={{ width: 100 }}
+          type="number"
+          min={5}
+          max={600}
+          value={timeout}
+          onChange={(e) => setTimeoutSec(e.target.value)}
+          onBlur={() => void bridge.scriptsSetTimeout(Number(timeout)).then(refresh)}
+        />
+      </Field>
+      <h2>{t('Scripts')}</h2>
+      <ScriptsSettings host={desktopScripts} />
+    </div>
+  );
+}
+
 function GrammarSection() {
   const { t } = useT();
   const [status, refresh] = useTool(bridge.grammarStatus);

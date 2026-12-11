@@ -28,8 +28,13 @@ const ENTRIES = [
   'apps/substation/ui/types/file-system-access.d.ts',
   'apps/substation/SubstationPage.tsx',
   'apps/substation/SubstationHome.tsx',
+  // Scripts Lua : Worker d'exécution (chargé par `new URL`) et réglages des préférences.
+  'apps/substation/lua/worker.ts',
+  'apps/substation/ui/components/Scripts/ScriptsSettings.tsx',
   'realtime.ts',
 ];
+/** Dossiers repris en entier : fichiers lus par `import.meta.glob` (bibliothèques Lua). */
+const DIRS = ['apps/substation/lua/include', 'apps/substation/lua/vendor'];
 /**
  * Fichiers du serveur repris tels quels pour le processus principal de l'app (FFmpeg et
  * traduction IA sur l'ordinateur) : sans dépendance au reste du serveur.
@@ -50,7 +55,7 @@ const PACKAGES = ['shared', 'subtitle-core', 'subtitle-formats'];
 
 const EXT = ['', '.ts', '.tsx', '.js', '/index.ts', '/index.tsx'];
 const IMPORT =
-  /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]|@import\s+['"]([^'"]+)['"]/g;
+  /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]|@import\s+['"]([^'"]+)['"]|new URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g;
 
 function resolveFile(from, spec) {
   const base = path.resolve(path.dirname(from), spec);
@@ -78,7 +83,7 @@ while (stack.length) {
   if (!/\.(tsx?|css)$/.test(file)) continue;
   const text = readFileSync(file, 'utf8');
   for (const m of text.matchAll(IMPORT)) {
-    const spec = m[1] ?? m[2] ?? m[3] ?? m[4];
+    const spec = m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5];
     if (!spec || !spec.startsWith('.')) continue;
     const clean = spec.replace(/\?.*$/, '');
     const target = resolveFile(file, clean);
@@ -94,6 +99,9 @@ for (const file of seen) {
   const dest = path.join(out, rel);
   mkdirSync(path.dirname(dest), { recursive: true });
   cpSync(file, dest);
+}
+for (const rel of DIRS) {
+  cpSync(path.join(WEB, rel), path.join(out, 'apps/web/src', rel), { recursive: true });
 }
 for (const rel of SERVER_FILES) {
   const dest = path.join(out, rel);

@@ -14,6 +14,7 @@ import { OCR_LANGUAGES, SPACING_LANGUAGES } from '../../shared/ocr';
 import { MODELS, requiredModels } from '../../shared/ocrModels';
 import type { EncoderInfo } from '../../shared/tools';
 import { HOST_FILE_TYPE } from '../../shared/ipc';
+import { desktopScripts } from './scriptsHost';
 
 /**
  * Services de l'app donnés à l'éditeur : FFmpeg (copies lisibles et formes d'onde des fichiers
@@ -188,6 +189,8 @@ export function installSubstationHost(options: { instance: boolean }): void {
         ),
     },
     ...(bridge.ocrSupported ? { ocr: ocrHost() } : {}),
+    // Scripts Lua du dossier des scripts de l'ordinateur (Préférences › Scripts).
+    scripts: desktopScripts,
     ai: {
       settings: async (): Promise<HostAiSettings> => {
         const remote = await useInstance();

@@ -54,6 +54,7 @@ import type { Caller } from './tools/ipc';
 import { setupTools } from './tools/setup';
 import { setupGrammar } from './grammar';
 import { setupFonts } from './fontsIpc';
+import { setupScripts } from './scripts';
 import { setupUpdates } from './updates/ipc';
 import { PRODUCT_NAME, SUBLIME } from '../shared/edition';
 
@@ -944,6 +945,13 @@ if (!app.requestSingleInstanceLock()) {
     });
     app.on('before-quit', grammar.stop);
     const fonts = await setupFonts({
+      allowed: (e) => !!sender(e),
+      changed: () => {
+        for (const { win } of windows.values())
+          if (!win.isDestroyed()) win.webContents.send('tools:changed');
+      },
+    });
+    await setupScripts({
       allowed: (e) => !!sender(e),
       changed: () => {
         for (const { win } of windows.values())

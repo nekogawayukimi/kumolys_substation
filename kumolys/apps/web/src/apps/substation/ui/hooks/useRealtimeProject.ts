@@ -284,11 +284,12 @@ export function useRealtimeProject(_shareToken: string) {
   }, [updateLine]);
 
   const updateLines = useCallback(
-    (lines: SubtitleLine[]) => {
+    (lines: SubtitleLine[], base?: SubtitleLine[]) => {
       if (!guard()) return;
       pushUndoSnapshot();
-      // Fusion à trois : `lines` a été calculé à partir du projet affiché.
-      applyLines(doc, lines, projectRef.current?.lines);
+      // Fusion à trois : `lines` a été calculé à partir du projet affiché (ou de `base`, l'état
+      // de départ d'un traitement long comme un script, pour garder les modifications des autres).
+      applyLines(doc, lines, base ?? projectRef.current?.lines);
     },
     [doc, guard, pushUndoSnapshot],
   );

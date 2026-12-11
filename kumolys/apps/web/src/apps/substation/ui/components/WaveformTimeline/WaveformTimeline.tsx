@@ -16,6 +16,7 @@ import { kumolysContentUrl, parseKumolysMedia, type MediaInput } from '../../../
 import { boundaries, detectVoice, nearest, snapToVoice } from '../../../waveform/voice';
 import { extractLocalKeyframesMs } from '../../lib/localKeyframes';
 import { serializeKeyframesFile, parseKeyframesFile } from '../../lib/keyframesFile';
+import { setCurrentKeyframesMs } from '../../lib/currentKeyframes';
 import { downloadTextFile } from '../../lib/download';
 import { useUiStore } from '../../state/uiStore';
 import { useT } from '../../lib/i18n';
@@ -170,6 +171,11 @@ export function WaveformTimeline({
   const [error, setError] = useState<string | null>(null);
   const [keyframesMs, setKeyframesMs] = useState<number[]>([]);
   const keyframesOverriddenRef = useRef(false);
+  // Les scripts Lua lisent les images clés au moment où ils sont lancés.
+  useEffect(() => {
+    setCurrentKeyframesMs(keyframesMs);
+    return () => setCurrentKeyframesMs([]);
+  }, [keyframesMs]);
   const [drag, setDrag] = useState<DragState | null>(null);
   const horizontalZoom = useUiStore((s) => s.waveformHorizontalZoom);
   const setHorizontalZoom = useUiStore((s) => s.setWaveformHorizontalZoom);

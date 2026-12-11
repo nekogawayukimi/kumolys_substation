@@ -16,6 +16,7 @@ import {
   type WhisperSourceInput,
 } from '../shared/tools';
 import { FONTS_IPC as F, type FontsBridge } from '../shared/fonts';
+import { SCRIPTS_IPC as S, type ScriptsBridge } from '../shared/scripts';
 import { GRAMMAR_IPC } from '../shared/grammar';
 
 function listen<T>(channel: string, listener: (value: T) => void): () => void {
@@ -153,9 +154,24 @@ const fonts: FontsBridge = {
   fontsSaveZip: (name, data) => call(F.saveZip, name, data),
 };
 
+/** Scripts Lua du dossier des scripts (Préférences › Scripts). */
+const scripts: ScriptsBridge = {
+  scriptsList: () => call(S.list),
+  scriptsSource: (id) => call(S.source, id),
+  scriptsSiblings: (id) => call(S.siblings, id),
+  scriptsSaveMeta: (id, meta) => call(S.saveMeta, id, meta),
+  scriptsAdd: (fileName, source, meta) => call(S.add, fileName, source, meta),
+  scriptsSetEnabled: (id, enabled) => call(S.setEnabled, id, enabled),
+  scriptsRemove: (id) => call(S.remove, id),
+  scriptsChooseFolder: () => call(S.chooseFolder),
+  scriptsOpenFolder: () => call(S.openFolder),
+  scriptsSetTimeout: (sec) => call(S.setTimeout, sec),
+};
+
 const bridge: DesktopBridge = {
   ...tools,
   ...fonts,
+  ...scripts,
   info: () => ipcRenderer.invoke(IPC.info),
   projectOpenBeside: (token, relative) => call(IPC.projectBeside, token, relative),
   projectRelativePath: (token, file) => call(IPC.projectRelative, token, pathOf(file)),
