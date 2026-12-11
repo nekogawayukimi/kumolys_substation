@@ -146,7 +146,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           echo "Captures de l'émulateur pour ${GITHUB_SHA} (${GITHUB_REF_NAME})" > README.md
           git add -A && git commit -qm "Captures Android ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci/android-captures
+          # Les règles d'un dépôt peuvent refuser cette branche (kumolys/SubLime) : les captures
+          # restent dans les artefacts du run, la publication de l'APK continue.
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci/android-captures ||
+            echo "::warning::Captures non poussées sur ci/android-captures (règles du dépôt)."
       - name: Pré-version android-dev (main)
         if: github.ref == 'refs/heads/main'
         env:
