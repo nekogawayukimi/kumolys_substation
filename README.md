@@ -6,7 +6,7 @@
 
 <p align="center">
   L'éditeur de sous-titres de <a href="https://github.com/nekogawayukimi/kumolys">Kumolys</a>, sur votre ordinateur et votre téléphone.<br>
-  macOS · Windows · Linux · Android — version 1.1.5 — logiciel libre (AGPL-3.0)
+  macOS · Windows · Linux · Android — version 1.1.6 — logiciel libre (AGPL-3.0)
 </p>
 
 <p align="center">

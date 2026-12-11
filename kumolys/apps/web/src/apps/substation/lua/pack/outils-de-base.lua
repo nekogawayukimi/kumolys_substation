@@ -846,9 +846,13 @@ end
 -- Baguettisation : répliques « - A\N- B » en tirets demi-cadratins, style TiretsDefault (an1),
 -- bloc centré par une marge gauche calculée sur la plus longue des deux répliques.
 -- Après le tiret : une espace normale, jamais d'espace fine insécable (choix de Yukimi).
+-- Une espace insécable (U+00A0), fine insécable (U+202F) ou fine (U+2009) déjà présente après un
+-- tiret devient elle aussi une espace normale.
+local SPACES_AFTER_DASH = { "\194\160", "\226\128\175", "\226\128\137" }
 
 local function baguettisation_text(raw)
   local text = raw:gsub("–", "-"):gsub("—", "-")
+  for _, sp in ipairs(SPACES_AFTER_DASH) do text = text:gsub("%-" .. sp, "- ") end
   if text:sub(1, 2) ~= "- " then return nil end
   text = text:gsub("%- ", "– ")
   local clean = strip_tags(text)

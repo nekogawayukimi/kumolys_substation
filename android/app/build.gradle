@@ -14,8 +14,8 @@ android {
         applicationId "app.kumolys.substation"
         minSdkVersion rootProject.ext.minSdkVersion
         // Même numéro que l'app de bureau (package.json) : 1.1.0 → 10100.
-        versionCode 10105
-        versionName "1.1.5"
+        versionCode 10106
+        versionName "1.1.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
