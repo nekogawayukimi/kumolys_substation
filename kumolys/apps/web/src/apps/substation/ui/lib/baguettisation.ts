@@ -48,6 +48,9 @@ import { resolveEmbeddedFont } from './embeddedFonts';
  */
 
 // Après le tiret : une espace NORMALE, jamais d'espace fine insécable (choix de Yukimi du 11/12/2026).
+// Une espace insécable (U+00A0), fine insécable (U+202F) ou fine (U+2009) déjà présente après un
+// tiret est elle aussi remplacée par une espace normale.
+const SPACE_AFTER_DASH = /-[\u00A0\u202F\u2009]/g;
 
 export interface BaguettisationTextResult {
   text: string;
@@ -59,7 +62,8 @@ export interface BaguettisationTextResult {
 export function computeBaguettisationText(rawText: string): BaguettisationTextResult | null {
   let text = rawText
     .replace(/–/g, '-') // tiret demi-cadratin -> tiret simple
-    .replace(/—/g, '-'); // tiret cadratin -> tiret simple
+    .replace(/—/g, '-') // tiret cadratin -> tiret simple
+    .replace(SPACE_AFTER_DASH, '- '); // "-" + espace insécable ou fine -> "-" + espace normale
 
   if (!text.startsWith('- ')) return null;
 
