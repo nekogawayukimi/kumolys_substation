@@ -1,4 +1,5 @@
 import type { FontsBridge } from './fonts';
+import type { ScriptsBridge } from './scripts';
 import type { GrammarCheckInput, GrammarCheckOutput, GrammarPrefs, GrammarStatus } from './grammar';
 import type { PreferencesSection, ToolsBridge } from './tools';
 
@@ -180,7 +181,7 @@ export interface UpdateInfo {
   installKind: string;
 }
 
-export interface DesktopBridge extends ToolsBridge, FontsBridge {
+export interface DesktopBridge extends ToolsBridge, FontsBridge, ScriptsBridge {
   info(): Promise<AppInfo>;
   /** Vidéo (ou audio) `relative` au sous-titre ouvert sous ce jeton (section projet .ass). */
   projectOpenBeside(token: string, relative: string): Promise<BesideMedia>;

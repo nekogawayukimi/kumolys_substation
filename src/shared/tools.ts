@@ -178,6 +178,7 @@ export type PreferencesSection =
   | 'ocr'
   | 'ai'
   | 'grammar'
+  | 'scripts'
   | 'updates';
 
 export interface ToolsBridge {

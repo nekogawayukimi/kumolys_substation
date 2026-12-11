@@ -417,6 +417,7 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): ToolsIpc
       'ocr',
       'ai',
       'grammar',
+      'scripts',
       'updates',
     ] as const;
     deps.openPreferences(

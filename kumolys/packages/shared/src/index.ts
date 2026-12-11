@@ -28,3 +28,4 @@ export * from './nginx.js';
 export * from './jsmydata.js';
 export * from './fonts.js';
 export * from './terminal.js';
+export * from './substationScripts.js';

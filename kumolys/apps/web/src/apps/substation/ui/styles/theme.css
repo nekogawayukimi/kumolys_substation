@@ -185,6 +185,10 @@ body {
   cursor: default;
   user-select: none;
 }
+.ms-menu-dropdown__heading:empty {
+  /* Titre vide : simple trait entre deux groupes d'entrées. */
+  padding: 0;
+}
 .ms-menu-dropdown__heading:first-child {
   border-top: none;
   margin-top: 0;

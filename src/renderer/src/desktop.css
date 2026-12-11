@@ -808,3 +808,61 @@ body,
 .dk-gr-state--off {
   color: #ff8a7a;
 }
+
+/* Préférences › Scripts : fenêtre reprise des réglages de Kumolys (classes kh-…), aux couleurs
+   de l'app. */
+.dk-prefs .kh-btn {
+  border: 1px solid #3a3a3c;
+  border-radius: 7px;
+  background: #2c2c2e;
+  color: #e6e6e6;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.dk-prefs .kh-btn:hover:not(:disabled) {
+  background: #36363a;
+}
+.dk-prefs .kh-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dk-prefs .kh-btn.primary {
+  background: var(--kd-accent);
+  border-color: var(--kd-accent);
+  color: var(--kd-on-accent);
+  font-weight: 600;
+}
+.dk-prefs .kh-toggle {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 19px;
+  padding: 0;
+  cursor: pointer;
+  background: #444;
+  border: 0;
+  border-radius: 10px;
+}
+.dk-prefs .kh-toggle::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  content: '';
+  background: #ddd;
+  border-radius: 50%;
+  transition: left 0.15s;
+}
+.dk-prefs .kh-toggle.on {
+  background: var(--kd-accent);
+}
+.dk-prefs .kh-toggle.on::after {
+  left: 17px;
+  background: #fff;
+}
+.dk-prefs .kh-lead {
+  color: #a1a1a6;
+}

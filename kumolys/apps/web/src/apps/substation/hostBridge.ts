@@ -7,6 +7,8 @@ export const SUBSTATION_HOST = {
   newFile: 'kumolys-substation:new',
   open: 'kumolys-substation:open',
   home: 'kumolys-substation:home',
+  /** Réglages de Substation, rubrique Scripts (Boîte à outils › Scripts › Gérer les scripts…). */
+  scriptSettings: 'kumolys-substation:script-settings',
 } as const;
 
 export type SubstationHostRequest = (typeof SUBSTATION_HOST)[keyof typeof SUBSTATION_HOST];

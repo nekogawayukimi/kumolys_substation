@@ -12,6 +12,7 @@ import { bytesToB64, fromB64, KumolysNative } from './native';
 import { CLIENT_ID, normalizeInstance, pkcePair, randomToken, versionAtLeast } from './rules';
 import { MobileInstances, nativeFetch } from './store';
 import { androidFonts, androidGrammar, androidTools, androidUpdates } from './unavailable';
+import { androidScripts } from './scripts';
 
 /**
  * `window.kumolysDesktop` pour Android : la même liste de fonctions que sur ordinateur, pour
@@ -82,6 +83,7 @@ export function createMobileBridge(tr: (text: string) => string): DesktopBridge 
     ...androidFonts,
     ...androidUpdates,
     ...androidGrammar,
+    ...androidScripts,
     // Pas d'accès aux fichiers voisins d'un document choisi sur Android : la section projet
     // d'un .ass y garde sa vidéo telle quelle (seule la ligne active est reprise).
     projectOpenBeside: (_token, relative) =>

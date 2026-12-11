@@ -85,7 +85,16 @@ function matchSupportedLanguage(tag: string): string | null {
  * Langue du bureau de Kumolys, que la fenêtre Substation passe dans l'adresse de sa page
  * (`?lang=fr`) ; `null` hors de Kumolys ou pour une langue que Substation n'a pas.
  */
+let hostLanguage: string | null = null;
+
+/** Langue du bureau donnée directement (fenêtres de Substation affichées hors de sa page, comme
+ *  Réglages › Scripts) ; prioritaire sur l'adresse de la page. */
+export function setHostLanguage(code: string | null): void {
+  hostLanguage = code ? matchSupportedLanguage(code) : null;
+}
+
 export function desktopLanguage(): string | null {
+  if (hostLanguage) return hostLanguage;
   try {
     const lang = new URLSearchParams(window.location.search).get('lang');
     return lang ? matchSupportedLanguage(lang) : null;

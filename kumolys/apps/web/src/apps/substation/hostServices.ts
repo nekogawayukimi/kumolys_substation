@@ -1,4 +1,5 @@
 import type { RawGrammarMatch } from './ui/lib/grammar';
+import type { HostScripts } from './lua/hostScripts';
 
 /**
  * Services que l'hôte de l'éditeur peut lui donner en plus : l'app Kumolys Substation pour
@@ -307,6 +308,9 @@ export interface HostProjectFiles {
   relativePath(fileId: number, file: File): Promise<string | null>;
 }
 
+// Scripts Lua de l'ordinateur (Substation bureau, SubLime) : voir lua/hostScripts.ts.
+export type { HostScripts } from './lua/hostScripts';
+
 export interface SubstationHostServices {
   /** Correcteur local (app pour ordinateur) ; absent : celui de l'instance. */
   grammar?: HostGrammar;
@@ -319,6 +323,8 @@ export interface SubstationHostServices {
   ai?: HostAi;
   /** OCR des sous-titres incrustés (reprise de VideOCR), app pour ordinateur seulement. */
   ocr?: HostOcr;
+  /** Scripts Lua de l'ordinateur ; absent : scripts liés au compte (cloud). */
+  scripts?: HostScripts;
 }
 
 let services: SubstationHostServices = {};

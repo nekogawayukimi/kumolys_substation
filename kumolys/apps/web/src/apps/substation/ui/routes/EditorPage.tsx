@@ -38,6 +38,7 @@ import { useProjectRole } from '../hooks/useProjectRole';
 import { useVideoPlayback } from '../hooks/useVideoPlayback';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useLineCommands } from '../hooks/useLineCommands';
+import { useScriptRunner } from '../hooks/useScriptRunner';
 import { PasteOverModal } from '../components/PasteOverModal/PasteOverModal';
 import { ProjectSaveDialog } from '../components/ProjectSection/ProjectSaveDialog';
 import { ProjectNoticeToast } from '../components/ProjectSection/ProjectNoticeToast';
@@ -193,6 +194,26 @@ export function EditorPage() {
 
   // Une vidéo chargée fait travailler en images par défaut (voir effectiveTimeUnit).
   const videoLoaded = Boolean(project?.videoUrl) || Boolean(localVideo);
+  // Boîte à outils › Scripts : scripts Lua (format Automation 4), une étape d'annulation.
+  const scriptRunner = useScriptRunner({
+    project,
+    selectedLineIds,
+    setSelectedLineIds,
+    canWrite: env.canWrite,
+    author,
+    fileName: env.file.name,
+    updateLines,
+    updateStyles,
+    updateScriptInfo,
+    pushUndoSnapshot,
+    currentTimeMs,
+    videoSize: () => {
+      const video = playerRef.current?.el?.querySelector('video');
+      return video && video.videoWidth > 0
+        ? { width: video.videoWidth, height: video.videoHeight }
+        : null;
+    },
+  });
   const lineCommands = useLineCommands({
     project,
     selectedLineIds,
@@ -1605,6 +1626,7 @@ export function EditorPage() {
           />
           <LayoutsModal />
           <ShortcutsModal />
+          {scriptRunner.element}
           {lineCommands.pendingPasteOver && (
             <PasteOverModal
               pending={lineCommands.pendingPasteOver}

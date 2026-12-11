@@ -28,6 +28,7 @@ import { applyLayout, resetLayout, togglePanel } from '../../layout/EditorLayout
 import { keyLabels } from '../ShortcutsModal/ShortcutsModal';
 import { displayCombo } from '../../shortcuts/keys';
 import { PANEL_IDS, PRESET_IDS } from '../../layout/presets';
+import { menuCommands, useScriptsStore } from '../../state/scriptsStore';
 import { SUBLIME } from '../../../edition';
 
 interface MenuItemDef {
@@ -226,21 +227,31 @@ function MenuSubmenuItem({
             className={`ms-menu-dropdown${entry.dropdownClassName ? ` ${entry.dropdownClassName}` : ''}`}
             style={{ position: 'fixed', left: pos.left, top: pos.top }}
           >
-            {entry.submenu.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                className="ms-menu-dropdown__item"
-                disabled={item.disabled}
-                onClick={() => {
-                  item.onSelect();
-                  setOpen(false);
-                  onItemSelected();
-                }}
-              >
-                {item.label}
-              </button>
-            ))}
+            {entry.submenu.map((item, i) =>
+              item.heading ? (
+                <div
+                  key={`h:${i}:${item.label}`}
+                  className="ms-menu-dropdown__heading"
+                  role="presentation"
+                >
+                  {item.label}
+                </div>
+              ) : (
+                <button
+                  key={`${i}:${item.label}`}
+                  type="button"
+                  className="ms-menu-dropdown__item"
+                  disabled={item.disabled}
+                  onClick={() => {
+                    item.onSelect();
+                    setOpen(false);
+                    onItemSelected();
+                  }}
+                >
+                  {item.label}
+                </button>
+              ),
+            )}
           </div>,
           document.body,
         )}
@@ -291,6 +302,17 @@ export function AppHeader({
   const { user } = useAuthStore();
   const env = useSubstationEnv();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  // Scripts Lua installés : relus à l'ouverture du menu et au retour dans la fenêtre (ils se
+  // gèrent dans les réglages, une autre page).
+  const scriptsState = useScriptsStore();
+  useEffect(() => {
+    const onFocus = () => void useScriptsStore.getState().refresh();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
+  useEffect(() => {
+    if (openMenu === t('menu.tools.label')) void useScriptsStore.getState().refresh();
+  }, [openMenu]);
   const [cpsPresetsOpen, setCpsPresetsOpen] = useState(false);
   const [kumolysPickerOpen, setKumolysPickerOpen] = useState(false);
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
@@ -812,27 +834,76 @@ export function AppHeader({
     onSelect: () => document.dispatchEvent(new CustomEvent(event)),
   });
   const host = substationHost();
+  // Boîte à outils › Scripts : commandes des scripts Lua installés, rangées par groupe
+  // (« Groupe/Commande »), puis « Répéter le dernier script » et « Gérer les scripts… ».
+  const manageScripts = host.scripts
+    ? () => host.scripts?.openSettings()
+    : hostedInDesktop()
+      ? () => askHost(SUBSTATION_HOST.scriptSettings)
+      : null;
+  const scriptItems: MenuItemDef[] = [];
+  if (scriptsState.policy === 'nobody' && !host.scripts) {
+    scriptItems.push({
+      label: t('menu.tools.scripts.disabled'),
+      onSelect: () => {},
+      disabled: true,
+    });
+  } else {
+    const groups = menuCommands(scriptsState);
+    if (groups.length === 0)
+      scriptItems.push({ label: t('menu.tools.scripts.none'), onSelect: () => {}, disabled: true });
+    for (const g of groups) {
+      if (g.group) scriptItems.push(menuHeading(g.group));
+      for (const c of g.items)
+        scriptItems.push({
+          label: c.label,
+          onSelect: () =>
+            document.dispatchEvent(
+              new CustomEvent('ms:run-script', {
+                detail: { scriptId: c.scriptId, macro: c.macro, name: c.name },
+              }),
+            ),
+        });
+    }
+  }
+  scriptItems.push(menuHeading(''), {
+    label: `${t('menu.tools.scripts.repeat')}\u2003\u2003${displayCombo('Ctrl+Alt+R', keyLabels(t))}`,
+    onSelect: () => document.dispatchEvent(new CustomEvent('ms:repeat-last-script')),
+    disabled: !scriptsState.lastRun,
+  });
+  if (manageScripts)
+    scriptItems.push({ label: t('menu.tools.scripts.manage'), onSelect: manageScripts });
+  const scriptsSubmenu: MenuSubmenuDef = {
+    label: t('menu.tools.section.scripts'),
+    submenu: scriptItems,
+  };
   const toolsMenu: MenuDef = {
     label: t('menu.tools.label'),
     items: [
-      menuHeading(t('menu.tools.section.text')),
-      // « Baguettisation » n'a de sens qu'en français ; les autres langues ont une description.
-      tool('menu.tools.baguettisation', 'ms:tool-baguettisation'),
-      tool('menu.tools.alignTopCenter', 'ms:tool-an8'),
-      tool('menu.tools.italicizeLine', 'ms:tool-italicize'),
-      tool('menu.tools.uppercase', 'ms:tool-uppercase'),
-      tool('menu.tools.stripTags', 'ms:tool-strip-tags'),
-      tool('menu.tools.stripHonorifics', 'ms:tool-strip-honorifics'),
-      menuHeading(t('menu.tools.section.timing')),
-      tool('menu.tools.sortChronological', 'ms:tool-sort-chronological'),
-      tool('menu.tools.flagBadDuration', 'ms:tool-flag-bad-duration'),
-      // Chevauchements : sur tout le fichier, remplace la sélection par les lignes trouvées.
-      tool('menu.tools.detectOverlaps', 'ms:tool-detect-overlaps'),
-      // Voir enforceMinimumGap (packages/shared/src/gap.ts) ; sans effet sur les commentaires
-      // et les acteurs « sign »/« title ».
-      tool('menu.tools.enforceMinGap', 'ms:tool-enforce-min-gap'),
-      menuHeading(t('menu.tools.section.review')),
-      tool('menu.tools.frenchCorrections', 'ms:open-french-corrections'),
+      // Kumolys SubLime : ces outils ne sont pas intégrés, ils sont proposés en scripts Lua (pack
+      // « Outils de base » du catalogue, choix de Yukimi du 10/12/2026). Substation garde tout.
+      ...(SUBLIME
+        ? [menuHeading(t('menu.tools.section.review'))]
+        : [
+            menuHeading(t('menu.tools.section.text')),
+            // « Baguettisation » n'a de sens qu'en français ; les autres langues ont une description.
+            tool('menu.tools.baguettisation', 'ms:tool-baguettisation'),
+            tool('menu.tools.alignTopCenter', 'ms:tool-an8'),
+            tool('menu.tools.italicizeLine', 'ms:tool-italicize'),
+            tool('menu.tools.uppercase', 'ms:tool-uppercase'),
+            tool('menu.tools.stripTags', 'ms:tool-strip-tags'),
+            tool('menu.tools.stripHonorifics', 'ms:tool-strip-honorifics'),
+            menuHeading(t('menu.tools.section.timing')),
+            tool('menu.tools.sortChronological', 'ms:tool-sort-chronological'),
+            tool('menu.tools.flagBadDuration', 'ms:tool-flag-bad-duration'),
+            // Chevauchements : sur tout le fichier, remplace la sélection par les lignes trouvées.
+            tool('menu.tools.detectOverlaps', 'ms:tool-detect-overlaps'),
+            // Voir enforceMinimumGap (packages/shared/src/gap.ts) ; sans effet sur les commentaires
+            // et les acteurs « sign »/« title ».
+            tool('menu.tools.enforceMinGap', 'ms:tool-enforce-min-gap'),
+            menuHeading(t('menu.tools.section.review')),
+            tool('menu.tools.frenchCorrections', 'ms:open-french-corrections'),
+          ]),
       {
         label: `${check(visiblePanels.includes('grammar'))}${t('menu.tools.grammar')}\u2003\u2003${displayCombo('F7', keyLabels(t))}`,
         onSelect: () => togglePanel('grammar'),
@@ -846,6 +917,9 @@ export function AppHeader({
       ...(serverFeatures || host.ai
         ? [tool('menu.tools.aiTranslate', 'ms:open-ai-translate')]
         : []),
+      // Section Scripts : un trait puis le sous-menu (maquette validée).
+      menuHeading(''),
+      scriptsSubmenu,
       // Réservé à l'administrateur global ; le serveur revérifie (`requireAdmin`).
       ...(user?.isAdmin
         ? [
@@ -885,16 +959,31 @@ export function AppHeader({
       ...(checked ? { checked: true } : {}),
     };
   };
-  const hostMenus: AppMenu[] = [
-    ...menus.map((menu) => ({
-      label: menu.label,
-      items: menu.items.map((entry) =>
-        isSubmenuEntry(entry)
-          ? { label: entry.label, submenu: entry.submenu.map(hostItem) }
-          : hostItem(entry),
-      ),
-    })),
-  ];
+  // Titre vide = simple trait : la barre du bureau le rend par un séparateur sur l'entrée suivante.
+  const hostEntries = (entries: MenuEntry[]): HostMenuItem[] => {
+    const out: HostMenuItem[] = [];
+    let pendingSeparator = false;
+    for (const entry of entries) {
+      if (!isSubmenuEntry(entry) && entry.heading && entry.label === '') {
+        pendingSeparator = true;
+        continue;
+      }
+      const mapped: HostMenuItem = isSubmenuEntry(entry)
+        ? {
+            label: entry.label,
+            submenu: hostEntries(entry.submenu),
+            ...(entry.disabled ? { disabled: true } : {}),
+          }
+        : hostItem(entry);
+      out.push(pendingSeparator ? { ...mapped, separator: true } : mapped);
+      pendingSeparator = false;
+    }
+    return out;
+  };
+  const hostMenus: AppMenu[] = menus.map((menu) => ({
+    label: menu.label,
+    items: hostEntries(menu.items),
+  }));
   const inHostBar = useHostMenuBar(hostMenus);
   // Menus dans la barre du haut du bureau, qui affiche déjà « Kumolys Substation – fichier » :
   // plus d'en-tête dans l'éditeur. Les avatars des co-éditeurs passent dans la barre de la grille.
