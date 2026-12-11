@@ -9,6 +9,9 @@ import type {
 } from '@kumolys/shared';
 import type { HostScripts } from './hostScripts';
 import { apiFetch } from '../ui/lib/http';
+import { SUBLIME } from '../edition';
+import { inspectScript } from './inspect';
+import { BUNDLED_SCRIPTS, bundledCatalog, bundledFor } from './pack/bundled';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -76,16 +79,38 @@ const accountLibrary: ScriptLibrary = {
 /** Scripts de l'ordinateur si l'hôte en fournit (`host`), sinon ceux du compte. */
 export function scriptLibrary(host?: HostScripts): ScriptLibrary {
   if (!host) return accountLibrary;
+  // Kumolys SubLime : le catalogue propose les scripts livrés avec l'application.
+  const bundled = SUBLIME;
+  const list = async (): Promise<SubstationScriptsResponse> => {
+    const res = await host.list();
+    if (!bundled) return res;
+    return {
+      ...res,
+      scripts: res.scripts.map((s) => {
+        const b = bundledFor(s);
+        return b ? { ...s, catalogId: b.id, updateAvailable: s.meta.version !== b.version } : s;
+      }),
+    };
+  };
   return {
     kind: 'device',
-    list: () => host.list(),
+    list,
     source: (id) => host.source(id),
     siblings: (id) => host.siblings?.(id) ?? Promise.resolve({}),
     add: (f, s, m) => host.add(f, s, m),
     setEnabled: (id, e) => host.setEnabled(id, e),
     remove: (id) => host.remove(id),
-    catalog: () => Promise.resolve([]),
-    installFromCatalog: () => Promise.reject(new Error('Catalogue indisponible ici.')),
+    catalog: () => (bundled ? bundledCatalog() : Promise.resolve([])),
+    installFromCatalog: async (catalogId) => {
+      const b = bundled ? BUNDLED_SCRIPTS.find((x) => x.id === catalogId) : undefined;
+      if (!b) throw new Error('Catalogue indisponible ici.');
+      const meta = await inspectScript(b.source, b.fileName);
+      // Mise à jour : l'ancienne version (même espace de noms) est remplacée.
+      const { scripts } = await host.list();
+      for (const old of scripts) if (old.meta.namespace === b.namespace) await host.remove(old.id);
+      const info = await host.add(b.fileName, b.source, meta);
+      return { ...info, catalogId: b.id, updateAvailable: false };
+    },
   };
 }
 

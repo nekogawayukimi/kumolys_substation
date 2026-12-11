@@ -9,13 +9,17 @@ import { docToProject, projectToDoc } from '../../lua/doc';
 import { scriptFrameFromMs } from '../../lua/frames';
 import { substationHost } from '../../hostServices';
 import { scriptLibrary } from '../../lua/library';
+import { BUNDLED_SCRIPTS } from '../../lua/pack/bundled';
 import type { MeasureFont, RunEnv } from '../../lua/protocol';
 import { runScript, type RunningScript } from '../../lua/runner';
 import { AutomationDialog } from '../components/Scripts/AutomationDialog';
+import { ScriptsManagerModal } from '../components/Scripts/ScriptsManagerModal';
 import { ScriptRunModal, type ScriptRunView } from '../components/Scripts/ScriptRunModal';
 import { getCurrentKeyframesMs } from '../lib/currentKeyframes';
 import { resolveEmbeddedFont } from '../lib/embeddedFonts';
 import { t } from '../lib/i18n';
+import { getLanguage } from '../lib/language';
+import { SUBLIME } from '../../edition';
 import { generateId } from '../lib/ids';
 import {
   useScriptsStore,
@@ -60,10 +64,46 @@ function measureFonts(styles: SubtitleStyle[]): MeasureFont[] {
   return out;
 }
 
+const BUNDLED_FLAG = 'kumolys.sublime.bundledScripts';
+
+/**
+ * Kumolys SubLime : installe les scripts livrés (pack « Outils de base ») au premier lancement,
+ * puis les tient à jour avec l'application. Un script livré retiré par la personne ne revient pas.
+ */
+async function installBundledScripts(): Promise<void> {
+  const store = useScriptsStore.getState();
+  const lib = store.library;
+  if (lib.kind !== 'device' || !store.loaded) return;
+  let seen: number[];
+  try {
+    seen = JSON.parse(localStorage.getItem(BUNDLED_FLAG) ?? '[]') as number[];
+  } catch {
+    seen = [];
+  }
+  let changed = false;
+  for (const b of BUNDLED_SCRIPTS) {
+    const installed = store.scripts.find((s) => s.catalogId === b.id);
+    const firstTime = !seen.includes(b.id);
+    if ((firstTime && !installed) || installed?.updateAvailable) {
+      try {
+        await lib.installFromCatalog(b.id);
+        changed = true;
+      } catch (err) {
+        console.warn('[Scripts] installation du script livré impossible', b.fileName, err);
+        continue;
+      }
+    }
+    if (firstTime) seen.push(b.id);
+  }
+  localStorage.setItem(BUNDLED_FLAG, JSON.stringify(seen));
+  if (changed) await useScriptsStore.getState().refresh();
+}
+
 export function useScriptRunner(opts: ScriptRunnerOptions) {
   const optsRef = useRef(opts);
   optsRef.current = opts;
   const [view, setView] = useState<ScriptRunView | null>(null);
+  const [managerOpen, setManagerOpen] = useState(false);
   const [visible, setVisible] = useState(false);
   const [dialog, setDialog] = useState<{
     id: number;
@@ -108,7 +148,10 @@ export function useScriptRunner(opts: ScriptRunnerOptions) {
         detail,
         log: [...log],
       });
+    // Message bref du script (aegisub.kumolys.notify) : remplace le message habituel de fin.
+    let notice: string | null = null;
     const finish = (phase: 'done' | 'error', message?: string) => {
+      if (phase === 'done' && notice) message = notice;
       window.clearTimeout(showTimer);
       runningRef.current = null;
       busyRef.current = false;
@@ -158,6 +201,8 @@ export function useScriptRunner(opts: ScriptRunnerOptions) {
         },
         fonts: measureFonts(base.styles),
         files,
+        language: getLanguage(),
+        edition: SUBLIME ? 'sublime' : 'substation',
       };
       update({ phase: 'running' });
       const running = runScript(
@@ -177,6 +222,9 @@ export function useScriptRunner(opts: ScriptRunnerOptions) {
             if (level > 3) return;
             log.push(text);
             update({ log: [...log] });
+          },
+          onNotice: (text) => {
+            notice = text;
           },
           onProgress: (p) => {
             update({
@@ -272,7 +320,7 @@ export function useScriptRunner(opts: ScriptRunnerOptions) {
     // Scripts de l'ordinateur si l'hôte (bureau, SubLime) en fournit, sinon ceux du compte.
     const store = useScriptsStore.getState();
     store.setLibrary(scriptLibrary(substationHost().scripts));
-    void store.refresh();
+    void store.refresh().then(() => (SUBLIME ? installBundledScripts() : undefined));
     const onRun = (e: Event) => {
       const detail = (e as CustomEvent<ScriptCommandRef>).detail;
       if (detail) void runRef.current(detail);
@@ -281,15 +329,19 @@ export function useScriptRunner(opts: ScriptRunnerOptions) {
       const last = useScriptsStore.getState().lastRun;
       if (last) void runRef.current(last);
     };
+    const onManage = () => setManagerOpen(true);
     document.addEventListener('ms:run-script', onRun);
     document.addEventListener('ms:repeat-last-script', onRepeat);
+    document.addEventListener('ms:open-scripts-manager', onManage);
     return () => {
       document.removeEventListener('ms:run-script', onRun);
       document.removeEventListener('ms:repeat-last-script', onRepeat);
+      document.removeEventListener('ms:open-scripts-manager', onManage);
       runningRef.current?.stop();
     };
   }, []);
 
+  const scriptsHost = substationHost().scripts;
   const element = (
     <>
       {view && (visible || dialog) && !dialog && (
@@ -309,6 +361,9 @@ export function useScriptRunner(opts: ScriptRunnerOptions) {
           request={dialog.request}
           onAnswer={dialog.resolve}
         />
+      )}
+      {managerOpen && scriptsHost && (
+        <ScriptsManagerModal host={scriptsHost} onClose={() => setManagerOpen(false)} />
       )}
     </>
   );

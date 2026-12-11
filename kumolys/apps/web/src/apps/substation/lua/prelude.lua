@@ -368,6 +368,16 @@ end
 
 function aegisub.gettext(s) return s end
 
+-- Extension propre à Kumolys (absente des autres logiciels : à tester avant usage, ex.
+-- `if aegisub.kumolys then … end`) : langue de l'interface et message bref à la fin du script.
+aegisub.kumolys = {
+  language = function() return host.language() or 'en' end,
+  edition = function() return host.edition() or 'substation' end,
+  notify = function(...) host.notify(format_log(...)) end,
+  -- Majuscules Unicode complètes (é → É, ß → SS), comme l'éditeur.
+  upper = function(s) return host.upper(tostring(s)) end,
+}
+
 function aegisub.decode_path(path)
   path = tostring(path)
   return (sgsub(path, '^%?(%a+)', function(kind) return host.decode_path(kind) or ('?' .. kind) end))
@@ -568,6 +578,49 @@ local function check_entry(e, level)
   return c
 end
 
+-- Provenance des copies lues : une ligne lue puis réécrite ailleurs (tri, déplacement) garde son
+-- identité dans l'éditeur (historique, co-édition) au lieu de devenir une nouvelle ligne.
+local origin = setmetatable({}, { __mode = 'k' })
+
+local function read_entry(lines, ids, i)
+  local c = copy_entry(lines[i])
+  if ids[i] then origin[c] = ids[i] end
+  return c
+end
+
+-- Identité d'une ligne écrite : la sienne si elle vient d'une lecture, marquée comme reprise
+-- (`{ id }`) quand elle arrive à une autre place, pour départager les doublons à la fin.
+local function written_id(v, current)
+  local from = origin[v]
+  if type(from) == 'table' then from = from.id end
+  if from == nil then return false end
+  if from == current then return current end
+  return { id = from }
+end
+
+--- Identités finales : une identité reprise n'est gardée que si elle n'est pas déjà prise.
+local function resolve_ids(ids, n)
+  local used, out = {}, {}
+  for i = 1, n do
+    local v = ids[i]
+    if type(v) == 'string' then used[v] = true end
+  end
+  for i = 1, n do
+    local v = ids[i]
+    if type(v) == 'table' then
+      if used[v.id] then
+        out[i] = false
+      else
+        used[v.id] = true
+        out[i] = v.id
+      end
+    else
+      out[i] = v or false
+    end
+  end
+  return out
+end
+
 local function make_subtitles(doc, read_only)
   local lines, ids = doc.lines, doc.ids
   local n = doc.n
@@ -631,7 +684,7 @@ local function make_subtitles(doc, read_only)
         if lines[j].class == e.class then at = j + 1 break end
       end
       tinsert(lines, at, e)
-      tinsert(ids, at, false)
+      tinsert(ids, at, written_id((select(i, ...)), nil))
       n = n + 1
       doc.n = n
     end
@@ -646,7 +699,7 @@ local function make_subtitles(doc, read_only)
     for i = 1, select('#', ...) do
       local e = check_entry((select(i, ...)), 2)
       tinsert(lines, before + i - 1, e)
-      tinsert(ids, before + i - 1, false)
+      tinsert(ids, before + i - 1, written_id((select(i, ...)), nil))
       n = n + 1
       doc.n = n
     end
@@ -680,7 +733,7 @@ local function make_subtitles(doc, read_only)
   mt.__index = function(_, k)
     if type(k) == 'number' then
       bounds(k, 2)
-      return copy_entry(lines[k])
+      return read_entry(lines, ids, k)
     end
     if k == 'n' then return n end
     local m = methods[k]
@@ -702,6 +755,11 @@ local function make_subtitles(doc, read_only)
       check_modify(2)
       bounds(i, 2)
       lines[i] = check_entry(v, 2)
+      local current = ids[i]
+      if type(current) == 'table' then current = nil end
+      local id = written_id(v, current)
+      -- Ligne sans provenance écrite par-dessus : elle remplace celle de cette place.
+      if id ~= false then ids[i] = id end
     end
   end
 
@@ -710,7 +768,7 @@ local function make_subtitles(doc, read_only)
     return function(_, i)
       i = i + 1
       if i > n then return nil end
-      return i, copy_entry(lines[i])
+      return i, read_entry(lines, ids, i)
     end, proxy, 0
   end
   special_ipairs[proxy] = mt.__ipairs
@@ -778,7 +836,7 @@ function __kumolys_run(kind, index, doc, sel, active, settings)
   out.modified = doc.modified
   out.n = doc.n
   out.lines = doc.lines
-  out.ids = doc.ids
+  out.ids = resolve_ids(doc.ids, doc.n)
   out.undo = undo_points
   return out
 end

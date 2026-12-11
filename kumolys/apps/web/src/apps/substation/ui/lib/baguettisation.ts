@@ -47,7 +47,7 @@ import { resolveEmbeddedFont } from './embeddedFonts';
  * comportement inchangé, non couvert par ce correctif faute de police à embarquer).
  */
 
-const NARROW_NBSP = ' '; // espace insécable fine — typographie française des tirets de dialogue.
+// Après le tiret : une espace NORMALE, jamais d'espace fine insécable (choix de Yukimi du 11/12/2026).
 
 export interface BaguettisationTextResult {
   text: string;
@@ -57,14 +57,9 @@ export interface BaguettisationTextResult {
 
 /** Partie « texte » de la transformation (pure, sans dépendance au DOM) — voir dialogue() dans le script Lua. */
 export function computeBaguettisationText(rawText: string): BaguettisationTextResult | null {
-  // Le texte contenait-il déjà la ponctuation "corrigée" (tiret cadratin + espace fine
-  // insécable) ? Si oui, on y revient en fin de traitement plutôt que de laisser un espace normal.
-  const alreadyCorrected = rawText.includes(`–${NARROW_NBSP}`);
-
   let text = rawText
     .replace(/–/g, '-') // tiret demi-cadratin -> tiret simple
-    .replace(/—/g, '-') // tiret cadratin -> tiret simple
-    .replace(/- /g, '- '); // "-" + espace fine insécable -> "-" + espace normale
+    .replace(/—/g, '-'); // tiret cadratin -> tiret simple
 
   if (!text.startsWith('- ')) return null;
 
@@ -75,10 +70,6 @@ export function computeBaguettisationText(rawText: string): BaguettisationTextRe
   if (parts.length < 2) return null;
 
   const longestSegment = parts[0].length >= parts[1].length ? parts[0] : parts[1];
-
-  if (alreadyCorrected) {
-    text = text.replace(/– /g, `–${NARROW_NBSP}`);
-  }
 
   return { text, longestSegment };
 }

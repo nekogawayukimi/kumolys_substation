@@ -9,6 +9,8 @@ import type { FromWorker, RunEnv, ToWorker } from './protocol';
 
 export interface RunCallbacks {
   onLog(level: number, text: string): void;
+  /** Message bref du script (`aegisub.kumolys.notify`). */
+  onNotice?(text: string): void;
   onProgress(p: { percent?: number; task?: string; title?: string }): void;
   onDialog(request: DialogRequest): Promise<DialogResponse>;
 }
@@ -77,6 +79,9 @@ export function runScript(req: RunRequest, cb: RunCallbacks): RunningScript {
     switch (msg.type) {
       case 'log':
         cb.onLog(msg.level, msg.text);
+        break;
+      case 'notice':
+        cb.onNotice?.(msg.text);
         break;
       case 'progress':
         cb.onProgress(msg);

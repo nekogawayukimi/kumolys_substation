@@ -19,6 +19,9 @@ export interface HostScripts {
   add(fileName: string, source: string, meta: SubstationScriptMeta): Promise<SubstationScriptInfo>;
   setEnabled(id: number, enabled: boolean): Promise<void>;
   remove(id: number): Promise<void>;
-  /** Ouvre la fenêtre des préférences sur la section Scripts. */
-  openSettings(): void;
+  /**
+   * Ouvre la fenêtre des préférences sur la section Scripts. Absent (Android, sans fenêtre de
+   * préférences) : « Gérer les scripts… » ouvre la gestion dans l'éditeur.
+   */
+  openSettings?(): void;
 }

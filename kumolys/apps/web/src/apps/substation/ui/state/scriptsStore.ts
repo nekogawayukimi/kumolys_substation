@@ -2,6 +2,8 @@
 // dernier script lancé (« Répéter le dernier script ») et journal des exécutions de la session.
 
 import { create } from 'zustand';
+import { SUBLIME } from '../../edition';
+import { BASE_PACK_NAMESPACE } from '../../lua/pack/basePack';
 import type { SubstationScriptInfo, SubstationScriptPolicy } from '@kumolys/shared';
 import { scriptLibrary, type ScriptLibrary } from '../../lua/library';
 
@@ -114,6 +116,8 @@ export function menuCommands(state: Pick<ScriptsState, 'scripts' | 'policy'>): {
   const groups = new Map<string | null, (ScriptCommandRef & { label: string })[]>();
   for (const s of state.scripts) {
     if (!s.enabled || s.meta.compat === 'incompatible') continue;
+    // Kumolys SubLime : le pack « Outils de base » est rangé dans la Boîte à outils.
+    if (SUBLIME && s.meta.namespace === BASE_PACK_NAMESPACE) continue;
     for (const m of s.meta.macros) {
       // Les noms « Groupe/Commande » forment des groupes, comme dans le format d'origine.
       const slash = m.name.indexOf('/');

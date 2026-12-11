@@ -107,6 +107,11 @@ export interface ScriptHost {
   decodePath?(kind: string): string | null;
   clipboardGet?(): string;
   clipboardSet?(text: string): void;
+  /** Langue de l'interface (code, ex. « fr ») et édition (« substation » ou « sublime »). */
+  language?(): string;
+  edition?(): string;
+  /** Message bref affiché à la fin du script, à la place du message habituel. */
+  notify?(text: string): void;
 }
 
 export interface FeatureInfo {
@@ -431,6 +436,10 @@ function installHost(lua: Lua, holder: { host: ScriptHost }): void {
     file_name: () => h().fileName?.() ?? '',
     project_properties: () => h().projectProperties?.() ?? {},
     decode_path: (kind: string) => h().decodePath?.(kind) ?? null,
+    language: () => h().language?.() ?? null,
+    edition: () => h().edition?.() ?? null,
+    notify: (text: string) => h().notify?.(String(text ?? '')),
+    upper: (text: string) => String(text ?? '').toUpperCase(),
   };
   lua.bindAsync('__host_dialog', async (controls: unknown, buttons: unknown, ids: unknown) => {
     const res = await h().dialog({

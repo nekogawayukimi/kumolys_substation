@@ -31,6 +31,7 @@ import { PANEL_IDS, PRESET_IDS } from '../../layout/presets';
 import { OPEN_TRACKS_EVENT } from '../../../tracks/TracksHost';
 import { usePgsStore } from '../../../tracks/pgsImport';
 import { menuCommands, useScriptsStore } from '../../state/scriptsStore';
+import { BASE_PACK_COMMANDS, BASE_PACK_NAMESPACE } from '../../../lua/pack/basePack';
 import { SUBLIME } from '../../../edition';
 
 interface MenuItemDef {
@@ -661,6 +662,17 @@ export function AppHeader({
         label: t('menu.edit.findReplace'),
         onSelect: () => document.dispatchEvent(new CustomEvent('ms:open-replace')),
       },
+      // Réservé à l'administrateur global ; le serveur revérifie (`requireAdmin`). Déplacé de
+      // la Boîte à outils (demande de Yukimi du 11/12/2026).
+      ...(user?.isAdmin
+        ? [
+            menuHeading(t('menu.tools.section.admin')),
+            {
+              label: t('menu.tools.clearAllHistory'),
+              onSelect: () => document.dispatchEvent(new CustomEvent('ms:clear-all-history')),
+            },
+          ]
+        : []),
     ],
   };
 
@@ -735,6 +747,11 @@ export function AppHeader({
             {
               label: `${check(visiblePanels.includes('ass'))}${t('menu.view.assPanel')}\u2003\u2003${displayCombo('Ctrl+Shift+A', keyLabels(t))}`,
               onSelect: () => togglePanel('ass'),
+            },
+            // Correcteur : déplacé de la Boîte à outils (demande de Yukimi du 11/12/2026).
+            {
+              label: `${check(visiblePanels.includes('grammar'))}${t('menu.tools.grammar')}\u2003\u2003${displayCombo('F7', keyLabels(t))}`,
+              onSelect: () => togglePanel('grammar'),
             },
             {
               label: t('menu.view.shortcuts'),
@@ -850,10 +867,12 @@ export function AppHeader({
     onSelect: () => document.dispatchEvent(new CustomEvent(event)),
   });
   const host = substationHost();
-  // Boîte à outils › Scripts : commandes des scripts Lua installés, rangées par groupe
+  // Menu Scripts : commandes des scripts Lua installés, rangées par groupe
   // (« Groupe/Commande »), puis « Répéter le dernier script » et « Gérer les scripts… ».
   const manageScripts = host.scripts
-    ? () => host.scripts?.openSettings()
+    ? host.scripts.openSettings
+      ? () => host.scripts?.openSettings?.()
+      : () => document.dispatchEvent(new CustomEvent('ms:open-scripts-manager'))
     : hostedInDesktop()
       ? () => askHost(SUBSTATION_HOST.scriptSettings)
       : null;
@@ -889,67 +908,98 @@ export function AppHeader({
   });
   if (manageScripts)
     scriptItems.push({ label: t('menu.tools.scripts.manage'), onSelect: manageScripts });
-  const scriptsSubmenu: MenuSubmenuDef = {
+  // Menu Scripts, à côté de la Boîte à outils (demande de Yukimi du 11/12/2026).
+  const scriptsMenu: MenuDef = {
     label: t('menu.tools.section.scripts'),
-    submenu: scriptItems,
+    items: scriptItems,
   };
+
+  // Kumolys SubLime : les outils de texte, de temps et la syntaxe française viennent du pack
+  // « Outils de base » (scripts Lua), affichés à la même place et sous les mêmes noms que dans
+  // Substation quand le pack est installé et activé.
+  const basePack = SUBLIME
+    ? scriptsState.scripts.find(
+        (s) =>
+          s.enabled && s.meta.namespace === BASE_PACK_NAMESPACE && s.meta.compat !== 'incompatible',
+      )
+    : undefined;
+  const packTool = (index: number): MenuItemDef | null => {
+    const macro = basePack?.meta.macros.find((m) => m.index === index + 1);
+    const cmd = BASE_PACK_COMMANDS[index];
+    if (!basePack || !macro || !cmd) return null;
+    return {
+      label: t(cmd.key),
+      onSelect: () =>
+        document.dispatchEvent(
+          new CustomEvent('ms:run-script', {
+            detail: { scriptId: basePack.id, macro: macro.index, name: t(cmd.key) },
+          }),
+        ),
+    };
+  };
+  const packSection = (section: 'text' | 'timing' | 'review') =>
+    BASE_PACK_COMMANDS.map((c, i) => (c.section === section ? packTool(i) : null)).filter(
+      (x): x is MenuItemDef => x !== null,
+    );
+  const textTools: MenuItemDef[] = SUBLIME
+    ? packSection('text')
+    : [
+        // « Baguettisation » n'a de sens qu'en français ; les autres langues ont une description.
+        tool('menu.tools.baguettisation', 'ms:tool-baguettisation'),
+        tool('menu.tools.alignTopCenter', 'ms:tool-an8'),
+        tool('menu.tools.italicizeLine', 'ms:tool-italicize'),
+        tool('menu.tools.uppercase', 'ms:tool-uppercase'),
+        tool('menu.tools.stripTags', 'ms:tool-strip-tags'),
+        tool('menu.tools.stripHonorifics', 'ms:tool-strip-honorifics'),
+      ];
+  const timingTools: MenuItemDef[] = SUBLIME
+    ? packSection('timing')
+    : [
+        tool('menu.tools.sortChronological', 'ms:tool-sort-chronological'),
+        tool('menu.tools.flagBadDuration', 'ms:tool-flag-bad-duration'),
+        // Chevauchements : sur tout le fichier, remplace la sélection par les lignes trouvées.
+        tool('menu.tools.detectOverlaps', 'ms:tool-detect-overlaps'),
+        // Voir enforceMinimumGap (packages/shared/src/gap.ts) ; sans effet sur les commentaires
+        // et les acteurs « sign »/« title ».
+        tool('menu.tools.enforceMinGap', 'ms:tool-enforce-min-gap'),
+      ];
+  const reviewTools: MenuItemDef[] = SUBLIME
+    ? packSection('review')
+    : [tool('menu.tools.frenchCorrections', 'ms:open-french-corrections')];
+  const mediaTools: MenuItemDef[] = [
+    // Whisper et OCR : seulement sur l'ordinateur (jamais dans le cloud, choix de Yukimi).
+    ...(host.whisper ? [tool('menu.tools.whisper', 'ms:open-whisper')] : []),
+    ...(host.ocr ? [tool('menu.tools.ocr', 'ms:open-ocr')] : []),
+    ...(serverFeatures || host.ai ? [tool('menu.tools.aiTranslate', 'ms:open-ai-translate')] : []),
+  ];
+  // Boîte à outils (demande de Yukimi du 11/12/2026) : « Temps et enchaînement » en sous-menu ;
+  // le Correcteur passe dans Affichage, la suppression de l'historique dans Édition, les scripts
+  // dans leur propre menu.
   const toolsMenu: MenuDef = {
     label: t('menu.tools.label'),
     items: [
-      // Kumolys SubLime : ces outils ne sont pas intégrés, ils sont proposés en scripts Lua (pack
-      // « Outils de base » du catalogue, choix de Yukimi du 10/12/2026). Substation garde tout.
-      ...(SUBLIME
-        ? [menuHeading(t('menu.tools.section.review'))]
-        : [
-            menuHeading(t('menu.tools.section.text')),
-            // « Baguettisation » n'a de sens qu'en français ; les autres langues ont une description.
-            tool('menu.tools.baguettisation', 'ms:tool-baguettisation'),
-            tool('menu.tools.alignTopCenter', 'ms:tool-an8'),
-            tool('menu.tools.italicizeLine', 'ms:tool-italicize'),
-            tool('menu.tools.uppercase', 'ms:tool-uppercase'),
-            tool('menu.tools.stripTags', 'ms:tool-strip-tags'),
-            tool('menu.tools.stripHonorifics', 'ms:tool-strip-honorifics'),
-            menuHeading(t('menu.tools.section.timing')),
-            tool('menu.tools.sortChronological', 'ms:tool-sort-chronological'),
-            tool('menu.tools.flagBadDuration', 'ms:tool-flag-bad-duration'),
-            // Chevauchements : sur tout le fichier, remplace la sélection par les lignes trouvées.
-            tool('menu.tools.detectOverlaps', 'ms:tool-detect-overlaps'),
-            // Voir enforceMinimumGap (packages/shared/src/gap.ts) ; sans effet sur les commentaires
-            // et les acteurs « sign »/« title ».
-            tool('menu.tools.enforceMinGap', 'ms:tool-enforce-min-gap'),
-            menuHeading(t('menu.tools.section.review')),
-            tool('menu.tools.frenchCorrections', 'ms:open-french-corrections'),
-          ]),
-      {
-        label: `${check(visiblePanels.includes('grammar'))}${t('menu.tools.grammar')}\u2003\u2003${displayCombo('F7', keyLabels(t))}`,
-        onSelect: () => togglePanel('grammar'),
-      },
-      // Whisper et OCR : seulement sur l'ordinateur (jamais dans le cloud, choix de Yukimi).
-      ...(host.whisper || host.ocr || serverFeatures || host.ai
-        ? [menuHeading(t('menu.tools.section.media'))]
+      ...(textTools.length > 0 ? [menuHeading(t('menu.tools.section.text')), ...textTools] : []),
+      ...(timingTools.length > 0
+        ? [{ label: t('menu.tools.section.timing'), submenu: timingTools } as MenuSubmenuDef]
         : []),
-      ...(host.whisper ? [tool('menu.tools.whisper', 'ms:open-whisper')] : []),
-      ...(host.ocr ? [tool('menu.tools.ocr', 'ms:open-ocr')] : []),
-      ...(serverFeatures || host.ai
-        ? [tool('menu.tools.aiTranslate', 'ms:open-ai-translate')]
+      ...(reviewTools.length > 0
+        ? [menuHeading(t('menu.tools.section.review')), ...reviewTools]
         : []),
-      // Section Scripts : un trait puis le sous-menu (maquette validée).
-      menuHeading(''),
-      scriptsSubmenu,
-      // Réservé à l'administrateur global ; le serveur revérifie (`requireAdmin`).
-      ...(user?.isAdmin
-        ? [
-            menuHeading(t('menu.tools.section.admin')),
-            tool('menu.tools.clearAllHistory', 'ms:clear-all-history'),
-          ]
-        : []),
+      ...(mediaTools.length > 0 ? [menuHeading(t('menu.tools.section.media')), ...mediaTools] : []),
     ],
   };
 
   // Sur l'accueil (aucun projet ouvert, minimal=true), Fichier/Édition/Vidéo-Audio/Boîte à
   // outils n'ont pas de sens : seul Affichage (avec son sous-menu Langue) est conservé (l'À
   // propos est celui du bureau Kumolys) — voir la construction de `menus` plus bas.
-  const fullMenus: MenuDef[] = [fileMenu, editMenu, viewMenu, videoMenu, toolsMenu];
+  const fullMenus: MenuDef[] = [
+    fileMenu,
+    editMenu,
+    viewMenu,
+    videoMenu,
+    ...(toolsMenu.items.length > 0 ? [toolsMenu] : []),
+    scriptsMenu,
+  ];
 
   // Affichage (avec son sous-menu Langue en premier) est désormais affiché sur TOUTES les
   // pages, y compris l'accueil (Modifié 14/09/2026, sur demande — voir le commentaire sur

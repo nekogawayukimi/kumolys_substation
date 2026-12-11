@@ -7,6 +7,7 @@ import type { HostScripts } from '../../../lua/hostScripts';
 import { scriptLibrary } from '../../../lua/library';
 import { useT } from '../../lib/i18n';
 import { useScriptsStore } from '../../state/scriptsStore';
+import { SUBLIME } from '../../../edition';
 import {
   compatColor,
   compatLabel,
@@ -86,7 +87,7 @@ export function ScriptsSettings({ host }: { host?: HostScripts } = {}) {
   }, [lib, refresh]);
 
   useEffect(() => {
-    if (tab !== 'catalog' || lib.kind !== 'account') return;
+    if (tab !== 'catalog' || !(lib.kind === 'account' || SUBLIME)) return;
     let live = true;
     lib
       .catalog()
@@ -128,7 +129,7 @@ export function ScriptsSettings({ host }: { host?: HostScripts } = {}) {
 
   const tabs: [Tab, string][] = [
     ['installed', `${t('scripts.settings.tabInstalled')} · ${scripts.length}`],
-    ...(lib.kind === 'account'
+    ...(lib.kind === 'account' || SUBLIME
       ? ([['catalog', t('scripts.settings.tabCatalog')]] as [Tab, string][])
       : []),
     ['journal', t('scripts.settings.tabJournal')],
@@ -155,7 +156,9 @@ export function ScriptsSettings({ host }: { host?: HostScripts } = {}) {
             </div>
             <div style={muted}>
               {s.catalogId !== null
-                ? t('scripts.settings.fromCatalog')
+                ? lib.kind === 'device'
+                  ? t('scripts.settings.fromApp')
+                  : t('scripts.settings.fromCatalog')
                 : t('scripts.settings.fromFile')}
               {' · '}
               {t('scripts.settings.commands', { count: s.meta.macros.length })}

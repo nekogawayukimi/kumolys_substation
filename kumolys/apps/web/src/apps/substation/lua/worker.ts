@@ -87,7 +87,7 @@ function textExtents(style: TextStyle, text: string): [number, number, number, n
 
 // --- Hôte vu par le script ------------------------------------------------------------------------
 
-function makeHost(env: RunEnv | null): ScriptHost {
+function makeHost(env: RunEnv | null, lang?: { language?: string; edition?: string }): ScriptHost {
   const fr = env?.frameRate ?? null;
   return {
     log: (level, text) => post({ type: 'log', level, text }),
@@ -112,6 +112,9 @@ function makeHost(env: RunEnv | null): ScriptHost {
     fileName: () => env?.fileName ?? '',
     projectProperties: () => env?.projectProperties ?? {},
     decodePath: (kind) => (kind === 'script' ? '' : null),
+    language: () => env?.language ?? lang?.language ?? 'en',
+    edition: () => env?.edition ?? lang?.edition ?? 'substation',
+    notify: (text) => post({ type: 'notice', text }),
   };
 }
 
@@ -130,7 +133,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
   }
   if (msg.type === 'inspect') {
     try {
-      const script = await LuaScript.load(msg.source, makeHost(null), {
+      const script = await LuaScript.load(msg.source, makeHost(null, msg), {
         fileName: msg.fileName,
         wasmUri: msg.wasmUri,
       });

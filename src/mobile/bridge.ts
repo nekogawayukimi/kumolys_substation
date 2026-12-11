@@ -84,6 +84,7 @@ export function createMobileBridge(tr: (text: string) => string): DesktopBridge 
     ...androidUpdates,
     ...androidGrammar,
     ...androidScripts,
+    noPreferencesWindow: true,
     // Pas d'accès aux fichiers voisins d'un document choisi sur Android : la section projet
     // d'un .ass y garde sa vidéo telle quelle (seule la ligne active est reprise).
     projectOpenBeside: (_token, relative) =>
