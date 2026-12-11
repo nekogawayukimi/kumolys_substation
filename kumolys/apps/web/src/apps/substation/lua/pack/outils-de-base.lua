@@ -845,12 +845,10 @@ end
 
 -- Baguettisation : répliques « - A\N- B » en tirets demi-cadratins, style TiretsDefault (an1),
 -- bloc centré par une marge gauche calculée sur la plus longue des deux répliques.
-local NARROW_NBSP = " " -- valeur de Substation (voir ui/lib/baguettisation.ts)
+-- Après le tiret : une espace normale, jamais d'espace fine insécable (choix de Yukimi).
 
 local function baguettisation_text(raw)
-  local already = raw:find("–" .. NARROW_NBSP, 1, true) ~= nil
   local text = raw:gsub("–", "-"):gsub("—", "-")
-  text = text:gsub("%-" .. NARROW_NBSP, "- ")
   if text:sub(1, 2) ~= "- " then return nil end
   text = text:gsub("%- ", "– ")
   local clean = strip_tags(text)
@@ -861,7 +859,6 @@ local function baguettisation_text(raw)
   local next_cut = rest:find("\\N", 1, true)
   local second = next_cut and rest:sub(1, next_cut - 1) or rest
   local longest = js_length(first) >= js_length(second) and first or second
-  if already then text = text:gsub("– ", "–" .. NARROW_NBSP) end
   return text, longest
 end
 
