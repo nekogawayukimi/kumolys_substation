@@ -235,6 +235,21 @@ describe('scripts/update-manifest.mjs', () => {
       }),
     ).toThrow(/ne correspond pas/);
   });
+
+  it('reconnaît les installateurs de Kumolys SubLime', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'ks-rel-'));
+    const pkg = JSON.parse(await readFile('package.json', 'utf8')) as { version: string };
+    await writeFile(path.join(dir, `Kumolys-SubLime-${pkg.version}-mac-arm64.dmg`), payload);
+    await writeFile(path.join(dir, 'notes.md'), 'Notes');
+    const pem = other.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    // Installateur reconnu : l'échec vient de la clé, pas de « Aucun installateur ».
+    expect(() =>
+      execFileSync('node', ['scripts/update-manifest.mjs', dir, path.join(dir, 'notes.md')], {
+        env: { ...process.env, KUMOLYS_UPDATE_KEY: pem },
+        stdio: 'pipe',
+      }),
+    ).toThrow(/ne correspond pas/);
+  });
 });
 
 describe('mise à jour Windows en administrateur', () => {
