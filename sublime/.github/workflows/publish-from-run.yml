@@ -1,0 +1,66 @@
+# Publie une version à partir des installateurs déjà construits par un run de « Publier une
+# version » dont seul le job publish a échoué : évite de tout reconstruire (une heure, et le
+# Mac arm64 quand GitHub n'en trouve pas). Mêmes étapes que le job publish de release.yml ;
+# l'étiquette vX.Y.Z est posée sur le commit qui a construit les installateurs.
+name: Publier depuis un run
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Identifiant du run de « Publier une version » (dans son adresse, après /runs/)
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier le run source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" \
+            --jq '[.path, .head_sha] | @tsv' > run.tsv
+          read -r wf sha < run.tsv
+          test "$wf" = .github/workflows/release.yml || { echo "Run $RUN_ID : $wf, pas release.yml"; exit 1; }
+          echo "SOURCE_SHA=$sha" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+          pattern: '{mac,linux,windows}-*'
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Six installateurs attendus
+        run: |
+          ls -l dist-release
+          for ext in dmg exe AppImage deb rpm; do
+            n=$(ls dist-release/*."$ext" 2>/dev/null | wc -l)
+            test "$n" -eq 2 || { echo "$n fichier(s) .$ext au lieu de 2"; exit 1; }
+          done
+      - name: Signer latest.json (Ed25519)
+        env:
+          KUMOLYS_UPDATE_KEY: ${{ secrets.KUMOLYS_UPDATE_KEY }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          EN=release-notes/$VERSION.en.md; [ -f "$EN" ] || EN=
+          node scripts/update-manifest.mjs dist-release "release-notes/$VERSION.md" $EN
+      - name: Publier sur GitHub Releases (brouillon)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" dist-release/* --clobber
+          else
+            gh release create "v$VERSION" dist-release/* --target "$SOURCE_SHA" --draft \
+              --title "Kumolys SubLime $VERSION" \
+              --notes-file "release-notes/$VERSION.md"
+          fi

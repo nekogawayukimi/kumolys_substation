@@ -21,6 +21,10 @@ on:
         description: Publier la version de package.json (crée l'étiquette vX.Y.Z sur ce commit)
         type: boolean
         default: false
+      mac_arm64_runner:
+        description: Machine du job macOS arm64 (self-hosted pour un Mac à soi si GitHub n'en trouve pas)
+        type: string
+        default: macos-latest
 
 permissions:
   contents: read
@@ -38,7 +42,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-15, arch: arm64 }
+          # Les machines arm64 de GitHub manquent (« not acquired by Runner of type hosted »,
+          # macos-15 comme macos-latest, décembre 2026) : « Run workflow » peut envoyer ce job
+          # sur un Mac Apple Silicon enregistré comme runner self-hosted. FFmpeg et whisper.cpp
+          # restent compilés pour macOS 12 et plus (MACOSX_DEPLOYMENT_TARGET).
+          - { runner: "${{ inputs.mac_arm64_runner || 'macos-latest' }}", arch: arm64 }
           # macos-13 a été retiré par GitHub (décembre 2025) : dernier runner Intel.
           - { runner: macos-15-intel, arch: x64 }
     runs-on: ${{ matrix.runner }}

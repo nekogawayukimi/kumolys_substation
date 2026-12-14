@@ -26,10 +26,13 @@ if (!pem) {
 }
 const { version } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-/** Kumolys-Substation-1.1.0-mac-arm64.zip → { platform, arch, kind }. */
+/**
+ * Kumolys-Substation-1.1.0-mac-arm64.zip (ou Kumolys-SubLime-…, l'édition SubLime) →
+ * { platform, arch, kind }.
+ */
 export function classify(name) {
   const m =
-    /^Kumolys-Substation-(\d+\.\d+\.\d+)-(mac|win|linux)-(x64|arm64|x86_64|amd64|aarch64)\.(dmg|zip|exe|AppImage|deb|rpm)$/.exec(
+    /^Kumolys-(?:Substation|SubLime)-(\d+\.\d+\.\d+)-(mac|win|linux)-(x64|arm64|x86_64|amd64|aarch64)\.(dmg|zip|exe|AppImage|deb|rpm)$/.exec(
       name,
     );
   if (!m) return undefined;

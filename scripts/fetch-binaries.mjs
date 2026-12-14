@@ -100,17 +100,17 @@ for (const target of targets) {
 
 /**
  * Archive .zip : unzip, sinon (machines Windows de GitHub Actions sans unzip depuis
- * l'image du 7 décembre 2026) Expand-Archive de PowerShell.
+ * l'image du 7 décembre 2026) le tar de Windows (bsdtar, lit les .zip, présent depuis
+ * Windows 10 1803). Pas Expand-Archive : lancé depuis l'étape pwsh, Windows PowerShell
+ * hérite du PSModulePath de PowerShell 7 et charge son module Archive, incompatible
+ * (« Cannot find an overload for "ExtractToDirectory" », 11/12/2026).
  */
 function unzip(archive, out) {
   try {
     execFileSync('unzip', ['-q', archive, '-d', out]);
   } catch (err) {
     if (err?.code !== 'ENOENT' || process.platform !== 'win32') throw err;
-    execFileSync('powershell', [
-      '-NoProfile',
-      '-Command',
-      `Expand-Archive -LiteralPath '${archive.replaceAll("'", "''")}' -DestinationPath '${out.replaceAll("'", "''")}' -Force`,
-    ]);
+    const tar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+    execFileSync(tar, ['-xf', archive, '-C', out]);
   }
 }
