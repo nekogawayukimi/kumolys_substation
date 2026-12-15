@@ -13,7 +13,15 @@ import {
   type Conflict,
   type Destination,
 } from './destination';
-import { outputsOf, startExtraction, type PgsChoice, type TextChoice } from './extraction';
+import {
+  namesProblems,
+  outputsOf,
+  proposedBase,
+  startExtraction,
+  type NameProblem,
+  type PgsChoice,
+  type TextChoice,
+} from './extraction';
 import { canOcrPgs, type PgsRequest } from './pgsImport';
 import { canReadSource, extractTrack, listTracks, refOf } from './source';
 import {
@@ -541,7 +549,7 @@ function ExtractDialog({
   onClose: () => void;
   onStarted: () => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const host = substationHost().tracks;
   const videoFolder =
     source.kind === 'kumolys' && source.space && source.path
@@ -578,10 +586,22 @@ function ExtractDialog({
     };
   }, [source, host]);
 
-  const names = useMemo(
-    () => tracks.flatMap((tr) => outputsOf({ source, text, pgs }, tr).map((o) => o.name)),
-    [tracks, source, text, pgs],
+  // Noms tapés (sans extension), par numéro de piste ; absent = nom proposé.
+  const [names, setNames] = useState<Record<number, string>>({});
+  const problems = useMemo(
+    () => namesProblems({ source, text, pgs, names }, tracks),
+    [tracks, source, text, pgs, names],
   );
+  const blocked = Object.keys(problems).length > 0;
+  const edited = tracks.some(
+    (tr) => names[tr.index] !== undefined && names[tr.index] !== proposedBase(source.name, tr),
+  );
+  const problemText = (p: NameProblem) =>
+    p === 'empty'
+      ? t('Le nom ne peut pas être vide.')
+      : p === 'char'
+        ? t('Caractère interdit : / \\ : * ? " < > |')
+        : t('Même nom qu’un autre fichier extrait.');
 
   const deviceLabel = device
     ? device.kind === 'download'
@@ -602,6 +622,7 @@ function ExtractDialog({
   }
 
   function go() {
+    if (blocked) return;
     let destination: Destination | null;
     if (where === 'kumolys') {
       if (!kFolder) return setPicking(true);
@@ -617,7 +638,7 @@ function ExtractDialog({
         device ?? (host || canPickBrowserFolder() ? null : { kind: 'download', label: '' });
       if (!destination) return void chooseDevice();
     }
-    startExtraction({ source, tracks, text, pgs, conflict, destination });
+    startExtraction({ source, tracks, text, pgs, conflict, destination, names });
     onStarted();
   }
 
@@ -679,9 +700,67 @@ function ExtractDialog({
             </button>
           )}
         </div>
-        <div className="sst-field">
+        <div className="sst-field sst-field--top">
           <span>{t('Noms des fichiers')}</span>
-          <span className="sst-path sst-names">{names.join(' · ')}</span>
+          <div className="sst-names">
+            {tracks.map((tr) => {
+              const files = outputsOf({ source, text, pgs, names }, tr);
+              const proposed = proposedBase(source.name, tr);
+              const value = names[tr.index] ?? proposed;
+              const problem = problems[tr.index];
+              const label = [
+                t('n° {n}', { n: tr.index }),
+                languageName(tr.language, locale),
+                tr.title ?? '',
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              return (
+                <div key={tr.index} className="sst-name-row">
+                  <span className="sst-name-label" title={label}>
+                    {label}
+                  </span>
+                  <input
+                    type="text"
+                    className={`sst-name-input${problem ? ' is-bad' : value !== proposed ? ' is-edited' : ''}`}
+                    value={value}
+                    spellCheck={false}
+                    aria-label={t('Nom du fichier de la piste n° {n}', { n: tr.index })}
+                    aria-invalid={problem ? true : undefined}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setNames((n) => ({ ...n, [tr.index]: v }));
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        go();
+                      }
+                    }}
+                  />
+                  <span className="sst-name-ext">{files.map((f) => `.${f.ext}`).join(' + ')}</span>
+                  {problem && (
+                    <span className="sst-name-error" role="alert">
+                      {problemText(problem)}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+            <div className="sst-name-tools">
+              <button
+                type="button"
+                className="sst-link"
+                disabled={!edited}
+                onClick={() => setNames({})}
+              >
+                {t('↺ Rétablir les noms proposés')}
+              </button>
+              <span className="sst-muted">
+                {t('L’extension suit le format choisi ci-dessous.')}
+              </span>
+            </div>
+          </div>
         </div>
         {hasText && (
           <div className="sst-field">
@@ -721,19 +800,21 @@ function ExtractDialog({
           </p>
         )}
         <div className="sst-foot">
-          <span className="sst-muted">
-            {where === 'kumolys'
-              ? t('Les fichiers apparaissent dans Fichiers de Kumolys dès qu’ils sont prêts.')
-              : device?.kind === 'download' || (!device && !host && !canPickBrowserFolder())
-                ? t(
-                    'Ce navigateur ne permet pas de choisir un dossier : les fichiers arrivent dans Téléchargements.',
-                  )
-                : t('Les fichiers sont écrits directement dans ce dossier de l’ordinateur.')}
+          <span className={blocked ? 'sst-error-inline' : 'sst-muted'}>
+            {blocked
+              ? t('Corrigez les noms en rouge pour extraire.')
+              : where === 'kumolys'
+                ? t('Les fichiers apparaissent dans Fichiers de Kumolys dès qu’ils sont prêts.')
+                : device?.kind === 'download' || (!device && !host && !canPickBrowserFolder())
+                  ? t(
+                      'Ce navigateur ne permet pas de choisir un dossier : les fichiers arrivent dans Téléchargements.',
+                    )
+                  : t('Les fichiers sont écrits directement dans ce dossier de l’ordinateur.')}
           </span>
           <button type="button" onClick={onClose}>
             {t('Annuler')}
           </button>
-          <button type="button" className="sst-primary" onClick={go}>
+          <button type="button" className="sst-primary" disabled={blocked} onClick={go}>
             {t('Extraire')}
           </button>
         </div>
