@@ -688,6 +688,8 @@ export function AppHeader({
   // (Relecture),
   // Alt+5 à Alt+9 pour les cinq premières dispositions personnelles.
   const check = (on: boolean) => (on ? '✓ ' : '   ');
+  const gridHighlightPlaying = useUiStore((st) => st.gridHighlightPlaying);
+  const gridFollowPlayback = useUiStore((st) => st.gridFollowPlayback);
   const presetKeys: Record<string, string> = {
     classique: '1',
     calage: '2',
@@ -756,6 +758,15 @@ export function AppHeader({
             {
               label: t('menu.view.shortcuts'),
               onSelect: () => useUiStore.getState().setShortcutsModalOpen(true),
+            },
+            // Liste des lignes pendant la lecture (maquettes captures/maquettes-surlignage-lecture).
+            {
+              label: `${check(gridHighlightPlaying)}${t('menu.view.highlightPlaying')}`,
+              onSelect: () => useUiStore.getState().setGridHighlightPlaying(!gridHighlightPlaying),
+            },
+            {
+              label: `${check(gridFollowPlayback)}${t('menu.view.followPlayback')}`,
+              onSelect: () => useUiStore.getState().setGridFollowPlayback(!gridFollowPlayback),
             },
           ]
         : []),

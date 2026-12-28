@@ -412,6 +412,7 @@ export function registerToolsIpc(deps: ToolsDeps, tokens: MediaTokens): ToolsIpc
       'instances',
       'fonts',
       'project',
+      'lines',
       'video',
       'whisper',
       'ocr',

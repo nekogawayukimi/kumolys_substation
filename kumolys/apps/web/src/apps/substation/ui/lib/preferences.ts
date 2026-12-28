@@ -39,6 +39,8 @@ export function snapshotPreferences(): Record<string, unknown> {
     leadInMs: s.leadInMs,
     leadOutMs: s.leadOutMs,
     autoSeek: s.autoSeek,
+    gridHighlightPlaying: s.gridHighlightPlaying,
+    gridFollowPlayback: s.gridFollowPlayback,
     projectOpenVideo: s.projectOpenVideo,
     projectRestoreLine: s.projectRestoreLine,
     projectRestorePosition: s.projectRestorePosition,
