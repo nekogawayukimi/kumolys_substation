@@ -47,5 +47,18 @@ if [[ "$WITH_JRE" == 1 ]]; then
   for lib in jawt awt_xawt splashscreen jsound fontmanager javajpeg lcms; do
     rm -f "$OUT/jre/lib/lib$lib".{so,dylib} "$OUT/jre/bin/$lib.dll"
   done
+  # Linux : le Java copié vient de la machine de construction et exige sa version de glibc.
+  # Construit sur un système trop récent (glibc 2.38+), il ne démarre pas sur Ubuntu 22.04
+  # (glibc 2.35) : le correcteur retombe alors sur l'orthographe seule. Construire sur
+  # Ubuntu 22.04 (ou Debian 12), par exemple dans un conteneur.
+  if [[ "$(uname -s)" == Linux ]] && command -v objdump >/dev/null; then
+    need="$(objdump -T "$OUT"/jre/bin/java "$OUT"/jre/lib/*.so "$OUT"/jre/lib/server/*.so 2>/dev/null |
+      grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -n 1)"
+    if [[ -n "$need" && "$(printf '%s\n2.35\n' "$need" | sort -V | tail -n 1)" != 2.35 ]]; then
+      echo "Ce Java exige glibc $need : il ne démarrera pas sur Ubuntu 22.04 (2.35)." >&2
+      echo "Construisez le correcteur sur Ubuntu 22.04 (KUMOLYS_GRAMMAR_ANY_GLIBC=1 pour passer outre)." >&2
+      [[ "${KUMOLYS_GRAMMAR_ANY_GLIBC:-0}" == 1 ]] || exit 1
+    fi
+  fi
 fi
 echo "Correcteur prêt dans $OUT ($(du -sh "$OUT" | cut -f1))"

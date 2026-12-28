@@ -47,6 +47,8 @@ local type, pairs, ipairs, next, select, tostring, tonumber, error, setmetatable
 local sformat, sgsub, sfind, ssub, slower = string.format, string.gsub, string.find, string.sub, string.lower
 local tinsert, tremove, tsort, tconcat = table.insert, table.remove, table.sort, table.concat
 local floor = math.floor
+local newproxy = newproxy
+_G.newproxy = nil
 
 ---------------------------------------------------------------------------------------------------
 -- Bac à sable : rien qui lance un processus ou touche aux fichiers de la machine.
@@ -62,6 +64,27 @@ package.loadlib = nil
 package.cpath = ''
 dofile = nil
 loadfile = nil
+
+-- Lua précompilé refusé : seul du texte source est chargé.
+do
+  local raw_loadstring, raw_load = loadstring, load
+  local function is_binary(s) return type(s) == 'string' and s:byte(1) == 27 end
+  function loadstring(s, name)
+    if is_binary(s) then return nil, 'code Lua précompilé refusé' end
+    return raw_loadstring(s, name)
+  end
+  function load(f, name)
+    if type(f) ~= 'function' then return raw_load(f, name) end
+    local parts = {}
+    while true do
+      local piece = f()
+      if piece == nil or piece == '' then break end
+      parts[#parts + 1] = piece
+    end
+    return loadstring(table.concat(parts), name or '=(load)')
+  end
+  string.dump = nil
+end
 
 ---------------------------------------------------------------------------------------------------
 -- pcall / xpcall qui laissent passer les attentes (boîtes de dialogue) : technique « coxpcall ».
@@ -111,6 +134,28 @@ do
     local co = co_create(wrap(f))
     return handle(identity, co, co_resume(co, ...))
   end
+end
+
+---------------------------------------------------------------------------------------------------
+-- `debug` réduit à ce que les scripts utilisent pour leurs messages (traceback, getinfo sans la
+-- fonction) : le reste donnerait accès aux objets internes de l'application (audit du 28/12/2026).
+---------------------------------------------------------------------------------------------------
+do
+  local traceback, getinfo = debug.traceback, debug.getinfo
+  debug = {
+    traceback = traceback,
+    getinfo = function(a, b, c)
+      -- Un niveau de plus : cette fonction s'ajoute à la pile.
+      if type(a) == 'number' then a = a + 1 end
+      local info
+      if c ~= nil then info = getinfo(a, b, c)
+      elseif b ~= nil then info = getinfo(a, b)
+      else info = getinfo(a) end
+      if type(info) == 'table' then info.func = nil end
+      return info
+    end,
+  }
+  package.loaded.debug = debug
 end
 
 ---------------------------------------------------------------------------------------------------

@@ -77,3 +77,7 @@ export const DEFAULT_SUBSTATION_SCRIPT_SETTINGS: SubstationScriptAdminSettings =
 
 /** Taille maximale d'un script (octets). */
 export const MAX_SUBSTATION_SCRIPT_BYTES = 2 * 1024 * 1024;
+
+/** Scripts ajoutés par une même personne : ils sont gardés en base, hors quota de Fichiers. */
+export const MAX_SUBSTATION_SCRIPTS = 300;
+export const MAX_SUBSTATION_SCRIPTS_BYTES = 50 * 1024 * 1024;

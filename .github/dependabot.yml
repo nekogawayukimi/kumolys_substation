@@ -1,0 +1,35 @@
+# Mises à jour des dépendances de Substation pour ordinateur et Android, relues puis fusionnées à
+# la main. Kumolys SubLime suit par export (scripts/export-sublime.mjs) : rien à régler là-bas.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    commit-message:
+      prefix: 'Dépendances'
+    ignore:
+      # Les types de Node suivent la version de Node utilisée (22), pas la dernière.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+    groups:
+      correctifs:
+        update-types: [patch]
+      mineures:
+        update-types: [minor]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    commit-message:
+      prefix: 'Actions'
+    groups:
+      actions:
+        patterns: ['*']

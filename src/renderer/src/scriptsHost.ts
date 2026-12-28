@@ -48,7 +48,5 @@ export const desktopScripts: HostScripts = {
   setEnabled: (id, enabled) => bridge.scriptsSetEnabled(id, enabled),
   remove: (id) => bridge.scriptsRemove(id),
   // Android n'a pas de fenêtre de préférences : « Gérer les scripts… » s'ouvre dans l'éditeur.
-  ...(bridge.noPreferencesWindow
-    ? {}
-    : { openSettings: () => bridge.openPreferences('scripts') }),
+  ...(bridge.noPreferencesWindow ? {} : { openSettings: () => bridge.openPreferences('scripts') }),
 };

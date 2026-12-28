@@ -64,6 +64,10 @@ const TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
 };
 
+/** Politique des Workers (dont celui des scripts Lua) : rien hors de l'app, pas de code évalué. */
+export const WORKER_CSP =
+  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; font-src 'self' data: blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'";
+
 export function handleScheme(opts: {
   rendererDir: string;
   devUrl?: string;
@@ -175,6 +179,9 @@ export function handleScheme(opts: {
         headers: {
           'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
           'Cache-Control': 'no-cache',
+          // La CSP des pages (balise <meta>) ne vaut pas pour les Workers : ils suivent celle de
+          // leur propre fichier (audit du 28/12/2026).
+          ...(path.extname(file) === '.js' ? { 'Content-Security-Policy': WORKER_CSP } : {}),
         },
       });
     } catch {

@@ -10,6 +10,7 @@ import {
   type ScriptHost,
   type TextStyle,
 } from './engine';
+import { lockdown } from './lockdown';
 import { scriptFrameFromMs, scriptMsFromFrame } from './frames';
 import type { FromWorker, MeasureFont, RunEnv, ToWorker } from './protocol';
 
@@ -136,6 +137,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       const script = await LuaScript.load(msg.source, makeHost(null, msg), {
         fileName: msg.fileName,
         wasmUri: msg.wasmUri,
+        beforeScript: () => lockdown(self),
       });
       post({
         type: 'inspected',
@@ -156,6 +158,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
     const script = await LuaScript.load(msg.source, host, {
       fileName: msg.fileName,
       wasmUri: msg.wasmUri,
+      beforeScript: () => lockdown(self),
     });
     const applicable = await script.validate(msg.macro, msg.doc, msg.selection, msg.active);
     if (!applicable) {
