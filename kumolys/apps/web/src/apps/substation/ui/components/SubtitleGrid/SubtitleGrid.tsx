@@ -55,6 +55,11 @@ interface Props {
   videoLoaded?: boolean;
   /** Détections du correcteur par ligne ; absent : panneau Correcteur fermé (pas de colonne). */
   grammarIssues?: Record<string, GrammarIssue[]> | null;
+  /** Lignes affichées à l'image en cours (surlignées, maquettes
+   *  captures/maquettes-surlignage-lecture) ; absent : surlignage désactivé. */
+  playingLineIds?: ReadonlySet<string> | null;
+  /** Lecture en cours et « Faire défiler la liste pour suivre la lecture » coché. */
+  followPlayback?: boolean;
 }
 
 interface FilterRowState {
@@ -240,6 +245,8 @@ export function SubtitleGrid({
   author,
   videoLoaded = false,
   grammarIssues = null,
+  playingLineIds = null,
+  followPlayback = false,
 }: Props) {
   const t = useT();
   const pgsSession = usePgsStore((s) => s.session);
@@ -361,6 +368,28 @@ export function SubtitleGrid({
       container.scrollTop += rowRect.bottom - containerRect.bottom;
     }
   }, [selectedLineIds]);
+
+  // Suivre la lecture : la première ligne lue est ramenée dans la vue (défilement minimal,
+  // sous l'en-tête fixé), seulement quand elle change et qu'elle n'est pas déjà visible.
+  const firstPlayingId = useMemo(() => {
+    if (!followPlayback || !playingLineIds || playingLineIds.size === 0 || !project) return null;
+    return project.lines.find((l) => playingLineIds.has(l.id))?.id ?? null;
+  }, [followPlayback, playingLineIds, project]);
+  useLayoutEffect(() => {
+    if (!firstPlayingId) return;
+    const container = tableWrapperRef.current;
+    const row = rowRefs.current.get(firstPlayingId);
+    if (!container || !row) return;
+    const containerRect = container.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    const headerHeight = theadRef.current?.getBoundingClientRect().height ?? 0;
+    const topBound = containerRect.top + headerHeight;
+    if (rowRect.top < topBound) {
+      container.scrollTop -= topBound - rowRect.top;
+    } else if (rowRect.bottom > containerRect.bottom) {
+      container.scrollTop += rowRect.bottom - containerRect.bottom;
+    }
+  }, [firstPlayingId]);
 
   // Section projet des .ass (Scroll Position) : première ligne visible, et défilement qui met
   // une ligne tout en haut (voir lib/gridScroll.ts).
@@ -740,6 +769,7 @@ export function SubtitleGrid({
               const status = getCpsStatus(cps, cpsSettings);
               const selected = selectedLineIds.includes(line.id);
               const overlapsSelection = !selected && overlappingWithSelection.has(line.id);
+              const playing = playingLineIds?.has(line.id) ?? false;
               const styleName =
                 project.styles.find((s) => s.id === line.styleId)?.name ?? line.styleId;
               const lockedBy = lockedByOthers[line.id];
@@ -754,6 +784,8 @@ export function SubtitleGrid({
                   }}
                   onClick={(e) => toggle(line.id, e)}
                   onContextMenu={(e) => openContextMenu(e, line.id)}
+                  className={playing ? 'ms-row-playing' : undefined}
+                  data-playing={playing || undefined}
                   title={overlapsSelection ? t('subtitleGrid.row.overlapsTitle') : undefined}
                   style={{
                     background: selected
@@ -766,6 +798,15 @@ export function SubtitleGrid({
                   }}
                 >
                   <td style={{ padding: 4, whiteSpace: 'nowrap' }}>
+                    {playingLineIds && (
+                      <span
+                        className="ms-row-playing__mark"
+                        aria-hidden="true"
+                        title={playing ? t('subtitleGrid.row.playingTitle') : undefined}
+                      >
+                        ▶
+                      </span>
+                    )}
                     {line.index}
                     {needsCheck(pgsSession, line) && (
                       <span className="sst-ocrflag" title={t('grid.ocrUncertain')}>

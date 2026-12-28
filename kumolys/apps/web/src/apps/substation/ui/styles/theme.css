@@ -8,6 +8,8 @@
   --ms-accent: #3d8bfd;
   --ms-warning: #e0a72c;
   --ms-error: #e0503c;
+  /* Lignes en cours de lecture dans la liste : orange de Substation (turquoise dans SubLime). */
+  --ms-playing: #f0a030;
   --ms-font-ui: 'Inter', 'Segoe UI', sans-serif;
   --ms-font-mono: 'JetBrains Mono', 'Consolas', monospace;
 }
@@ -2195,4 +2197,25 @@ body {
 .ms-scripts-manager .kh-toggle.on::after {
   left: 17px;
   background: #fff;
+}
+
+/* Liste des lignes : lignes affichées à l'image en cours (maquettes
+   captures/maquettes-surlignage-lecture). Liseré + contour à la couleur de l'app, sans toucher
+   aux fonds (sélection, chevauchement, teintes sign/title) pour rester lisible avec eux. */
+.ms-row-playing {
+  outline: 1px solid color-mix(in srgb, var(--ms-playing) 55%, transparent);
+  outline-offset: -1px;
+}
+.ms-row-playing > td:first-child {
+  box-shadow: inset 3px 0 0 var(--ms-playing);
+}
+.ms-row-playing__mark {
+  display: inline-block;
+  width: 1.1em;
+  font-size: 9px;
+  color: var(--ms-playing);
+  visibility: hidden;
+}
+.ms-row-playing .ms-row-playing__mark {
+  visibility: visible;
 }

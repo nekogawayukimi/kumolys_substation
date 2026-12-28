@@ -17,6 +17,7 @@ html.sublime {
   --ms-bg-panel-raised: #1c2839;
   --ms-border: #2a3a52;
   --ms-accent: #2fb5a0;
+  --ms-playing: #2fb5a0;
 }
 html.sublime body,
 html.sublime #root {

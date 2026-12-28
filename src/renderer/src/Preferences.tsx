@@ -30,6 +30,7 @@ const SECTIONS: { id: PreferencesSection; label: string }[] = [
   SUBLIME ? { id: 'general', label: N_('Général') } : { id: 'instances', label: N_('Instances') },
   { id: 'fonts', label: N_('Polices') },
   { id: 'project', label: N_('Projet dans les fichiers .ass') },
+  { id: 'lines', label: N_('Liste des lignes') },
   { id: 'video', label: N_('Vidéo et FFmpeg') },
   { id: 'whisper', label: N_('Whisper') },
   { id: 'ocr', label: N_('OCR des sous-titres') },
@@ -118,6 +119,7 @@ export function PreferencesApp({ ctx }: { ctx: WindowContext }) {
         {section === 'instances' && !SUBLIME && <InstancesPanel instances={instances} />}
         {section === 'fonts' && <FontsSection />}
         {section === 'project' && <ProjectSection />}
+        {section === 'lines' && <LinesSection />}
         {section === 'video' && <VideoSection />}
         {section === 'whisper' && <WhisperSection />}
         {section === 'ocr' && <OcrSection />}
@@ -182,6 +184,45 @@ function ProjectSection() {
           {t(label)}
         </label>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Préférences › Liste des lignes : surlignage des lignes en cours de lecture et défilement qui
+ * suit la lecture (maquettes captures/maquettes-surlignage-lecture, validées par Yukimi).
+ */
+function LinesSection() {
+  const { t } = useT();
+  const s = useUiStore();
+  const check = (
+    key: 'gridHighlightPlaying' | 'gridFollowPlayback',
+    label: string,
+    detail: string,
+  ) => (
+    <label className="dk-check">
+      <input
+        type="checkbox"
+        checked={s[key]}
+        onChange={() => useUiStore.setState({ [key]: !s[key] })}
+      />
+      {t(label)}
+      <span className="dk-muted"> — {t(detail)}</span>
+    </label>
+  );
+  return (
+    <div className="dk-prefs__page">
+      <h1>{t('Liste des lignes')}</h1>
+      {check(
+        'gridHighlightPlaying',
+        N_('Surligner les lignes en cours de lecture'),
+        N_('lignes affichées à l’image en cours, en lecture comme en pause'),
+      )}
+      {check(
+        'gridFollowPlayback',
+        N_('Faire défiler la liste pour suivre la lecture'),
+        N_('la ligne lue revient dans la vue pendant la lecture'),
+      )}
     </div>
   );
 }

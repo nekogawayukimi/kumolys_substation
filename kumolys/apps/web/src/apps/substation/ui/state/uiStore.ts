@@ -156,6 +156,13 @@ interface UiState {
   /** Recentre automatiquement la lecture/waveform sur la sélection (§5.4). */
   autoSeek: boolean;
   setAutoSeek: (v: boolean) => void;
+  /** Liste des lignes : surligne les lignes affichées à l'image en cours (maquettes
+   *  captures/maquettes-surlignage-lecture, validées par Yukimi le 28/12/2026). */
+  gridHighlightPlaying: boolean;
+  setGridHighlightPlaying: (v: boolean) => void;
+  /** Liste des lignes : fait défiler la liste pour suivre la lecture (désactivé par défaut). */
+  gridFollowPlayback: boolean;
+  setGridFollowPlayback: (v: boolean) => void;
   /** Section projet des .ass (vidéo, ligne active, position) : reprise à l'ouverture. */
   projectOpenVideo: boolean;
   projectRestoreLine: boolean;
@@ -284,6 +291,10 @@ export const useUiStore = create<UiState>()(
       setLeadOutMs: (ms) => set({ leadOutMs: Math.max(0, ms) }),
       autoSeek: true,
       setAutoSeek: (v) => set({ autoSeek: v }),
+      gridHighlightPlaying: true,
+      setGridHighlightPlaying: (v) => set({ gridHighlightPlaying: v }),
+      gridFollowPlayback: false,
+      setGridFollowPlayback: (v) => set({ gridFollowPlayback: v }),
       projectOpenVideo: true,
       projectRestoreLine: true,
       projectRestorePosition: true,
@@ -376,6 +387,14 @@ export const useUiStore = create<UiState>()(
           leadOutMs:
             typeof prefs.leadOutMs === 'number' ? Math.max(0, prefs.leadOutMs) : s.leadOutMs,
           autoSeek: typeof prefs.autoSeek === 'boolean' ? prefs.autoSeek : s.autoSeek,
+          gridHighlightPlaying:
+            typeof prefs.gridHighlightPlaying === 'boolean'
+              ? prefs.gridHighlightPlaying
+              : s.gridHighlightPlaying,
+          gridFollowPlayback:
+            typeof prefs.gridFollowPlayback === 'boolean'
+              ? prefs.gridFollowPlayback
+              : s.gridFollowPlayback,
           projectOpenVideo:
             typeof prefs.projectOpenVideo === 'boolean'
               ? prefs.projectOpenVideo
@@ -438,6 +457,8 @@ export const useUiStore = create<UiState>()(
         leadInMs: s.leadInMs,
         leadOutMs: s.leadOutMs,
         autoSeek: s.autoSeek,
+        gridHighlightPlaying: s.gridHighlightPlaying,
+        gridFollowPlayback: s.gridFollowPlayback,
         projectOpenVideo: s.projectOpenVideo,
         projectRestoreLine: s.projectRestoreLine,
         projectRestorePosition: s.projectRestorePosition,

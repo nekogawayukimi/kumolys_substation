@@ -6,6 +6,7 @@ import type { VideoPreviewHandle } from '../components/VideoPreview/VideoPreview
 import { WaveformTimeline } from '../components/WaveformTimeline/WaveformTimeline';
 import { TransportControls } from '../components/TransportControls/TransportControls';
 import { SubtitleGrid } from '../components/SubtitleGrid/SubtitleGrid';
+import { playingLinesFromKey, playingLinesKey } from '../lib/playingLines';
 import { LineEditor } from '../components/LineEditor/LineEditor';
 import { RetimeModal } from '../components/RetimeModal/RetimeModal';
 import { FindReplaceModal } from '../components/FindReplaceModal/FindReplaceModal';
@@ -425,7 +426,21 @@ export function EditorPage() {
     setAutoSeek,
     waveformAutoFollow,
     setWaveformAutoFollow,
+    gridHighlightPlaying,
+    gridFollowPlayback,
   } = useUiStore();
+
+  // Lignes affichées à l'image en cours, surlignées dans la liste (maquettes
+  // captures/maquettes-surlignage-lecture). La clé texte garde le même Set tant que les lignes
+  // lues ne changent pas : la liste ne refait pas son défilement à chaque image.
+  const playingKey = useMemo(() => {
+    if (!gridHighlightPlaying || !videoLoaded || !project) return null;
+    return playingLinesKey(project.lines, currentTimeMs);
+  }, [gridHighlightPlaying, videoLoaded, project, currentTimeMs]);
+  const playingLineIds = useMemo(
+    () => (playingKey === null ? null : playingLinesFromKey(playingKey)),
+    [playingKey],
+  );
 
   useEffect(() => {
     const onSelectAll = () => setSelectedLineIds(project?.lines.map((l) => l.id) ?? []);
@@ -1464,6 +1479,8 @@ export function EditorPage() {
           author={author}
           videoLoaded={videoLoaded}
           grammarIssues={grammarActive ? grammarIssues : null}
+          playingLineIds={playingLineIds}
+          followPlayback={gridFollowPlayback && playbackMode !== 'idle'}
         />
       </div>
     ),
