@@ -184,6 +184,7 @@ export type PreferencesSection =
   | 'instances'
   | 'fonts'
   | 'project'
+  | 'lines'
   | 'video'
   | 'whisper'
   | 'ocr'
