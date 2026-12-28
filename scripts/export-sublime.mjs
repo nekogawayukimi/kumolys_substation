@@ -119,6 +119,8 @@ edit('.github/workflows/android.yml', [
   ['Kumolys Substation pour Android', 'Kumolys SubLime for Android'],
 ]);
 rmSync(p('.github/workflows/ocr-models.yml'));
+// Dépendances : SubLime suit kumolys_substation, sans Dependabot propre.
+rmSync(p('.github/dependabot.yml'), { force: true });
 
 // Marque, contribution et signature : mêmes textes, nom et dépôt de SubLime.
 for (const f of ['TRADEMARK.md', 'CONTRIBUTING.md', 'CLA.md', 'CODE_SIGNING_POLICY.md']) {

@@ -214,6 +214,8 @@ export interface LoadOptions {
   wasmUri?: string;
   /** Nom du fichier (pour les messages d'erreur et le choix Lua/MoonScript). */
   fileName: string;
+  /** Appelé une fois le moteur prêt, juste avant la première ligne du script. */
+  beforeScript?: () => void;
 }
 
 export class LuaScript {
@@ -243,6 +245,7 @@ export class LuaScript {
       const isMoon = /\.moon$/i.test(opts.fileName);
       lua.ctx.__script_source = isMoon ? source.replace(/^\uFEFF/, '') : prepareSource(source);
       lua.ctx.__script_name = '@' + opts.fileName;
+      opts.beforeScript?.();
       if (isMoon) {
         lua.ctx.__vendor = VENDOR_FILES;
         await lua.doString(
