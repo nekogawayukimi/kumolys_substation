@@ -43,12 +43,12 @@ jobs:
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -79,7 +79,7 @@ jobs:
             cp app/build/outputs/apk/release/app-release.apk ../release/kumolys-substation-$V.apk
           fi
           ls -la ../release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: apk
           path: release/*.apk
@@ -97,12 +97,12 @@ jobs:
           - label: tablette
             profile: pixel_tablet
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: apk
           path: release
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: KVM
@@ -120,7 +120,7 @@ jobs:
           script: |
             adb install -r release/kumolys-substation-*-debug.apk
             node scripts/android-smoke.mjs captures ${{ matrix.label }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: captures-${{ matrix.label }}
@@ -131,8 +131,8 @@ jobs:
     if: always() && needs.apk.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4 # version de package.json
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7 # version de package.json
+      - uses: actions/download-artifact@v8
         with:
           path: dl
       - name: Captures sur la branche ci/android-captures

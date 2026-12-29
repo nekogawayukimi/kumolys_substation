@@ -51,8 +51,8 @@ jobs:
           - { runner: macos-15-intel, arch: x64 }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       # Outils de compilation seulement : FFmpeg ne prend plus rien de Homebrew (1.1.1).
       - run: brew install nasm pkg-config cmake
@@ -60,7 +60,7 @@ jobs:
       - run: npm run typecheck && npx vitest run
       - run: scripts/build-ffmpeg-macos.sh && scripts/build-whisper.sh
       # Correcteur (LanguageTool) : Java minimal de cette machine par jlink (scripts/build-grammar.sh).
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - run: scripts/build-grammar.sh
         shell: bash
@@ -69,7 +69,7 @@ jobs:
       - run: node scripts/check-binaries.mjs release/mac*/*.app/Contents/Resources
       # L'image disque doit être lisible par macOS avant d'être publiée.
       - run: for f in release/*.dmg; do hdiutil verify "$f"; done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mac-${{ matrix.arch }}
           if-no-files-found: error
@@ -88,20 +88,20 @@ jobs:
           - { runner: ubuntu-22.04-arm, arch: arm64 }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools cmake
       - run: npm ci
       - run: node scripts/fetch-binaries.mjs && scripts/build-whisper.sh
       # Correcteur (LanguageTool) : Java minimal de cette machine par jlink (scripts/build-grammar.sh).
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - run: scripts/build-grammar.sh
         shell: bash
       - run: npx electron-vite build && npx electron-builder --linux --${{ matrix.arch }} --publish never
       - run: node scripts/check-binaries.mjs release/linux*-unpacked/resources
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
           path: |
@@ -121,8 +121,8 @@ jobs:
       # Sans SignPath configuré, l'installateur est publié non signé (avertissement SmartScreen).
       HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node scripts/fetch-binaries.mjs
@@ -131,7 +131,7 @@ jobs:
       - run: scripts/copy-vcrt.sh ${{ matrix.arch }}
         shell: bash
       # Correcteur (LanguageTool) : Java minimal de cette machine par jlink (scripts/build-grammar.sh).
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - run: scripts/build-grammar.sh
         shell: bash
@@ -140,11 +140,11 @@ jobs:
       - run: node scripts/check-binaries.mjs release/win*-unpacked/resources --also release/win*-unpacked
         shell: bash
       - id: unsigned
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unsigned-windows-${{ matrix.arch }}
           path: release/*.exe
-      - uses: signpath/github-action-submit-signing-request@v1
+      - uses: signpath/github-action-submit-signing-request@v3
         if: env.HAS_SIGNPATH == 'true'
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -158,7 +158,7 @@ jobs:
       - if: env.HAS_SIGNPATH != 'true'
         shell: bash
         run: mkdir -p signed && cp release/*.exe signed/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.arch }}
           path: signed/*.exe
@@ -170,8 +170,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: dist-release
           merge-multiple: true
